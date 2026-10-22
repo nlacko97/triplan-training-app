@@ -1,0 +1,1 @@
+ALTER TABLE "intervals_icu_workouts" ADD COLUMN "fit_summary" jsonb;

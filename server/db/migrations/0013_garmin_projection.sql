@@ -1,0 +1,2 @@
+ALTER TABLE "intervals_icu_wellness" ADD COLUMN "source" text DEFAULT 'intervals' NOT NULL;--> statement-breakpoint
+ALTER TABLE "intervals_icu_workouts" ADD COLUMN "source" text DEFAULT 'intervals' NOT NULL;

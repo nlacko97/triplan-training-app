@@ -1,0 +1,1 @@
+DROP TABLE "lifestyle_logs" CASCADE;

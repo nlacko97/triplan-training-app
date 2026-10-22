@@ -1,0 +1,6297 @@
+{
+ "note": "Golden corpus: intervals.icu workout_doc for each description, captured 2026-10-15 by creating temporary library workouts (athlete settings in intervals-athlete.json). Regenerate with scripts/intervals-parse-corpus.mjs.",
+ "cases": [
+  {
+   "type": "Ride",
+   "description": "- 1h 50%\n- 10m 50%\n- 30s 50%\n- 1h2m30s 50%\n- 5' 50%\n- 30\" 50%\n- 1'30\" 50%\n- 1m30 50%\n- 90s 50%\n- 1.5m 50%",
+   "moving_time": 8580,
+   "distance": 0,
+   "load": 59,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 3600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 30
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 3750
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 30
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 90
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 90
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 500mtr Z2 Pace\n- 2km Z2 Pace\n- 1mi Z2 Pace\n- 4.5mi Z2 Pace\n- 1.5km Z2 Pace\n- 400m Z2 Pace\n- 800 mtr Z2 Pace\n- 10 km Z2 Pace",
+   "moving_time": 32188,
+   "distance": 92966.055,
+   "load": 610,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 500,
+     "duration": 173
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 2000,
+     "duration": 692
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 1609.34,
+     "duration": 557
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 7242.03,
+     "duration": 2508
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 1500,
+     "duration": 519
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 24000
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 800,
+     "duration": 277
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 10000,
+     "duration": 3462
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m 220w\n- 5m 200-240w\n- 5m 80-90%\n- 5m 80%-90%\n- 5m 80% FTP\n- 5m Z2\n- 5m Z3-Z4\n- 5m 60% MMP 5m\n- 5m CZ1\n- 5m 250W\n- 5m 95-105% ftp",
+   "moving_time": 3300,
+   "distance": 0,
+   "load": 69,
+   "steps": [
+    {
+     "power": {
+      "units": "w",
+      "value": 220
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "end": 240,
+      "start": 200,
+      "units": "w"
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "end": 90,
+      "start": 80,
+      "units": "%ftp"
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "end": 90,
+      "start": 80,
+      "units": "%ftp"
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 80
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "end": 4,
+      "start": 3,
+      "units": "power_zone"
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%mmp",
+      "value": 60,
+      "mmp_duration": 300
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "power_zone",
+      "value": "c1"
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "w",
+      "value": 250
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "end": 105,
+      "start": 95,
+      "units": "%ftp"
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m 70% HR\n- 5m 95% LTHR\n- 5m Z2 HR\n- 5m 140bpm\n- 5m 130-145bpm\n- 5m 140 HR\n- 5m Z2-Z3 HR\n- 5m 70-80% HR\n- 5m 90-95% LTHR",
+   "moving_time": 2840,
+   "distance": 0,
+   "load": 30,
+   "steps": [
+    {
+     "hr": {
+      "units": "%hr",
+      "value": 70
+     },
+     "duration": 300
+    },
+    {
+     "hr": {
+      "units": "%lthr",
+      "value": 95
+     },
+     "duration": 300
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 440
+    },
+    {
+     "hr": {
+      "end": 3,
+      "start": 2,
+      "units": "hr_zone"
+     },
+     "duration": 300
+    },
+    {
+     "hr": {
+      "end": 80,
+      "start": 70,
+      "units": "%hr"
+     },
+     "duration": 300
+    },
+    {
+     "hr": {
+      "end": 95,
+      "start": 90,
+      "units": "%lthr"
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 60% Pace\n- 5m Z2 Pace\n- 5m 5:00/km Pace\n- 5m 4:30-4:45/km Pace\n- 5m 4:30/km-4:45/km Pace\n- 5m 5:00 Pace\n- 5m 8:00/mi Pace\n- 5m 1:45/100m Pace\n- 5m Z2-Z3 Pace\n- 5m 95-100% Pace\n- 5m 4:30/km",
+   "moving_time": 3300,
+   "distance": 8874.875,
+   "load": 60,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 60
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 300
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "end": 285,
+      "start": 270,
+      "units": "secs/km"
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "end": 285,
+      "start": 270,
+      "units": "secs/km"
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs",
+      "value": 300
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/mi",
+      "value": 480
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/100m",
+      "value": 105
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "end": 3,
+      "start": 2,
+      "units": "pace_zone"
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "end": 100,
+      "start": 95,
+      "units": "%pace"
+     },
+     "duration": 300
+    },
+    {
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 75% 90rpm\n- 12m 85% 90-100rpm\n- 5m 75% 90 rpm\n- 5m 90rpm",
+   "moving_time": 1920,
+   "distance": 0,
+   "load": 31,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 75
+     },
+     "cadence": {
+      "units": "rpm",
+      "value": 90
+     },
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 85
+     },
+     "cadence": {
+      "end": 100,
+      "start": 90,
+      "units": "rpm"
+     },
+     "duration": 720
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 75
+     },
+     "cadence": {
+      "units": "rpm",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "cadence": {
+      "units": "rpm",
+      "value": 90
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m ramp 50%-75%\n- 10m Ramp 50-75%\n- 10m ramp 100-200w\n- 20m freeride\n- 10m ramp Z1-Z3\n- 5m RAMP 60-80% HR",
+   "moving_time": 3900,
+   "distance": 0,
+   "load": 39,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "duration": 600
+    },
+    {
+     "ramp": true,
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "duration": 600
+    },
+    {
+     "ramp": true,
+     "power": {
+      "end": 200,
+      "start": 100,
+      "units": "w"
+     },
+     "duration": 600
+    },
+    {
+     "duration": 1200,
+     "freeride": true
+    },
+    {
+     "ramp": true,
+     "power": {
+      "end": 3,
+      "start": 1,
+      "units": "power_zone"
+     },
+     "duration": 600
+    },
+    {
+     "hr": {
+      "end": 80,
+      "start": 60,
+      "units": "%hr"
+     },
+     "ramp": true,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 10m 50%\n\nMain Set 4x\n- 5m 95%\n- 2m 50%\n\n5x\n- 30s 120%\n- 30s 50%\n\nCooldown\n- 10m 50%",
+   "moving_time": 3180,
+   "distance": 0,
+   "load": 56,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "warmup": true,
+     "duration": 600
+    },
+    {
+     "reps": 4,
+     "text": "Main Set 4x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 95
+       },
+       "duration": 300
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 120
+      }
+     ],
+     "distance": 0,
+     "duration": 1680
+    },
+    {
+     "reps": 5,
+     "text": "5x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 120
+       },
+       "duration": 30
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 30
+      }
+     ],
+     "distance": 0,
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Recovery 30s 50%\n- Spin easy and relax 5m Z2\n- Hard 1m 120% big gear\n- 2m 60% after text\n- **bold** cue 1m 50%",
+   "moving_time": 570,
+   "distance": 0,
+   "load": 9,
+   "steps": [
+    {
+     "text": "Recovery",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 30
+    },
+    {
+     "text": "Spin easy and relax",
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 300
+    },
+    {
+     "text": "Hard",
+     "power": {
+      "units": "%ftp",
+      "value": 120
+     },
+     "duration": 60
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 60
+     },
+     "duration": 120
+    },
+    {
+     "text": "cue",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 60
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- Warm up press lap Z1 Pace\n- 5m Z2 Pace press lap\n- press lap Z2 Pace",
+   "moving_time": 300,
+   "distance": 866.4336,
+   "load": 6,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 300,
+     "until_lap_press": true
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Start 30^Halfway 50^Sprint <!> 1m 90%",
+   "moving_time": 60,
+   "distance": 0,
+   "load": 1,
+   "steps": [
+    {
+     "text": "Start 30^Halfway 50^Sprint ",
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 60
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m\n- 2km\n- Just ride 5m",
+   "moving_time": 1140,
+   "distance": 2000,
+   "load": null,
+   "steps": [
+    {
+     "duration": 600
+    },
+    {
+     "distance": 2000,
+     "duration": 240
+    },
+    {
+     "text": "Just ride",
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "## Heading\nSome note text here.\n\n- 10m 50%\n\n---\nMore notes\n- 5m 60%",
+   "moving_time": 900,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 60
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "3x\n- 5m 90%\n2x\n- 1m 120%\n- 1m 50%\n\n- 5m 50%",
+   "moving_time": 1560,
+   "distance": 0,
+   "load": 34,
+   "steps": [
+    {
+     "reps": 3,
+     "text": "3x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 300
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 120
+       },
+       "duration": 60
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 60
+      }
+     ],
+     "distance": 0,
+     "duration": 1260
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "3x\n- 5m 90%\n- 2m 50%\n- 10m 60%",
+   "moving_time": 3060,
+   "distance": 0,
+   "load": 44,
+   "steps": [
+    {
+     "reps": 3,
+     "text": "3x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 300
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 120
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 60
+       },
+       "duration": 600
+      }
+     ],
+     "distance": 0,
+     "duration": 3060
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10s maxeffort\n- 10s max\n- 20s 150%",
+   "moving_time": 40,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 10,
+     "maxeffort": true
+    },
+    {
+     "duration": 10
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 150
+     },
+     "duration": 20
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 50% intensity=warmup\n- 5m 90% intensity=active\n- 5m 50% intensity=recovery\n- 5m 50% intensity=cooldown\n- 5m 50% intensity=rest",
+   "moving_time": 1800,
+   "distance": 0,
+   "load": 20,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "warmup": true,
+     "duration": 600,
+     "intensity": "warmup"
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300,
+     "intensity": "active"
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300,
+     "intensity": "recovery"
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 300,
+     "intensity": "cooldown"
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300,
+     "intensity": "rest"
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 10m Z2\n- 10m 80%\n- 10m 75% HR",
+   "moving_time": 1800,
+   "distance": 0,
+   "load": 9,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 80
+     },
+     "duration": 600
+    },
+    {
+     "hr": {
+      "units": "%hr",
+      "value": 75
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10km 75%\n- 2km ramp 50-80%",
+   "moving_time": 1440,
+   "distance": 12000,
+   "load": 22,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 75
+     },
+     "distance": 10000,
+     "duration": 1200
+    },
+    {
+     "ramp": true,
+     "power": {
+      "end": 80,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "distance": 2000,
+     "duration": 240
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10M 50%\n- 30S 50%\n- 1H 50%\n- 5m z2\n- 5m 220W",
+   "moving_time": 4830,
+   "distance": 0,
+   "load": 44,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 30
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 3600
+    },
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "w",
+      "value": 220
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 1.5m 50%\n- 45min 50%\n- 10 min 50%\n- 10 sec 50%\n- 2h 50%\n- 1h30m 50%\n- 1h30 50%\n- 0.5h 50%\n- 10 m 50%\n- 30 s 50%\n- 1m 30s 50%\n- 90 50%",
+   "moving_time": 16320,
+   "distance": 0,
+   "load": 112,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 7200
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 5400
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 3630
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "10m 50%\n* 5m 60%\n-5m 70%\n -  5m 80%\n+ 5m 90%",
+   "moving_time": 1200,
+   "distance": 0,
+   "load": 20,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 60
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 70
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 80
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 140 bpm\n- 5m 140-150 bpm\n- 5m 140bpm HR\n- 5m 75%HR\n- 5m 95%LTHR\n- 5m z2 hr\n- 5m Z2HR\n- 5m 100% lthr\n- 5m 140w HR",
+   "moving_time": 2840,
+   "distance": 0,
+   "load": 13,
+   "steps": [
+    {
+     "duration": 440
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "hr": {
+      "units": "%lthr",
+      "value": 100
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "w",
+      "value": 140
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m z2 pace\n- 5m 5:00/km pace\n- 5m 4:30-4:45 /km Pace\n- 5m 4:30 - 4:45/km Pace\n- 5m 5:00/500m Pace\n- 5m 1:30/100y Pace\n- 5m 5:00 /km Pace\n- 5m 90%Pace\n- 5m Z2Pace\n- 5m 4:30/km-5:00/km pace\n- 5m 5:00min/km Pace\n- 5m 12km/h Pace\n- 5m 300/km Pace\n- 5m 05:00/km Pace\n- 5m 4:30/mi Pace\n- 5m 3:30/400mtr Pace\n- 5m 1:30/100m Pace",
+   "moving_time": 5100,
+   "distance": 7900.9106,
+   "load": 53,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 300
+     },
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 285
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/500m",
+      "value": 300
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/100y",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "pace": {
+      "end": 300,
+      "start": 270,
+      "units": "secs/km"
+     },
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 300
+     },
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/mi",
+      "value": 270
+     },
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "pace": {
+      "units": "secs/100m",
+      "value": 90
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m 200w-240w\n- 5m 80 - 90%\n- 5m 72.5%\n- 5m 80%ftp\n- 5m Z2-3\n- 5m z3 power\n- 5m Z7\n- 5m Z8\n- 5m SS\n- 5m 75% 70% HR\n- 5m 90rpm 75%\n- 5m 75%-80% 85-95rpm\n- 5m 200 W\n- 5m 110% MMP 20m\n- 5m 95-100% MMP 3m\n- 5m CZ2-CZ3",
+   "moving_time": 5080,
+   "distance": 0,
+   "load": 1104,
+   "steps": [
+    {
+     "power": {
+      "end": 240,
+      "start": 200,
+      "units": "w"
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 380
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 72.5
+     },
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 3
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 7
+     },
+     "duration": 300
+    },
+    {
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 9
+     },
+     "duration": 300
+    },
+    {
+     "hr": {
+      "units": "%hr",
+      "value": 70
+     },
+     "power": {
+      "units": "%ftp",
+      "value": 75
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 75
+     },
+     "cadence": {
+      "units": "rpm",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "end": 80,
+      "start": 75,
+      "units": "%ftp"
+     },
+     "cadence": {
+      "end": 95,
+      "start": 85,
+      "units": "rpm"
+     },
+     "duration": 300
+    },
+    {
+     "duration": 500
+    },
+    {
+     "power": {
+      "units": "%mmp",
+      "value": 110,
+      "mmp_duration": 1200
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "end": 100,
+      "start": 95,
+      "units": "%mmp",
+      "mmp_duration": 180
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "end": "c3",
+      "start": "c2",
+      "units": "power_zone"
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "x4\n- 5m 90%\n\n4 x\n- 5m 90%\n\n4X\n- 5m 90%\n\nMain set 3x 10min\n- 5m 90%\n\n3x Main set\n- 5m 90%\n\n2 x 5min hard\n- 5m 90%\n\n- 3x 5m 90%",
+   "moving_time": 3300,
+   "distance": 0,
+   "load": 74,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "reps": 3,
+     "text": "Main set 3x 10min",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 300
+      }
+     ],
+     "distance": 0,
+     "duration": 900
+    },
+    {
+     "reps": 3,
+     "text": "3x Main set",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 300
+      }
+     ],
+     "distance": 0,
+     "duration": 900
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "text": "3x",
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 5m 40%\n- 5m 50%\n- 5m 60%\n\nMain\n- 10m 80%\n\nWarm up\n- 5m 50%\n\nCool down\n- 5m 50%\n- 5m 40%\n\nWU\n- 5m 50%",
+   "moving_time": 2700,
+   "distance": 0,
+   "load": 28,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 40
+     },
+     "warmup": true,
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 60
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 80
+     },
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 40
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Warmup 10m 50%\n- warm up 10m 50%\n- Cooldown 10m 50%\n- Cool down 10m 50%\n- WARMUP 10m 50%",
+   "moving_time": 3000,
+   "distance": 0,
+   "load": 21,
+   "steps": [
+    {
+     "text": "Warmup",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    },
+    {
+     "text": "warm up",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    },
+    {
+     "text": "Cooldown",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    },
+    {
+     "text": "Cool down",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    },
+    {
+     "text": "WARMUP",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Intervals 3x\n- Hard 1m 120%\nsome note\n- Easy 1m 50%\n\n- 5m 50%",
+   "moving_time": 660,
+   "distance": 0,
+   "load": 14,
+   "steps": [
+    {
+     "reps": 3,
+     "text": "Intervals 3x",
+     "steps": [
+      {
+       "text": "Hard",
+       "power": {
+        "units": "%ftp",
+        "value": 120
+       },
+       "duration": 60
+      },
+      {
+       "text": "Easy",
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 60
+      }
+     ],
+     "distance": 0,
+     "duration": 360
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "6x\n- Fast 400mtr Z5 Pace\n- Jog 200mtr Z1 Pace\n\n",
+   "moving_time": 1164,
+   "distance": 3600,
+   "load": 25,
+   "steps": [
+    {
+     "reps": 6,
+     "text": "6x",
+     "steps": [
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 5
+       },
+       "text": "Fast",
+       "distance": 400,
+       "duration": 112
+      },
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 1
+       },
+       "text": "Jog",
+       "distance": 200,
+       "duration": 82
+      }
+     ],
+     "distance": 3600,
+     "duration": 1164
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 10m Z1 Pace press lap\n- Press Lap 10m Z1 Pace\n- 10m press lap\n- lap 10m Z1 Pace\n- 1km Z2 Pace press lap\n- 10m Z1 Pace Press lap",
+   "moving_time": 3346,
+   "distance": 6853.147,
+   "load": 39,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "duration": 600,
+     "until_lap_press": true
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "text": "Press Lap",
+     "duration": 600,
+     "until_lap_press": true
+    },
+    {
+     "duration": 600,
+     "until_lap_press": true
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "text": "lap",
+     "duration": 600
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 1000,
+     "duration": 346,
+     "until_lap_press": true
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "duration": 600,
+     "until_lap_press": true
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- press lap\n- Press lap Z1 Pace\n- Warm up press lap\n- Until lap Z1 Pace\n- 0s Z1 Pace press lap",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m Freeride\n- 10m FREERIDE\n- 10m freeride 50%\n- 10m 50% freeride\n- 10m free ride",
+   "moving_time": 3000,
+   "distance": 0,
+   "load": 13,
+   "steps": [
+    {
+     "duration": 600,
+     "freeride": true
+    },
+    {
+     "duration": 600,
+     "freeride": true
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600,
+     "freeride": true
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600,
+     "freeride": true
+    },
+    {
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10s maxeffort\n- 10s Maxeffort\n- 10s max effort\n- 10s MAXEFFORT 150%\n- Sprint 10s maxeffort",
+   "moving_time": 50,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 10,
+     "maxeffort": true
+    },
+    {
+     "duration": 10,
+     "maxeffort": true
+    },
+    {
+     "duration": 10
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 150
+     },
+     "duration": 10,
+     "maxeffort": true
+    },
+    {
+     "text": "Sprint",
+     "duration": 10,
+     "maxeffort": true
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Go 10^Push 20^Hold <!> 30s 120%\n- 30s 120% <!>\n- First prompt <!> 1m 90%\n- 0^Start 30^Half <!> 1m 90%",
+   "moving_time": 150,
+   "distance": 0,
+   "load": 4,
+   "steps": [
+    {
+     "text": "Go 10^Push 20^Hold ",
+     "power": {
+      "units": "%ftp",
+      "value": 120
+     },
+     "duration": 30
+    },
+    {
+     "text": "First prompt ",
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 60
+    },
+    {
+     "text": "0^Start 30^Half ",
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 60
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 🔥 Hard 1m 120%\n- Hard, steady: 2m 90%\n- \"quoted\" 1m 50%\n- a-b 1m 50%\n- Z2 endurance 10m Z2\n- Tempo 3 1m 80%",
+   "moving_time": 960,
+   "distance": 0,
+   "load": 16,
+   "steps": [
+    {
+     "text": "🔥 Hard",
+     "power": {
+      "units": "%ftp",
+      "value": 120
+     },
+     "duration": 60
+    },
+    {
+     "text": "Hard, steady:",
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 120
+    },
+    {
+     "text": "\"quoted\"",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 60
+    },
+    {
+     "text": "a-b",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 60
+    },
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 600
+    },
+    {
+     "text": "Tempo 3",
+     "power": {
+      "units": "%ftp",
+      "value": 80
+     },
+     "duration": 60
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "# Title\n**Main set**\n- 10m 50%\n> quote\n1. numbered 5m 60%\n| a | b |\n- 5m 70%",
+   "moving_time": 1200,
+   "distance": 0,
+   "load": 11,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    },
+    {
+     "text": "numbered",
+     "power": {
+      "units": "%ftp",
+      "value": 60
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 70
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 10m ramp Z1-Z3 Pace\n- 10m ramp 5:30-4:30/km Pace\n- 10m Ramp 60-80% Pace\n- 10m ramp 60-80% LTHR\n- 10m ramp 50%",
+   "moving_time": 3000,
+   "distance": 5128.244,
+   "load": 38,
+   "steps": [
+    {
+     "pace": {
+      "end": 3,
+      "start": 1,
+      "units": "pace_zone"
+     },
+     "ramp": true,
+     "duration": 600
+    },
+    {
+     "pace": {
+      "end": 270,
+      "start": 330,
+      "units": "secs/km"
+     },
+     "ramp": true,
+     "duration": 600
+    },
+    {
+     "pace": {
+      "end": 80,
+      "start": 60,
+      "units": "%pace"
+     },
+     "ramp": true,
+     "duration": 600
+    },
+    {
+     "hr": {
+      "end": 80,
+      "start": 60,
+      "units": "%lthr"
+     },
+     "ramp": true,
+     "duration": 600
+    },
+    {
+     "ramp": true,
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 50% keep it easy\n- 10m 50% 90rpm smooth\n- 10m 50% then 60%",
+   "moving_time": 1800,
+   "distance": 0,
+   "load": 14,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cadence": {
+      "units": "rpm",
+      "value": 90
+     },
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 60
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "3x\n\n- 5m 90%\n- 2m 50%",
+   "moving_time": 420,
+   "distance": 0,
+   "load": 8,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 120
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 1.5m 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 45min 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 10 min 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 10 sec 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 0.5h 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 10 m 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 30 s 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 1m 30s 50%",
+   "moving_time": 90,
+   "distance": 0,
+   "load": 1,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 90 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 1m30s 50%",
+   "moving_time": 90,
+   "distance": 0,
+   "load": 1,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 2m 30 50%",
+   "moving_time": 150,
+   "distance": 0,
+   "load": 1,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 150
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 1h 30m 50%",
+   "moving_time": 5400,
+   "distance": 0,
+   "load": 37,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 5400
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Z2 10m",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 50% 10m",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 4,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 50% 5m",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 4,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5km 10m 50%",
+   "moving_time": 600,
+   "distance": 5000,
+   "load": 4,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "distance": 5000,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 5km 50%",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 4,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 4:30 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 10'' 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 1'30 50%",
+   "moving_time": 90,
+   "distance": 0,
+   "load": 1,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 2:00 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m",
+   "moving_time": 600,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 0.5km 50%",
+   "moving_time": 60,
+   "distance": 500,
+   "load": null,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "distance": 500,
+     "duration": 60
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 1,5km 50%",
+   "moving_time": 600,
+   "distance": 5000,
+   "load": 4,
+   "steps": [
+    {
+     "text": "1,",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "distance": 5000,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5k 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 100mtr 50%",
+   "moving_time": 12,
+   "distance": 100,
+   "load": null,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "distance": 100,
+     "duration": 12
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 100 mtr 50%",
+   "moving_time": 12,
+   "distance": 100,
+   "load": null,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "distance": 100,
+     "duration": 12
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 1000m 50%",
+   "moving_time": 60000,
+   "distance": 0,
+   "load": 413,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 60000
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 3mi 50%",
+   "moving_time": 579,
+   "distance": 4828.02,
+   "load": 4,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "distance": 4828.0199999999995,
+     "duration": 579
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 3 mi 50%",
+   "moving_time": 579,
+   "distance": 4828.02,
+   "load": 4,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "distance": 4828.0199999999995,
+     "duration": 579
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 100yd 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 100y 50%",
+   "moving_time": 11,
+   "distance": 91.44,
+   "load": null,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "distance": 91.44,
+     "duration": 11
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": " - 5m 80%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 5,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 80
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "\t- 5m 80%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "  - 5m 80%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 5,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 80
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 4:30/400m Pace",
+   "moving_time": 300,
+   "distance": 444.44446,
+   "load": 1,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/400m",
+      "value": 270
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 1:00/250m Pace",
+   "moving_time": 300,
+   "distance": 1250,
+   "load": 12,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/250m",
+      "value": 60
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 0:40/200m Pace",
+   "moving_time": 300,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 0:20/50m Pace",
+   "moving_time": 300,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 4:30/1000m Pace",
+   "moving_time": 300,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 4:30/km-4:45/km Pace",
+   "moving_time": 300,
+   "distance": 1081.8713,
+   "load": 9,
+   "steps": [
+    {
+     "pace": {
+      "end": 285,
+      "start": 270,
+      "units": "secs/km"
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 4:30 Pace",
+   "moving_time": 300,
+   "distance": 1111.1111,
+   "load": 9,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs",
+      "value": 270
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 5:00-5:30 Pace",
+   "moving_time": 300,
+   "distance": 954.5455,
+   "load": 7,
+   "steps": [
+    {
+     "pace": {
+      "end": 330,
+      "start": 300,
+      "units": "secs"
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 100-105% pace",
+   "moving_time": 300,
+   "distance": 1075.1748,
+   "load": 9,
+   "steps": [
+    {
+     "pace": {
+      "end": 105,
+      "start": 100,
+      "units": "%pace"
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 4:30/km Pace 90rpm",
+   "moving_time": 300,
+   "distance": 1111.1111,
+   "load": 9,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 270
+     },
+     "cadence": {
+      "units": "rpm",
+      "value": 90
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 180spm",
+   "moving_time": 300,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m Z2 Pace Z2 HR",
+   "moving_time": 300,
+   "distance": 866.4336,
+   "load": 5,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 1:45/100m-2:00/100m Pace",
+   "moving_time": 300,
+   "distance": 267.85715,
+   "load": 1,
+   "steps": [
+    {
+     "pace": {
+      "end": 120,
+      "start": 105,
+      "units": "secs/100m"
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "warmup": true,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "warmup\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "warmup": true,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "WARMUP\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "warmup": true,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup:\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "warmup": true,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup 10min\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "warmup": true,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Cooldown\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "cooldown\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "## Warmup\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup 2x\n- 5m 50%\n- 5m 60%",
+   "moving_time": 1200,
+   "distance": 0,
+   "load": 10,
+   "steps": [
+    {
+     "reps": 2,
+     "text": "Warmup 2x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 300
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 60
+       },
+       "duration": 300
+      }
+     ],
+     "distance": 0,
+     "duration": 1200
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m 50%\nCooldown",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km",
+   "moving_time": 346,
+   "distance": 1000,
+   "load": null,
+   "steps": [
+    {
+     "distance": 1000,
+     "duration": 346
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km Z2 HR",
+   "moving_time": 346,
+   "distance": 1000,
+   "load": 5,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "distance": 1000,
+     "duration": 346
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km 80% LTHR",
+   "moving_time": 346,
+   "distance": 1000,
+   "load": 4,
+   "steps": [
+    {
+     "hr": {
+      "units": "%lthr",
+      "value": 80
+     },
+     "distance": 1000,
+     "duration": 346
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km 90% Pace",
+   "moving_time": 318,
+   "distance": 1000,
+   "load": 7,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 90
+     },
+     "distance": 1000,
+     "duration": 318
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km 5:00/km Pace",
+   "moving_time": 300,
+   "distance": 1000,
+   "load": 8,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 300
+     },
+     "distance": 1000,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km 4:30-5:00/km Pace",
+   "moving_time": 284,
+   "distance": 1000,
+   "load": 8,
+   "steps": [
+    {
+     "pace": {
+      "end": 300,
+      "start": 270,
+      "units": "secs/km"
+     },
+     "distance": 1000,
+     "duration": 284
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km Z1 Pace",
+   "moving_time": 410,
+   "distance": 1000,
+   "load": 6,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "distance": 1000,
+     "duration": 410
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km Z3 Pace",
+   "moving_time": 314,
+   "distance": 1000,
+   "load": 7,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 3
+     },
+     "distance": 1000,
+     "duration": 314
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km Z4 Pace",
+   "moving_time": 294,
+   "distance": 1000,
+   "load": 8,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 4
+     },
+     "distance": 1000,
+     "duration": 294
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km Z6 Pace",
+   "moving_time": 266,
+   "distance": 1000,
+   "load": 9,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 6
+     },
+     "distance": 1000,
+     "duration": 266
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km Z7 Pace",
+   "moving_time": 244,
+   "distance": 1000,
+   "load": 9,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 7
+     },
+     "distance": 1000,
+     "duration": 244
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km Z1-Z2 Pace",
+   "moving_time": 382,
+   "distance": 1000,
+   "load": 6,
+   "steps": [
+    {
+     "pace": {
+      "end": 2,
+      "start": 1,
+      "units": "pace_zone"
+     },
+     "distance": 1000,
+     "duration": 382
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km 80%",
+   "moving_time": 346,
+   "distance": 1000,
+   "load": null,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 80
+     },
+     "distance": 1000,
+     "duration": 346
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km 8:00/mi Pace",
+   "moving_time": 298,
+   "distance": 1000,
+   "load": 8,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/mi",
+      "value": 480
+     },
+     "distance": 1000,
+     "duration": 298
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km 2:00/100m Pace",
+   "moving_time": 1200,
+   "distance": 1000,
+   "load": 2,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/100m",
+      "value": 120
+     },
+     "distance": 1000,
+     "duration": 1200
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km 5:00 Pace",
+   "moving_time": 300,
+   "distance": 1000,
+   "load": 8,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs",
+      "value": 300
+     },
+     "distance": 1000,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km ramp Z1-Z3 Pace",
+   "moving_time": 366,
+   "distance": 1000,
+   "load": 6,
+   "steps": [
+    {
+     "pace": {
+      "end": 3,
+      "start": 1,
+      "units": "pace_zone"
+     },
+     "ramp": true,
+     "distance": 1000,
+     "duration": 366
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1km 70-90% Pace",
+   "moving_time": 357,
+   "distance": 1000,
+   "load": 6,
+   "steps": [
+    {
+     "pace": {
+      "end": 90,
+      "start": 70,
+      "units": "%pace"
+     },
+     "distance": 1000,
+     "duration": 357
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 10m Z1 Pace\n- 10m Z2 Pace\n- 10m Z3 Pace\n- 10m Z4 Pace\n- 10m Z5 Pace\n- 10m Z6 Pace\n- 10m Z7 Pace",
+   "moving_time": 4200,
+   "distance": 13987.238,
+   "load": 106,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "duration": 600
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 600
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 3
+     },
+     "duration": 600
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 4
+     },
+     "duration": 600
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 5
+     },
+     "duration": 600
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 6
+     },
+     "duration": 600
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 7
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 10m 100% Pace",
+   "moving_time": 600,
+   "distance": 2097.902,
+   "load": 17,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 100
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 30m Z2 HR",
+   "moving_time": 1800,
+   "distance": 0,
+   "load": 27,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "duration": 1800
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 30m 80% LTHR",
+   "moving_time": 1800,
+   "distance": 0,
+   "load": 22,
+   "steps": [
+    {
+     "hr": {
+      "units": "%lthr",
+      "value": 80
+     },
+     "duration": 1800
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 30m 70% HR",
+   "moving_time": 1800,
+   "distance": 0,
+   "load": 20,
+   "steps": [
+    {
+     "hr": {
+      "units": "%hr",
+      "value": 70
+     },
+     "duration": 1800
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 30m Z4 HR",
+   "moving_time": 1800,
+   "distance": 0,
+   "load": 44,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 4
+     },
+     "duration": 1800
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 1km Z2 HR",
+   "moving_time": 120,
+   "distance": 1000,
+   "load": 2,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "distance": 1000,
+     "duration": 120
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m 100%",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 100,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 100
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m Z2",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 42,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m Z1",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 24,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 1
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m Z7",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 3303,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 7
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m 300w",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 160,
+   "steps": [
+    {
+     "power": {
+      "units": "w",
+      "value": 300
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m 100% MMP 20m",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 107,
+   "steps": [
+    {
+     "power": {
+      "units": "%mmp",
+      "value": 100,
+      "mmp_duration": 1200
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 20m 75%\n- 20m 50%",
+   "moving_time": 2400,
+   "distance": 0,
+   "load": 29,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 75
+     },
+     "duration": 1200
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 1200
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m Z2 HR",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 54,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m 90% LTHR",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 67,
+   "steps": [
+    {
+     "hr": {
+      "units": "%lthr",
+      "value": 90
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m ramp 50-100%",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 10,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 100,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Freeride 10m",
+   "moving_time": 600,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 600,
+     "freeride": true
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- ramp 10m 50-75%",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 6,
+   "steps": [
+    {
+     "text": "ramp",
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Easy ramp 10m 50-75%",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 6,
+   "steps": [
+    {
+     "text": "Easy ramp",
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- maxeffort 10s",
+   "moving_time": 10,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 10,
+     "maxeffort": true
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "## Main 3x\n- 5m 90%\n- 1m 50%",
+   "moving_time": 360,
+   "distance": 0,
+   "load": 8,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 60
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "### Warmup\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Main SET 3X\n- 5m 90%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "1x\n- 5m 90%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "reps": 1,
+     "text": "1x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 300
+      }
+     ],
+     "distance": 0,
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "10x\n- 30s 120%\n- 30s 50%",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 15,
+   "steps": [
+    {
+     "reps": 10,
+     "text": "10x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 120
+       },
+       "duration": 30
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 30
+      }
+     ],
+     "distance": 0,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "3x10\n- 5m 90%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "3x (hard)\n- 5m 90%",
+   "moving_time": 900,
+   "distance": 0,
+   "load": 20,
+   "steps": [
+    {
+     "reps": 3,
+     "text": "3x (hard)",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 300
+      }
+     ],
+     "distance": 0,
+     "duration": 900
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Set 1: 3x\n- 5m 90%",
+   "moving_time": 900,
+   "distance": 0,
+   "load": 20,
+   "steps": [
+    {
+     "reps": 3,
+     "text": "Set 1: 3x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 300
+      }
+     ],
+     "distance": 0,
+     "duration": 900
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "**3x**\n- 5m 90%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 1h30m15s 50%",
+   "moving_time": 5415,
+   "distance": 0,
+   "load": 37,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 5415
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 90s ramp 100-150w",
+   "moving_time": 90,
+   "distance": 0,
+   "load": 1,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 150,
+      "start": 100,
+      "units": "w"
+     },
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m Z2 Power",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m SS",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 9
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m SS-Z4",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "power": {
+      "end": 4,
+      "start": 9,
+      "units": "power_zone"
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 50% 30s",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 4,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Sprint 10s 150% intensity=interval",
+   "moving_time": 10,
+   "distance": 0,
+   "load": 1,
+   "steps": [
+    {
+     "text": "Sprint",
+     "power": {
+      "units": "%ftp",
+      "value": 150
+     },
+     "duration": 10,
+     "intensity": "interval"
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "3x\n- 5m 90%\n\n2x\n- 1m 120%",
+   "moving_time": 1020,
+   "distance": 0,
+   "load": 25,
+   "steps": [
+    {
+     "reps": 3,
+     "text": "3x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 300
+      }
+     ],
+     "distance": 0,
+     "duration": 900
+    },
+    {
+     "reps": 2,
+     "text": "2x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 120
+       },
+       "duration": 60
+      }
+     ],
+     "distance": 0,
+     "duration": 120
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n3x\n- 5m 50%",
+   "moving_time": 900,
+   "distance": 0,
+   "load": 6,
+   "steps": [
+    {
+     "reps": 3,
+     "text": "Warmup\n3x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 300
+      }
+     ],
+     "distance": 0,
+     "duration": 900
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "3x\n- 5m 90%\nWarmup\n- 2m 50%",
+   "moving_time": 1260,
+   "distance": 0,
+   "load": 24,
+   "steps": [
+    {
+     "reps": 3,
+     "text": "3x",
+     "steps": [
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 300
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 120
+      }
+     ],
+     "distance": 0,
+     "duration": 1260
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 0s 50%\n- 0m 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m 50% press lap press lap",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300,
+     "until_lap_press": true
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m Z2 lthr",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 4,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m 80% LTHR 90% HR",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 8,
+   "steps": [
+    {
+     "hr": {
+      "units": "%hr",
+      "value": 90
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 1:30 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "• 5m 50%",
+   "moving_time": null,
+   "distance": 0,
+   "load": null,
+   "steps": []
+  },
+  {
+   "type": "Ride",
+   "description": "- [x] 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warm-up\n- 5m 50%",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 50-60% 85rpm press lap Easy",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 5,
+   "steps": [
+    {
+     "power": {
+      "end": 60,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "cadence": {
+      "units": "rpm",
+      "value": 85
+     },
+     "duration": 600,
+     "until_lap_press": true
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 400mtr 5:00/km Pace",
+   "moving_time": 120,
+   "distance": 400,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 300
+     },
+     "distance": 400,
+     "duration": 120
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 2 km 50%",
+   "moving_time": 240,
+   "distance": 2000,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "distance": 2000,
+     "duration": 240
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 120w-150w",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 5,
+   "steps": [
+    {
+     "power": {
+      "end": 150,
+      "start": 120,
+      "units": "w"
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 4:30 - 4:45/km Pace",
+   "moving_time": 300,
+   "distance": 1052.6316,
+   "load": 8,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 285
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 4x 400mtr Z5 Pace",
+   "moving_time": 112,
+   "distance": 400,
+   "load": 3,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 5
+     },
+     "text": "4x",
+     "distance": 400,
+     "duration": 112
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 400m Z5 Pace",
+   "moving_time": 24000,
+   "distance": 85342.66,
+   "load": 690,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 5
+     },
+     "duration": 24000
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 30s Z5 Pace",
+   "moving_time": 30,
+   "distance": 106.67832,
+   "load": 1,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 5
+     },
+     "duration": 30
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1.5 km Z2 Pace",
+   "moving_time": 519,
+   "distance": 1500,
+   "load": 10,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 1500,
+     "duration": 519
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1 mi Z2 Pace",
+   "moving_time": 557,
+   "distance": 1609.34,
+   "load": 11,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 1609.34,
+     "duration": 557
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Strides 4x\n- 20s Z5 Pace\n- 40s Z1 Pace",
+   "moving_time": 240,
+   "distance": 674.68536,
+   "load": 4,
+   "steps": [
+    {
+     "reps": 4,
+     "text": "Strides 4x",
+     "steps": [
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 5
+       },
+       "duration": 20
+      },
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 1
+       },
+       "duration": 40
+      }
+     ],
+     "distance": 674.6853346559999,
+     "duration": 240
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m Z1 Pace",
+   "moving_time": 3600,
+   "distance": 8779.721,
+   "load": 49,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m Z2 Pace",
+   "moving_time": 3600,
+   "distance": 10397.203,
+   "load": 68,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m Z3 Pace",
+   "moving_time": 3600,
+   "distance": 11454.546,
+   "load": 83,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 3
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m Z4 Pace",
+   "moving_time": 3600,
+   "distance": 12228.672,
+   "load": 94,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 4
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m Z5 Pace",
+   "moving_time": 3600,
+   "distance": 12801.399,
+   "load": 103,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 5
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m Z6 Pace",
+   "moving_time": 3600,
+   "distance": 13525.175,
+   "load": 115,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 6
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m Z7 Pace",
+   "moving_time": 3600,
+   "distance": 14736.714,
+   "load": 137,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 7
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 100% Pace",
+   "moving_time": 3600,
+   "distance": 12587.413,
+   "load": 100,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 100
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 80% Pace",
+   "moving_time": 3600,
+   "distance": 10069.931,
+   "load": 64,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 80
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 110% Pace",
+   "moving_time": 3600,
+   "distance": 13846.154,
+   "load": 121,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 110
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 120% Pace",
+   "moving_time": 3600,
+   "distance": 15104.8955,
+   "load": 144,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 120
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 5:00/km Pace",
+   "moving_time": 3600,
+   "distance": 12000,
+   "load": 91,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 300
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 4:30-4:45/km Pace",
+   "moving_time": 3600,
+   "distance": 12982.456,
+   "load": 106,
+   "steps": [
+    {
+     "pace": {
+      "end": 285,
+      "start": 270,
+      "units": "secs/km"
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 1:45/100m Pace",
+   "moving_time": 3600,
+   "distance": 3428.5715,
+   "load": 7,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/100m",
+      "value": 105
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 5:00 Pace",
+   "moving_time": 3600,
+   "distance": 12000,
+   "load": 91,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs",
+      "value": 300
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 8:00/mi Pace",
+   "moving_time": 3600,
+   "distance": 12070.05,
+   "load": 92,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/mi",
+      "value": 480
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 60% Pace",
+   "moving_time": 3600,
+   "distance": 7552.4478,
+   "load": 36,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 60
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 90% Pace",
+   "moving_time": 3600,
+   "distance": 11328.672,
+   "load": 81,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 90
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m 70-90% Pace",
+   "moving_time": 3600,
+   "distance": 10069.931,
+   "load": 64,
+   "steps": [
+    {
+     "pace": {
+      "end": 90,
+      "start": 70,
+      "units": "%pace"
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m Z1-Z2 Pace",
+   "moving_time": 3600,
+   "distance": 9421.679,
+   "load": 56,
+   "steps": [
+    {
+     "pace": {
+      "end": 2,
+      "start": 1,
+      "units": "pace_zone"
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 60m ramp 80-100% Pace",
+   "moving_time": 3600,
+   "distance": 11328.672,
+   "load": 81,
+   "steps": [
+    {
+     "pace": {
+      "end": 100,
+      "start": 80,
+      "units": "%pace"
+     },
+     "ramp": true,
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m ramp 50-100%",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 62,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 100,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m ramp 50-75%",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m freeride\n- 10m 100%",
+   "moving_time": 4200,
+   "distance": 0,
+   "load": 43,
+   "steps": [
+    {
+     "duration": 3600,
+     "freeride": true
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 100
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m ramp 60-80% HR\n- 10m 100%",
+   "moving_time": 1200,
+   "distance": 0,
+   "load": 23,
+   "steps": [
+    {
+     "hr": {
+      "end": 80,
+      "start": 60,
+      "units": "%hr"
+     },
+     "ramp": true,
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 100
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m 50%",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 25,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 60m 51%",
+   "moving_time": 3600,
+   "distance": 0,
+   "load": 26,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 51
+     },
+     "duration": 3600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 10m Z2 Pace",
+   "moving_time": 600,
+   "distance": 1732.8672,
+   "load": 11,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 1h30m15s 65% Pace",
+   "moving_time": 5415,
+   "distance": 12306.818,
+   "load": 64,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 65
+     },
+     "duration": 5415
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5' Z2 Pace",
+   "moving_time": 300,
+   "distance": 866.4336,
+   "load": 6,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 400mtr Z5 Pace",
+   "moving_time": 112,
+   "distance": 400,
+   "load": 3,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 5
+     },
+     "distance": 400,
+     "duration": 112
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- Strides 20s Z5 Pace",
+   "moving_time": 20,
+   "distance": 71.11888,
+   "load": 1,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 5
+     },
+     "text": "Strides",
+     "duration": 20
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 4:30/km Pace",
+   "moving_time": 300,
+   "distance": 1111.1111,
+   "load": 9,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/km",
+      "value": 270
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 5m 4:30-4:45/km Pace",
+   "moving_time": 300,
+   "distance": 1081.8713,
+   "load": 9,
+   "steps": [
+    {
+     "pace": {
+      "end": 285,
+      "start": 270,
+      "units": "secs/km"
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 10m 90-95% Pace",
+   "moving_time": 600,
+   "distance": 1940.5594,
+   "load": 14,
+   "steps": [
+    {
+     "pace": {
+      "end": 95,
+      "start": 90,
+      "units": "%pace"
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 20m Z2 HR",
+   "moving_time": 1200,
+   "distance": 0,
+   "load": 18,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "duration": 1200
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 20m 80-85% LTHR",
+   "moving_time": 1200,
+   "distance": 0,
+   "load": 16,
+   "steps": [
+    {
+     "hr": {
+      "end": 85,
+      "start": 80,
+      "units": "%lthr"
+     },
+     "duration": 1200
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- 10m ramp Z1-Z3 Pace",
+   "moving_time": 600,
+   "distance": 1639.5105,
+   "load": 10,
+   "steps": [
+    {
+     "pace": {
+      "end": 3,
+      "start": 1,
+      "units": "pace_zone"
+     },
+     "ramp": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- Cooldown 10m Z1 Pace press lap",
+   "moving_time": 600,
+   "distance": 1463.2867,
+   "load": 8,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "text": "Cooldown",
+     "duration": 600,
+     "until_lap_press": true
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Main set 5x\n- 3m Z4 Pace\n- 2m Z1 Pace",
+   "moving_time": 1500,
+   "distance": 4520.4546,
+   "load": 31,
+   "steps": [
+    {
+     "reps": 5,
+     "text": "Main set 5x",
+     "steps": [
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 4
+       },
+       "duration": 180
+      },
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 1
+       },
+       "duration": 120
+      }
+     ],
+     "distance": 4520.45467926,
+     "duration": 1500
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Warmup\n- 15m Z1 Pace",
+   "moving_time": 900,
+   "distance": 2194.9302,
+   "load": 12,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "warmup": true,
+     "duration": 900
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m Z2",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 7,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 1h30m15s 65%",
+   "moving_time": 5415,
+   "distance": 0,
+   "load": 64,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 65
+     },
+     "duration": 5415
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5'30\" 60%",
+   "moving_time": 330,
+   "distance": 0,
+   "load": 3,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 60
+     },
+     "duration": 330
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 400mtr Z5",
+   "moving_time": 48,
+   "distance": 400,
+   "load": 2,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 5
+     },
+     "distance": 400,
+     "duration": 48
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Spin up 1m 60% 110rpm",
+   "moving_time": 60,
+   "distance": 0,
+   "load": 1,
+   "steps": [
+    {
+     "text": "Spin up",
+     "power": {
+      "units": "%ftp",
+      "value": 60
+     },
+     "cadence": {
+      "units": "rpm",
+      "value": 110
+     },
+     "duration": 60
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 75%",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 9,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 75
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 10m 88-94%",
+   "moving_time": 600,
+   "distance": 0,
+   "load": 14,
+   "steps": [
+    {
+     "power": {
+      "end": 94,
+      "start": 88,
+      "units": "%ftp"
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 5m 250w",
+   "moving_time": 300,
+   "distance": 0,
+   "load": 9,
+   "steps": [
+    {
+     "power": {
+      "units": "w",
+      "value": 250
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 20m Z2",
+   "moving_time": 1200,
+   "distance": 0,
+   "load": 14,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 1200
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 3m 110% MMP 5m",
+   "moving_time": 180,
+   "distance": 0,
+   "load": 9,
+   "steps": [
+    {
+     "power": {
+      "units": "%mmp",
+      "value": 110,
+      "mmp_duration": 300
+     },
+     "duration": 180
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 20m 90% 85-95rpm",
+   "moving_time": 1200,
+   "distance": 0,
+   "load": 27,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 90
+     },
+     "cadence": {
+      "end": 95,
+      "start": 85,
+      "units": "rpm"
+     },
+     "duration": 1200
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 30m Z2 HR",
+   "moving_time": 1800,
+   "distance": 0,
+   "load": 27,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "duration": 1800
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- 20m freeride",
+   "moving_time": 1200,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "duration": 1200,
+     "freeride": true
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Sprint 10s maxeffort",
+   "moving_time": 10,
+   "distance": 0,
+   "load": null,
+   "steps": [
+    {
+     "text": "Sprint",
+     "duration": 10,
+     "maxeffort": true
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Main set 5x\n- 3m Z4\n- 2m Z1",
+   "moving_time": 1500,
+   "distance": 0,
+   "load": 31,
+   "steps": [
+    {
+     "reps": 5,
+     "text": "Main set 5x",
+     "steps": [
+      {
+       "power": {
+        "units": "power_zone",
+        "value": 4
+       },
+       "duration": 180
+      },
+      {
+       "power": {
+        "units": "power_zone",
+        "value": 1
+       },
+       "duration": 120
+      }
+     ],
+     "distance": 0,
+     "duration": 1500
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 15m Z1",
+   "moving_time": 900,
+   "distance": 0,
+   "load": 6,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 1
+     },
+     "warmup": true,
+     "duration": 900
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Warmup\n- 15m Z1 Pace\n- Strides 4x\n\nMain set 5x\n- Hard 3m Z4 Pace\n- Jog 2m Z1 Pace\n\nCooldown\n- 10m Z1 Pace",
+   "moving_time": 3000,
+   "distance": 8178.6714,
+   "load": 51,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 5,
+     "text": "Main set 5x",
+     "steps": [
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 4
+       },
+       "text": "Hard",
+       "duration": 180
+      },
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 1
+       },
+       "text": "Jog",
+       "duration": 120
+      }
+     ],
+     "distance": 4520.45467926,
+     "duration": 1500
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Warmup\n- 2km Z1 Pace\n\nTrack 6x\n- 800mtr 4:00-4:10/km Pace\n- 400mtr 6:00/km Pace\n\n- 1.5km Z1 Pace press lap",
+   "moving_time": 3475,
+   "distance": 10700,
+   "load": 75,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "warmup": true,
+     "distance": 2000,
+     "duration": 820
+    },
+    {
+     "reps": 6,
+     "text": "Track 6x",
+     "steps": [
+      {
+       "pace": {
+        "end": 250,
+        "start": 240,
+        "units": "secs/km"
+       },
+       "distance": 800,
+       "duration": 196
+      },
+      {
+       "pace": {
+        "units": "secs/km",
+        "value": 360
+       },
+       "distance": 400,
+       "duration": 144
+      }
+     ],
+     "distance": 7200,
+     "duration": 2040
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "distance": 1500,
+     "duration": 615,
+     "until_lap_press": true
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- Long run 1h45m Z2 Pace\n- Finish fast 15m 95-100% Pace",
+   "moving_time": 7200,
+   "distance": 21263.287,
+   "load": 143,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "text": "Long run",
+     "duration": 6300
+    },
+    {
+     "pace": {
+      "end": 100,
+      "start": 95,
+      "units": "%pace"
+     },
+     "text": "Finish fast",
+     "duration": 900
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Warmup\n- 15m 70-80% LTHR\n\n3x\n- 8m 95-100% LTHR\n- 2m Z1 HR\n\nCooldown\n- 10m Z1 HR",
+   "moving_time": 3300,
+   "distance": 0,
+   "load": 53,
+   "steps": [
+    {
+     "hr": {
+      "end": 80,
+      "start": 70,
+      "units": "%lthr"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 3,
+     "text": "3x",
+     "steps": [
+      {
+       "hr": {
+        "end": 100,
+        "start": 95,
+        "units": "%lthr"
+       },
+       "duration": 480
+      },
+      {
+       "hr": {
+        "units": "hr_zone",
+        "value": 1
+       },
+       "duration": 120
+      }
+     ],
+     "distance": 0,
+     "duration": 1800
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 1
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 15m ramp 50-70%\n\nSweet spot 3x\n- 12m 88-94% 85-95rpm\n- 4m 55%\n\nCooldown\n- 10m 50%",
+   "moving_time": 4380,
+   "distance": 0,
+   "load": 75,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 70,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 3,
+     "text": "Sweet spot 3x",
+     "steps": [
+      {
+       "power": {
+        "end": 94,
+        "start": 88,
+        "units": "%ftp"
+       },
+       "cadence": {
+        "end": 95,
+        "start": 85,
+        "units": "rpm"
+       },
+       "duration": 720
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 55
+       },
+       "duration": 240
+      }
+     ],
+     "distance": 0,
+     "duration": 2880
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 10m 55%\n- 3x\n\nVO2 6x\n- 3m 115-120%\n- 3m 50%\n\n- Sprint 10s maxeffort\n- 5m freeride\n\nCooldown\n- 10m ramp 60-40%",
+   "moving_time": 3670,
+   "distance": 0,
+   "load": 77,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 55
+     },
+     "warmup": true,
+     "duration": 600
+    },
+    {
+     "reps": 6,
+     "text": "VO2 6x",
+     "steps": [
+      {
+       "power": {
+        "end": 120,
+        "start": 115,
+        "units": "%ftp"
+       },
+       "duration": 180
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 180
+      }
+     ],
+     "distance": 0,
+     "duration": 2160
+    },
+    {
+     "text": "Sprint",
+     "duration": 10,
+     "maxeffort": true
+    },
+    {
+     "duration": 300,
+     "freeride": true
+    },
+    {
+     "ramp": true,
+     "power": {
+      "end": 40,
+      "start": 60,
+      "units": "%ftp"
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Endurance 2h Z2\n- Tempo 20m Z3 90rpm\n- 10m Z1",
+   "moving_time": 9000,
+   "distance": 0,
+   "load": 114,
+   "steps": [
+    {
+     "text": "Endurance",
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "duration": 7200
+    },
+    {
+     "text": "Tempo",
+     "power": {
+      "units": "power_zone",
+      "value": 3
+     },
+     "cadence": {
+      "units": "rpm",
+      "value": 90
+     },
+     "duration": 1200
+    },
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 1
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Main set 4x\n- Over 2m 105%\n- Under 3m 90%\n\n- 30m 200-220w",
+   "moving_time": 3000,
+   "distance": 0,
+   "load": 71,
+   "steps": [
+    {
+     "reps": 4,
+     "text": "Main set 4x",
+     "steps": [
+      {
+       "text": "Over",
+       "power": {
+        "units": "%ftp",
+        "value": 105
+       },
+       "duration": 120
+      },
+      {
+       "text": "Under",
+       "power": {
+        "units": "%ftp",
+        "value": 90
+       },
+       "duration": 180
+      }
+     ],
+     "distance": 0,
+     "duration": 1200
+    },
+    {
+     "power": {
+      "end": 220,
+      "start": 200,
+      "units": "w"
+     },
+     "duration": 1800
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- Easy 45m Z1-Z2 HR",
+   "moving_time": 2700,
+   "distance": 0,
+   "load": 29,
+   "steps": [
+    {
+     "hr": {
+      "end": 2,
+      "start": 1,
+      "units": "hr_zone"
+     },
+     "text": "Easy",
+     "duration": 2700
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Warmup\n- 20m Z1-Z2 HR\n\nStrides 6x\n- Stride 20s Z5 Pace\n- Walk back 40s Z1 HR\n\nCooldown\n- 10m Z1-Z2 HR",
+   "moving_time": 2160,
+   "distance": 426.7133,
+   "load": 24,
+   "steps": [
+    {
+     "hr": {
+      "end": 2,
+      "start": 1,
+      "units": "hr_zone"
+     },
+     "warmup": true,
+     "duration": 1200
+    },
+    {
+     "reps": 6,
+     "text": "Strides 6x",
+     "steps": [
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 5
+       },
+       "text": "Stride",
+       "duration": 20
+      },
+      {
+       "hr": {
+        "units": "hr_zone",
+        "value": 1
+       },
+       "text": "Walk back",
+       "duration": 40
+      }
+     ],
+     "distance": 426.713299344,
+     "duration": 360
+    },
+    {
+     "hr": {
+      "end": 2,
+      "start": 1,
+      "units": "hr_zone"
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Warmup\n- 15m Z1-Z2 HR\n\nThreshold 4x\n- 8m 97-100% Pace\n- Jog 2m Z1 HR\n\nCooldown\n- 10m Z1 HR",
+   "moving_time": 3900,
+   "distance": 6612.5874,
+   "load": 71,
+   "steps": [
+    {
+     "hr": {
+      "end": 2,
+      "start": 1,
+      "units": "hr_zone"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 4,
+     "text": "Threshold 4x",
+     "steps": [
+      {
+       "pace": {
+        "end": 100,
+        "start": 97,
+        "units": "%pace"
+       },
+       "duration": 480
+      },
+      {
+       "hr": {
+        "units": "hr_zone",
+        "value": 1
+       },
+       "text": "Jog",
+       "duration": 120
+      }
+     ],
+     "distance": 6612.58760832,
+     "duration": 2400
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 1
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Warmup\n- 15m Z1-Z2 HR\n\nVO2 5x\n- 3m 105-108% Pace\n- Jog 2m30s Z1 HR\n\nCooldown\n- 10m Z1 HR",
+   "moving_time": 3150,
+   "distance": 3351.3987,
+   "load": 49,
+   "steps": [
+    {
+     "hr": {
+      "end": 2,
+      "start": 1,
+      "units": "hr_zone"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 5,
+     "text": "VO2 5x",
+     "steps": [
+      {
+       "pace": {
+        "end": 108,
+        "start": 105,
+        "units": "%pace"
+       },
+       "duration": 180
+      },
+      {
+       "hr": {
+        "units": "hr_zone",
+        "value": 1
+       },
+       "text": "Jog",
+       "duration": 150
+      }
+     ],
+     "distance": 3351.3987006,
+     "duration": 1650
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 1
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Warmup\n- 2km Z1-Z2 HR\n\nTrack 6x\n- 800mtr 103-106% Pace\n- Jog 400mtr Z1 HR\n\nCooldown\n- 1.5km Z1 HR",
+   "moving_time": 3353,
+   "distance": 10700,
+   "load": 59,
+   "steps": [
+    {
+     "hr": {
+      "end": 2,
+      "start": 1,
+      "units": "hr_zone"
+     },
+     "warmup": true,
+     "distance": 2000,
+     "duration": 692
+    },
+    {
+     "reps": 6,
+     "text": "Track 6x",
+     "steps": [
+      {
+       "pace": {
+        "end": 106,
+        "start": 103,
+        "units": "%pace"
+       },
+       "distance": 800,
+       "duration": 219
+      },
+      {
+       "hr": {
+        "units": "hr_zone",
+        "value": 1
+       },
+       "text": "Jog",
+       "distance": 400,
+       "duration": 138
+      }
+     ],
+     "distance": 7200,
+     "duration": 2142
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 1
+     },
+     "cooldown": true,
+     "distance": 1500,
+     "duration": 519
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- Long run 75m Z1-Z2 HR\n- Fast finish 15m 90-95% Pace\n- Cooldown 5m Z1 HR",
+   "moving_time": 5700,
+   "distance": 2910.8394,
+   "load": 71,
+   "steps": [
+    {
+     "hr": {
+      "end": 2,
+      "start": 1,
+      "units": "hr_zone"
+     },
+     "text": "Long run",
+     "duration": 4500
+    },
+    {
+     "pace": {
+      "end": 95,
+      "start": 90,
+      "units": "%pace"
+     },
+     "text": "Fast finish",
+     "duration": 900
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 1
+     },
+     "text": "Cooldown",
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "- Settle 5m Z2 HR\n- Race effort 20m 88-92% Pace\n- Cooldown 5m Z1 HR",
+   "moving_time": 1800,
+   "distance": 3776.2239,
+   "load": 34,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "text": "Settle",
+     "duration": 300
+    },
+    {
+     "pace": {
+      "end": 92,
+      "start": 88,
+      "units": "%pace"
+     },
+     "text": "Race effort",
+     "duration": 1200
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 1
+     },
+     "text": "Cooldown",
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Run",
+   "description": "Warmup\n- 15m Z1-Z2 HR\n\nStrides 3x\n- Stride 20s Z5 Pace\n- 40s Z1 HR\n\n- Easy 3m Z1 HR\n- Time trial 30m 98-102% Pace press lap\n- Cooldown 10m Z1 HR",
+   "moving_time": 3660,
+   "distance": 6507.063,
+   "load": 69,
+   "steps": [
+    {
+     "hr": {
+      "end": 2,
+      "start": 1,
+      "units": "hr_zone"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 3,
+     "text": "Strides 3x",
+     "steps": [
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 5
+       },
+       "text": "Stride",
+       "duration": 20
+      },
+      {
+       "hr": {
+        "units": "hr_zone",
+        "value": 1
+       },
+       "duration": 40
+      }
+     ],
+     "distance": 213.356649672,
+     "duration": 180
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 1
+     },
+     "text": "Easy",
+     "duration": 180
+    },
+    {
+     "pace": {
+      "end": 102,
+      "start": 98,
+      "units": "%pace"
+     },
+     "text": "Time trial",
+     "duration": 1800,
+     "until_lap_press": true
+    },
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 1
+     },
+     "text": "Cooldown",
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "- Endurance 90m Z2 85-95rpm",
+   "moving_time": 5400,
+   "distance": 0,
+   "load": 63,
+   "steps": [
+    {
+     "text": "Endurance",
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "cadence": {
+      "end": 95,
+      "start": 85,
+      "units": "rpm"
+     },
+     "duration": 5400
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 15m ramp 50-75%\n\nSweet spot 3x\n- 12m 88-94% 85-95rpm\n- 4m 55%\n\nCooldown\n- 10m 50%",
+   "moving_time": 4380,
+   "distance": 0,
+   "load": 76,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 3,
+     "text": "Sweet spot 3x",
+     "steps": [
+      {
+       "power": {
+        "end": 94,
+        "start": 88,
+        "units": "%ftp"
+       },
+       "cadence": {
+        "end": 95,
+        "start": 85,
+        "units": "rpm"
+       },
+       "duration": 720
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 55
+       },
+       "duration": 240
+      }
+     ],
+     "distance": 0,
+     "duration": 2880
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 15m ramp 50-75%\n\nThreshold 2x\n- 20m 95-100% 85-95rpm\n- 5m 55%\n\nCooldown\n- 10m 50%",
+   "moving_time": 4500,
+   "distance": 0,
+   "load": 91,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 2,
+     "text": "Threshold 2x",
+     "steps": [
+      {
+       "power": {
+        "end": 100,
+        "start": 95,
+        "units": "%ftp"
+       },
+       "cadence": {
+        "end": 95,
+        "start": 85,
+        "units": "rpm"
+       },
+       "duration": 1200
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 55
+       },
+       "duration": 300
+      }
+     ],
+     "distance": 0,
+     "duration": 3000
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 15m ramp 50-75%\n\nVO2 5x\n- 4m 110-118%\n- 4m 50%\n\nCooldown\n- 10m 50%",
+   "moving_time": 3900,
+   "distance": 0,
+   "load": 81,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 5,
+     "text": "VO2 5x",
+     "steps": [
+      {
+       "power": {
+        "end": 118,
+        "start": 110,
+        "units": "%ftp"
+       },
+       "duration": 240
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 240
+      }
+     ],
+     "distance": 0,
+     "duration": 2400
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 15m ramp 50-75%\n\nOver-under 3x\n- Under 2m 92%\n- Over 1m 108%\n- Under 2m 92%\n- Over 1m 108%\n- Easy 4m 55%\n\nCooldown\n- 10m 50%",
+   "moving_time": 3300,
+   "distance": 0,
+   "load": 56,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 3,
+     "text": "Over-under 3x",
+     "steps": [
+      {
+       "text": "Under",
+       "power": {
+        "units": "%ftp",
+        "value": 92
+       },
+       "duration": 120
+      },
+      {
+       "text": "Over",
+       "power": {
+        "units": "%ftp",
+        "value": 108
+       },
+       "duration": 60
+      },
+      {
+       "text": "Under",
+       "power": {
+        "units": "%ftp",
+        "value": 92
+       },
+       "duration": 120
+      },
+      {
+       "text": "Over",
+       "power": {
+        "units": "%ftp",
+        "value": 108
+       },
+       "duration": 60
+      },
+      {
+       "text": "Easy",
+       "power": {
+        "units": "%ftp",
+        "value": 55
+       },
+       "duration": 240
+      }
+     ],
+     "distance": 0,
+     "duration": 1800
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 15m ramp 50-75%\n\nSprints 6x\n- Sprint 10s maxeffort\n- 4m50s 50%\n\nCooldown\n- 10m 50%",
+   "moving_time": 3300,
+   "distance": 0,
+   "load": 27,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "warmup": true,
+     "duration": 900
+    },
+    {
+     "reps": 6,
+     "text": "Sprints 6x",
+     "steps": [
+      {
+       "text": "Sprint",
+       "duration": 10,
+       "maxeffort": true
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 50
+       },
+       "duration": 290
+      }
+     ],
+     "distance": 0,
+     "duration": 1800
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 10m ramp 50-75%\n- 5m 105%\n- 5m 50%\n\n- Test 20m freeride press lap\n- Cooldown 10m 50%",
+   "moving_time": 3000,
+   "distance": 0,
+   "load": 34,
+   "steps": [
+    {
+     "ramp": true,
+     "power": {
+      "end": 75,
+      "start": 50,
+      "units": "%ftp"
+     },
+     "warmup": true,
+     "duration": 600
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 105
+     },
+     "duration": 300
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 300
+    },
+    {
+     "text": "Test",
+     "duration": 1200,
+     "freeride": true,
+     "until_lap_press": true
+    },
+    {
+     "text": "Cooldown",
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Ride",
+   "description": "Warmup\n- 10m 55%\n\nSpin-ups 6x\n- Spin up 1m 60% 110-120rpm\n- 2m 55% 85-90rpm\n\nCooldown\n- 10m 50%",
+   "moving_time": 2280,
+   "distance": 0,
+   "load": 19,
+   "steps": [
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 55
+     },
+     "warmup": true,
+     "duration": 600
+    },
+    {
+     "reps": 6,
+     "text": "Spin-ups 6x",
+     "steps": [
+      {
+       "text": "Spin up",
+       "power": {
+        "units": "%ftp",
+        "value": 60
+       },
+       "cadence": {
+        "end": 120,
+        "start": 110,
+        "units": "rpm"
+       },
+       "duration": 60
+      },
+      {
+       "power": {
+        "units": "%ftp",
+        "value": 55
+       },
+       "cadence": {
+        "end": 90,
+        "start": 85,
+        "units": "rpm"
+       },
+       "duration": 120
+      }
+     ],
+     "distance": 0,
+     "duration": 1080
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 50
+     },
+     "cooldown": true,
+     "duration": 600
+    }
+   ]
+  }
+ ]
+}

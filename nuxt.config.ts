@@ -1,0 +1,75 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  compatibilityDate: '2025-05-01',
+  devtools: { enabled: true },
+  srcDir: 'app/',
+  serverDir: 'server/',
+  future: {
+    compatibilityVersion: 4,
+  },
+  nitro: {
+    // Bundle the app's zod. Left external, the output hoists better-auth's
+    // zod 4 to node_modules/zod, so app code (written against the root zod 3)
+    // ran on zod 4 in production and `zod/v4` failed to resolve.
+    externals: { inline: ['zod'] },
+    experimental: {
+      tasks: true,
+    },
+    scheduledTasks: {
+      // Every 30 minutes, pull activities + wellness for connected users.
+      '*/30 * * * *': ['sync:intervals-icu'],
+      // Garmin Connect (Personal API, pull), offset from the intervals sync.
+      '20,50 * * * *': ['sync:garmin'],
+      // Offset 5 min from sync so reconcile sees fresh data each cycle.
+      '5,35 * * * *': ['reconcile:run'],
+      // Stream-based durability metrics, offset from sync/reconcile.
+      '15,45 * * * *': ['durability:backfill'],
+      // Nightly threshold detection (~30 intervals.icu calls per user).
+      '30 4 * * *': ['thresholds:detect'],
+      // Sunday 20:00 Bucharest (EEST); per-user tz picks the reviewed week.
+      '0 17 * * 0': ['review:weekly'],
+    },
+  },
+  modules: ['@nuxt/fonts'],
+  css: ['~/assets/css/main.css'],
+  postcss: {
+    plugins: {
+      tailwindcss: {},
+      autoprefixer: {},
+    },
+  },
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      title: 'TriPlan',
+      meta: [
+        { charset: 'utf-8' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'description', content: 'Your AI-coached triathlon training plan.' },
+      ],
+    },
+  },
+  fonts: {
+    families: [
+      // Display: variable axes for width + weight
+      { name: 'Anybody', provider: 'google', weights: [600, 700, 800], styles: ['normal'] },
+      // Body
+      { name: 'Sora', provider: 'google', weights: [300, 400, 500, 600, 700], styles: ['normal'] },
+      // Mono / numerics
+      { name: 'JetBrains Mono', provider: 'google', weights: [400, 500, 600, 700], styles: ['normal'] },
+    ],
+  },
+  runtimeConfig: {
+    // Server-only — never exposed to client
+    databaseUrl: process.env.DATABASE_URL,
+    betterAuthSecret: process.env.BETTER_AUTH_SECRET,
+    googleClientId: process.env.GOOGLE_CLIENT_ID,
+    googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    resendApiKey: process.env.RESEND_API_KEY,
+    resendFromEmail: process.env.RESEND_FROM_EMAIL,
+    openaiApiKey: process.env.OPENAI_API_KEY,
+    public: {
+      appUrl: process.env.APP_URL || 'http://localhost:3000',
+    },
+  },
+})

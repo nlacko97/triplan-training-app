@@ -1,0 +1,202 @@
+import { and, eq, gte, desc } from 'drizzle-orm'
+import { useDb, schema } from '../../db/client'
+import { decryptSecret } from '../../utils/crypto'
+import { userLiveWorkouts } from '../../utils/workouts'
+import type { IntervalsIcuCredentials } from '../sync/intervalsIcu'
+import { estimateCss, estimateFtp, estimateLthr, estimateRunThreshold } from './estimators'
+import { isWorseDirection, materialDelta, type ThresholdMetric } from './math'
+import type { StoredMetrics, ThresholdEstimate, ThresholdEvidence, WorkoutLite } from './types'
+
+const DAY_MS = 86_400_000
+const LOOKBACK_DAYS = 90
+
+/** Stored LTHR = top of HR zone 4, else the Friel 92%-of-max approximation. */
+export function storedLthr(m: StoredMetrics): { value: number | null; derived: boolean } {
+  if (m.hrZone4Bpm) return { value: m.hrZone4Bpm, derived: false }
+  if (m.maxHr) return { value: Math.round(m.maxHr * 0.92), derived: true }
+  return { value: null, derived: false }
+}
+
+function storedFor(metric: ThresholdMetric, m: StoredMetrics, updatedAt: Date | null) {
+  switch (metric) {
+    case 'ftp':
+      return { value: m.ftpWatts ?? null, date: m.ftpTestDate ?? null }
+    case 'css':
+      return { value: m.cssSecondsPer100m ?? null, date: m.cssTestDate ?? null }
+    case 'run_threshold_pace':
+      return { value: m.thresholdPacePerKmSeconds ?? null, date: updatedAt ? updatedAt.toISOString().slice(0, 10) : null }
+    case 'lthr':
+      return { value: storedLthr(m).value, date: updatedAt ? updatedAt.toISOString().slice(0, 10) : null }
+  }
+}
+
+export type DetectedThreshold = {
+  metric: ThresholdMetric
+  currentValue: number | null
+  proposedValue: number
+  confidence: ThresholdEstimate['confidence']
+  evidence: ThresholdEvidence
+  /** True when the gap clears the proposal threshold. */
+  material: boolean
+}
+
+export type DetectionResult = {
+  userId: string
+  estimates: DetectedThreshold[]
+  stored: StoredMetrics
+  connected: boolean
+}
+
+async function loadWorkouts(userId: string, today: string): Promise<WorkoutLite[]> {
+  const db = useDb()
+  const from = new Date(Date.parse(today) - LOOKBACK_DAYS * DAY_MS).toISOString().slice(0, 10)
+  const rows = await db
+    .select({
+      externalId: schema.intervalsIcuWorkouts.externalId,
+      workoutDate: schema.intervalsIcuWorkouts.workoutDate,
+      sportType: schema.intervalsIcuWorkouts.sportType,
+      payload: schema.intervalsIcuWorkouts.payload,
+      poolLength: schema.intervalsIcuWorkouts.raw,
+    })
+    .from(schema.intervalsIcuWorkouts)
+    .where(and(userLiveWorkouts(userId), gte(schema.intervalsIcuWorkouts.workoutDate, from)))
+    .orderBy(desc(schema.intervalsIcuWorkouts.workoutDate))
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  return rows.map((r) => {
+    const p = r.payload as Record<string, unknown>
+    const raw = r.poolLength as Record<string, unknown> | null
+    return {
+      externalId: r.externalId,
+      workoutDate: r.workoutDate,
+      sportType: r.sportType,
+      rawType: typeof raw?.type === 'string' ? raw.type : null,
+      title: typeof p.title === 'string' ? p.title : '',
+      durationSec: num(p.movingTimeSec) ?? num(p.durationSec),
+      avgHr: num(p.avgHr),
+      estimatedFtp: num(p.estimatedFtp),
+      isTrainer: typeof p.isTrainer === 'boolean' ? p.isTrainer : null,
+      isRace: typeof p.isRace === 'boolean' ? p.isRace : null,
+      poolLength: num(raw?.pool_length),
+    }
+  })
+}
+
+export async function loadCreds(userId: string): Promise<IntervalsIcuCredentials | null> {
+  const db = useDb()
+  const c = await db.query.intervalsIcuConfig.findFirst({ where: eq(schema.intervalsIcuConfig.userId, userId) })
+  if (!c?.athleteId || !c.apiKeyEncrypted) return null
+  try {
+    return { athleteId: c.athleteId, apiKey: decryptSecret(c.apiKeyEncrypted) }
+  } catch {
+    return null
+  }
+}
+
+/** Compute estimates in memory — writes nothing. */
+export async function computeThresholds(userId: string, now = new Date()): Promise<DetectionResult> {
+  const db = useDb()
+  const today = now.toISOString().slice(0, 10)
+  const row = await db.query.athleteMetrics.findFirst({ where: eq(schema.athleteMetrics.userId, userId) })
+  const stored = (row?.payload ?? {}) as StoredMetrics
+  const creds = await loadCreds(userId)
+  const workouts = await loadWorkouts(userId, today)
+  const input = { creds, workouts, stored, today }
+
+  // Sequential on purpose: parallel calls trip intervals.icu's rate limit, and a
+  // failure in one estimator must not hide the rest.
+  const settled: PromiseSettledResult<ThresholdEstimate | null>[] = []
+  for (const fn of [estimateFtp, estimateRunThreshold, estimateCss, estimateLthr]) {
+    settled.push(await fn(input).then((value) => ({ status: 'fulfilled' as const, value }), (reason) => ({ status: 'rejected' as const, reason })))
+  }
+  const estimates: DetectedThreshold[] = []
+  for (const s of settled) {
+    if (s.status !== 'fulfilled' || !s.value) continue
+    const e = s.value
+    const st = storedFor(e.metric, stored, row?.updatedAt ?? null)
+    const ageDays = st.date ? Math.max(0, Math.round((now.getTime() - Date.parse(st.date)) / DAY_MS)) : null
+    const flags = [...e.evidence.flags]
+    if (e.metric === 'lthr' && storedLthr(stored).derived) flags.push('Stored LTHR is derived from max HR (92%), not set explicitly.')
+    estimates.push({
+      metric: e.metric,
+      currentValue: st.value,
+      proposedValue: e.value,
+      confidence: e.confidence,
+      // Training efforts are lower bounds, so a low-confidence estimate can't
+      // justify *lowering* a stored threshold.
+      material:
+        materialDelta(e.metric, st.value, e.value) &&
+        !(e.confidence === 'low' && isWorseDirection(e.metric, st.value, e.value)),
+      evidence: {
+        ...e.evidence,
+        flags,
+        storedValue: st.value,
+        storedDate: st.date,
+        storedAgeDays: ageDays,
+        delta: st.value === null ? null : e.value - st.value,
+        computedAt: now.toISOString(),
+      },
+    })
+  }
+  return { userId, estimates, stored, connected: !!creds }
+}
+
+/**
+ * Recompute and persist. For each metric:
+ *  - not material            -> drop any stale pending suggestion
+ *  - a rejected row within the "same" band of the new value (the gap to the
+ *    rejected proposal is below the proposal threshold) -> stay silent
+ *  - otherwise upsert the single pending row for the metric.
+ */
+export async function runDetection(userId: string, now = new Date()) {
+  const db = useDb()
+  const result = await computeThresholds(userId, now)
+  const T = schema.thresholdSuggestions
+  const existing = await db.select().from(T).where(eq(T.userId, userId))
+  let created = 0
+  let updated = 0
+  let cleared = 0
+  const seen = new Set<ThresholdMetric>()
+
+  for (const est of result.estimates) {
+    seen.add(est.metric)
+    const pending = existing.find((r) => r.metric === est.metric && r.status === 'pending')
+    const rejected = existing.filter((r) => r.metric === est.metric && r.status === 'rejected')
+    // Rejected earlier and the new estimate isn't materially different from what was rejected.
+    const suppressed = rejected.some((r) => !materialDelta(est.metric, r.proposedValue, est.proposedValue))
+    if (!est.material || suppressed) {
+      if (pending) {
+        await db.delete(T).where(eq(T.id, pending.id))
+        cleared++
+      }
+      continue
+    }
+    const values = {
+      currentValue: est.currentValue,
+      proposedValue: est.proposedValue,
+      confidence: est.confidence,
+      evidence: est.evidence as unknown as Record<string, unknown>,
+    }
+    if (pending) {
+      await db.update(T).set(values).where(eq(T.id, pending.id))
+      updated++
+    } else {
+      await db.insert(T).values({ userId, metric: est.metric, status: 'pending', ...values })
+      created++
+    }
+  }
+  // Estimators that produced nothing this time: drop their pending rows (evidence aged out).
+  for (const r of existing) {
+    if (r.status === 'pending' && !seen.has(r.metric)) {
+      await db.delete(T).where(eq(T.id, r.id))
+      cleared++
+    }
+  }
+  return { ...result, created, updated, cleared }
+}
+
+/** Users with an intervals.icu connection (for the nightly task). */
+export async function connectedUserIds(): Promise<string[]> {
+  const db = useDb()
+  const rows = await db.select({ userId: schema.intervalsIcuConfig.userId, a: schema.intervalsIcuConfig.athleteId, k: schema.intervalsIcuConfig.apiKeyEncrypted }).from(schema.intervalsIcuConfig)
+  return rows.filter((r) => r.a && r.k).map((r) => r.userId)
+}

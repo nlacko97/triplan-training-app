@@ -1,0 +1,74 @@
+# TriPlan: agent guide
+
+AI-coached triathlon training app. Nuxt 3 (srcDir `app/`, compatibilityVersion 4) + Nitro + Drizzle/Postgres + Tailwind. Data comes from intervals.icu (activities, wellness, streams, curves); AI is OpenAI (plan generator `gpt-5-mini`, coach `gpt-5-mini` with strict structured outputs, override with `COACH_MODEL`).
+
+**Read `docs/AUDIT_2026-10.md` first.** It describes the October 2026 overhaul: what changed, why, and the open follow-ups. `APPLICATION_REVIEW.md` is the older June review; much of it is now done.
+
+## Commands
+
+```bash
+npm run dev                         # local dev (Postgres on :5433 via docker-compose)
+npx vitest run                      # unit tests (keep green)
+npx nuxt typecheck                  # must report 0 "error TS"
+npx eslint app server shared        # 0 errors (1 intentional v-html warning on admin/analyses)
+npx nuxt build                      # production build
+node --env-file=.env .output/server/index.mjs   # run the build (it does NOT read .env by itself)
+npm run db:migrate                  # apply migrations
+npx drizzle-kit generate --name x   # generate a migration after editing server/db/schema/*
+npx tsx server/scripts/renormalize.ts [--refetch-days N | --fit-backfill] [--user ID]
+npx tsx server/scripts/garmin-sync.ts --user ID [--connect-env] [--from YYYY-MM-DD] [--max-fit N] [--recompute] [--seed-thresholds]
+npx tsx server/scripts/load-parity.ts --user ID [--from YYYY-MM-DD]   # in-house load vs intervals.icu
+npx tsx server/scripts/coach-tools.ts --user ID [--all | <tool> '<json>' | --list]   # call the coach tools on real data
+npx tsx server/scripts/import-notes.ts --user ID --file notes.json [--apply]           # seed the athlete notebook
+```
+
+## Conventions you must follow
+
+- **Workout queries:** every `intervals_icu_workouts` query goes through `server/utils/workouts.ts` → `userLiveWorkouts(userId)` / `liveWorkouts()`. Rows are tombstoned (`deleted_at`), never hard-deleted.
+- **Activity links:** use the intervals.icu external id: `/activities/${a.externalId}` (e.g. `i193348048`). Never use the DB row id (that bug broke links once already).
+- **"Today":** never use `new Date().toISOString().slice(0,10)` (it's UTC; the athletes are in Europe/Bucharest).
+  - Server: `localTodayIso(tz)` from `server/utils/date-tz.ts`, with tz from `intervals_icu_config.timezone`.
+  - Client: `localTodayIso()` from `app/utils/date.ts`.
+- **Effective plan:** apply coach/UI overrides with `server/utils/plan-merge.ts` → `mergePlanSessions`.
+  - `custom_workouts` payloads override `plan_sessions`; `{deleted:true}` soft-deletes a session.
+  - `session_schedule_overrides` holds moves.
+- **Plan rules:** hard-day stacking and load caps live in `shared/planRules.ts`, shared by the coach policy, the week board and `move.put.ts`.
+- **Fitness (CTL/ATL/TSB):** use `server/services/insights/fitness.ts`, which prefers intervals' daily wellness `ctl`/`atl`. Don't write another EWMA.
+- **Training load (in-house):** `shared/load` reproduces intervals' three models (power TSS, run/swim pace load, HRSS from Banister TRIMP over *moving* samples). Thresholds for a date come from `server/services/load/thresholds.ts` (`athlete_threshold_history`, carried forward; resting HR from that day's wellness). Never compute load with today's thresholds for an old activity. Bump `LOAD_ENGINE_VERSION` when the math changes; `garmin-sync.ts --recompute` replays it.
+- **Garmin direct (Personal API):** everything goes through `server/services/garmin/` (client, sync, normalize, FIT streams). Tables: `garmin_config` (encrypted key), `garmin_activities` (raw `summary` + engine `computed`), `garmin_fit_files`, `garmin_daily` (raw + normalized `GarminDay`). Garmin's activityId is intervals' `raw->>'external_id'` (not the `external_id` column). The activity list 500s on pages ≥ 50; keep the adaptive page size. Multisport legs (`summary.parentId`) all download the whole race file, so it's stored once under the parent and each leg's streams are sliced to its window; the parent itself carries no load. Same-sport activities overlapping ≥ 50% (watch + Edge) are device duplicates: `computed.duplicateOf`, load null (`dedupe.ts`). Check parity with `npx tsx server/scripts/load-parity.ts --user <id>`.
+- **Garmin-only athletes (no intervals.icu):** `server/services/garmin/project.ts` projects Garmin rows into `intervals_icu_workouts` / `intervals_icu_wellness` with `source = 'garmin'` (external id `g<activityId>`, `raw` null), so readers need no Garmin branch. It runs after each Garmin sync; connecting intervals retires it. Re-project without the API: `garmin-sync.ts --user ID --project`. These users have no ctl/atl anchors, so series builders pass `seed: loadColdStartSeed()` (`insights/fitness.ts`) instead of starting at 0.
+- **Coach tools + notebook:** any AI coach (in-app agent, `/api/mcp`) reads athlete data only through `server/services/coachTools/` (zod v4 tool definitions, handlers read a per-user `CoachData`, never SQL from the model, outputs < 2k tokens). Write tools only return proposals; `POST /api/coach/proposals/apply` applies them after the athlete confirms. The notebook is `coach_notes` (`server/services/notes/`, Settings → What my coach knows); archive, never delete. Analysis rules from the analyze-training skill live in `coachTools/streams.ts` and `swimSets.ts` (decoupling `reliable` flag, auto-laps are not structure, no pool HR, `fixed_altitude` warning, 100 m swim splits).
+- **Readiness / HRV baseline:** use `shared/readiness.ts` (7-day mean vs 60-day baseline ± 0.75 SD, plus a staleness flag).
+- **Colours:** use the CSS-variable tokens in `app/assets/css/main.css` (`--surface`, `--ink`, `--mute`, `--line`, `--accent`, `--positive`, `--warn`, `--danger`, `--sport-*`).
+  - Dark mode exists, so never hard-code hex.
+  - `app/utils/sport.ts` is the single source of sport colours, labels and icons.
+- **Dialogs:** destructive confirms use `useConfirm()`, not `window.confirm`.
+- **Hydration:** `useAsyncData(..., { server: false })` has status `'idle'` during SSR. Treat it as loading, or wrap the widget in `<ClientOnly>`, to avoid hydration mismatches.
+- **Workout text (intervals.icu syntax):** parse with `shared/workout/parse.ts`, resolve with `shared/workout/resolve.ts`.
+  - Never write another parser. The grammar is pinned by a golden corpus captured from intervals' own parser (`tests/unit/fixtures/intervals-parse.json`); add new edge cases with `node --env-file=.env scripts/intervals-parse-corpus.mjs extra.json`.
+  - `target.workoutText` on a plan session is the source of truth (pushed verbatim); `structure.blocks` is derived from it (`shared/workout/blocks.ts`).
+  - Pushes go through `sendAndRecord` in `server/services/sync/workoutPush.ts` so `workout_pushes` stays in sync (stale/parse-mismatch status, delete-on-session-delete).
+- **Migrations:** edit `server/db/schema/*.ts`, run `drizzle-kit generate`, review the SQL, then `db:migrate`. With parallel agents, only one should generate migrations.
+
+## Athlete data and coaching questions
+
+Use the `analyze-training` skill (`.claude/skills/analyze-training/`) for any question about a real athlete's sessions, recovery or week plan. It covers DB access (`docker exec -i triplan-v3-postgres psql -U triplan -d triplan`; host `psql` isn't installed), streams (`get-streams.mjs`), swim reps (`swim-sets.mjs`) and reading the previous session's transcript.
+
+## Data gotchas (verified against real data)
+
+- **Normalized payload, raw kept.** `intervals_icu_workouts.payload` is the normalized `Activity` (`server/services/sync/normalize.ts`). `raw` holds the original intervals JSON, so normalizer fixes can be replayed with `renormalize.ts`.
+- **RPE.** `perceivedExertion` comes from intervals `icu_rpe` (1–10). `session_rpe` is RPE × minutes; it's kept separately as `sessionRpe`.
+- **IF.** `intensity` is stored as an IF fraction (0.67). intervals sends a percentage (67.09).
+- **Elevation.** `elevationGainM` prefers the watch's FIT `total_ascent` (`fit_summary` column, `elevationSource: 'device'`). intervals' own gain over-reads flat runs about 3× and is kept as `elevationGainIntervalsM`.
+- **Pace.** Pace and moving time come from intervals `moving_time`, so all paces are moving-time based. `elapsedTimeSec` is kept separately.
+- **Wellness fields.** Wellness uses `hrvRmssd`, `restingHr`, `sleepDurationSec` and `sleepScore`. There is no `hrv` or `sleepHours`. `readiness` is always null. `mood` is numeric 1–4 (1 = great).
+- **Power curves.** intervals power curves truncate to whole watts. Records re-derive bike power bests from streams (`server/services/records/`).
+- **Swim pace curves.** These are polluted by pool-length glitches, so records filter them relative to CSS.
+- **Run dynamics / device metrics.** Payload fields `groundContactMs`, `verticalOscillationMm`, `stepLengthM`, `runPowerW`, `trainingEffectAerobic` etc. come from intervals' summary or the v2 FIT summary. Intervals sends no run power or EF, so both are derived. Judge form with `server/services/technique/` (pace-adjusted), never raw trends.
+- **Sport mapping.** WeightTraining → strength, RockClimbing → climbing, Walk/Hike → other (not run).
+
+## Verifying UI changes
+
+Unit tests aren't enough for pages. Build, run the output, and use the Playwright smoke pattern described in `docs/AUDIT_2026-10.md`. It mints a temporary better-auth session for a real local user and loads pages in light desktop and dark 390px. Read the screenshots, and check for console errors, hydration mismatches and horizontal overflow.
+
+The repo has **no git commits yet**. Don't run destructive git commands, and only commit when asked.

@@ -1,0 +1,136 @@
+import { describe, it, expect } from 'vitest'
+import athlete from './fixtures/intervals-athlete.json'
+import { parseWorkout } from '~~/shared/workout/parse'
+import { resolveWorkout, sportSettingsFromIntervals } from '~~/shared/workout/resolve'
+import { alignWorkout, judge, mergeLaps, type ActualLap } from '~~/shared/workout/align'
+
+const run = sportSettingsFromIntervals(athlete.run as Record<string, unknown>, athlete.icu_resting_hr)
+const bike = sportSettingsFromIntervals(athlete.ride as Record<string, unknown>, athlete.icu_resting_hr)
+
+function plan(text: string, sport: 'run' | 'bike' = 'bike') {
+  return resolveWorkout(parseWorkout(text, { sport }).doc, sport, sport === 'run' ? run : bike).timeline
+}
+
+let t = 0
+function lap(i: number, sec: number, o: Partial<ActualLap> = {}): ActualLap {
+  const start = t
+  t += sec
+  return { indexes: [i], start, end: t, elapsedSec: sec, movingSec: sec, distanceM: null, avgSpeed: null, avgPower: null, avgHr: null, ...o }
+}
+const reset = () => {
+  t = 0
+}
+
+describe('workout alignment', () => {
+  it('matches 1:1 and judges power against the band', () => {
+    reset()
+    const tl = plan('- 10m 50%\n- 5m 100%\n- 5m 50%')
+    expect(tl).toHaveLength(3)
+    const ftp = bike.ftp!
+    const laps = [
+      lap(0, 600, { avgPower: ftp * 0.5 }),
+      lap(1, 300, { avgPower: ftp * 1.1 }), // too hard
+      lap(2, 300, { avgPower: ftp * 0.5 }),
+    ]
+    const r = alignWorkout(tl, laps)
+    expect(r.quality).toBe('exact')
+    expect(r.pairs.map((p) => p.verdict)).toEqual(['hit', 'over', 'hit'])
+    expect(r.summary.hit).toBe(2)
+    expect(r.summary.over).toBe(1)
+    expect(r.summary.compliance!).toBeGreaterThan(0.5)
+    expect(r.summary.compliance!).toBeLessThan(1)
+  })
+
+  it('expands repeats and handles an extra manual lap (a step split in two)', () => {
+    reset()
+    const tl = plan('- 5m 60%\n\nRepeat 2x\n- 4m 100%\n- 2m 50%')
+    expect(tl).toHaveLength(5)
+    const ftp = bike.ftp!
+    const laps = [
+      lap(0, 300, { avgPower: ftp * 0.6 }),
+      lap(1, 120, { avgPower: ftp }), // rep 1 pressed early...
+      lap(2, 120, { avgPower: ftp }), // ...two laps cover 4m
+      lap(3, 120, { avgPower: ftp * 0.5 }),
+      lap(4, 240, { avgPower: ftp }),
+      lap(5, 120, { avgPower: ftp * 0.5 }),
+    ]
+    const r = alignWorkout(tl, laps)
+    expect(r.quality).toBe('adjusted')
+    expect(r.summary.merged).toBe(1)
+    expect(r.pairs.filter((p) => p.kind === 'matched')).toHaveLength(5)
+    expect(r.pairs[1]!.lap!.indexes).toEqual([1, 2])
+    expect(r.pairs.every((p) => p.verdict === 'hit')).toBe(true)
+  })
+
+  it('reports a skipped step and a trailing extra lap', () => {
+    reset()
+    const tl = plan('- 10m 60%\n- 20m 90%\n- 10m 50%')
+    const ftp = bike.ftp!
+    const laps = [
+      lap(0, 600, { avgPower: ftp * 0.6 }),
+      // the 20 min step was skipped
+      lap(1, 600, { avgPower: ftp * 0.5 }),
+      lap(2, 8, { avgPower: 0 }),
+    ]
+    const r = alignWorkout(tl, laps)
+    expect(r.pairs.map((p) => p.kind)).toEqual(['matched', 'skipped', 'matched', 'extra'])
+    expect(r.summary.skipped).toBe(1)
+    expect(r.summary.extra).toBe(1)
+    // The skipped 20 min of 40 counts as zero.
+    expect(r.summary.compliance!).toBeLessThan(0.6)
+  })
+
+  it('flags a single-lap activity as not step-by-step', () => {
+    reset()
+    const tl = plan('- 10m 60%\n- 20m 90%\n- 10m 50%')
+    const r = alignWorkout(tl, [lap(0, 2400, { avgPower: 180 })])
+    expect(r.quality).toBe('poor')
+    expect(r.notes[0]).toMatch(/one lap/i)
+  })
+
+  it('judges run pace in speed space (faster than target = over)', () => {
+    reset()
+    const tl = plan('- 10m 100% Pace', 'run')
+    const thr = run.thresholdPace!
+    expect(tl[0]!.target?.kind).toBe('pace')
+    const fast = lap(0, 600, { avgSpeed: thr * 1.1 })
+    const slow = lap(0, 600, { avgSpeed: thr * 0.9 })
+    const ok = lap(0, 600, { avgSpeed: thr })
+    expect(judge(tl[0]!, fast).verdict).toBe('over')
+    expect(judge(tl[0]!, slow).verdict).toBe('under')
+    expect(judge(tl[0]!, ok).verdict).toBe('hit')
+    expect(judge(tl[0]!, fast).deviationPct!).toBeGreaterThan(0)
+  })
+
+  it('does not judge steps without a target', () => {
+    reset()
+    const tl = plan('- 10m')
+    const r = alignWorkout(tl, [lap(0, 600, { avgPower: 150 })])
+    expect(r.pairs[0]!.verdict).toBe('none')
+    expect(r.summary.compliance).toBeNull()
+  })
+
+  it('joins three km auto-laps into one distance step', () => {
+    reset()
+    const tl = plan('- 3km 100% Pace\n- 5m 100% Pace', 'run')
+    const thr = run.thresholdPace!
+    const laps = [
+      lap(0, 300, { avgSpeed: thr, distanceM: 1000 }),
+      lap(1, 300, { avgSpeed: thr, distanceM: 1000 }),
+      lap(2, 300, { avgSpeed: thr, distanceM: 1000 }),
+      lap(3, 300, { avgSpeed: thr }),
+    ]
+    const r = alignWorkout(tl, laps)
+    expect(r.pairs[0]!.lap!.indexes).toEqual([0, 1, 2])
+    expect(r.summary.extra).toBe(0)
+  })
+
+  it('merges laps with time-weighted averages', () => {
+    reset()
+    const a = lap(0, 100, { avgPower: 200, distanceM: 1000 })
+    const b = lap(1, 300, { avgPower: 100, distanceM: 2000 })
+    const m = mergeLaps(a, b)
+    expect(m.avgPower).toBeCloseTo(125)
+    expect(m.distanceM).toBe(3000)
+  })
+})

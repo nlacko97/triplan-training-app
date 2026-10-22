@@ -1,0 +1,6 @@
+.nuxt
+.output
+node_modules
+server/db/migrations
+playwright-report
+test-results

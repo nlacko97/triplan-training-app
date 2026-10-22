@@ -1,0 +1,133 @@
+/**
+ * Types shared by the Health page and the /api/wellness/{days,insights}
+ * endpoints. Pure types — no runtime imports.
+ */
+
+export type HealthSport = 'swim' | 'bike' | 'run' | 'strength' | 'ski' | 'basketball' | 'climbing' | 'other'
+export type MetricStatus = 'below' | 'normal' | 'above' | 'unknown'
+
+export type DaySession = {
+  /** intervals.icu external id (e.g. "i193348048") — the /activities/[id] key. */
+  externalId: string
+  sport: HealthSport
+  title: string
+  durationSec: number | null
+  load: number | null
+}
+
+/** Reference values for one metric as of a day (the day itself excluded from the baseline). */
+export type DayRef = {
+  /** Trailing 7-day mean including the day. */
+  mean7: number | null
+  /** Mean / SD of the 60 days before the day. */
+  base60: number | null
+  sd60: number | null
+  /** (value - base60) / sd60 */
+  z: number | null
+  /** value vs base60, in % */
+  deltaPct: number | null
+  status: MetricStatus
+}
+
+export type HealthDay = {
+  date: string
+  hrv: number | null
+  rhr: number | null
+  sleepSec: number | null
+  sleepScore: number | null
+  sleepQuality: number | null
+  weightKg: number | null
+  vo2max: number | null
+  stress: number | null
+  bodyBattery: number | null
+  spo2: number | null
+  respiration: number | null
+  steps: number | null
+  mood: number | null
+  motivation: number | null
+  soreness: number | null
+  fatigue: number | null
+  notes: string | null
+  ctl: number | null
+  atl: number | null
+  load: number
+  sessions: DaySession[]
+  readiness: number | null
+  refs: { hrv: DayRef; rhr: DayRef; sleepSec: DayRef; sleepScore: DayRef }
+  /** True when the wellness record has no vitals at all. */
+  empty: boolean
+}
+
+export type HealthDaysResponse = {
+  today: string
+  from: string
+  to: string
+  /** Newest first. */
+  days: HealthDay[]
+  /** Metrics with at least one value anywhere in the athlete's history (drives column visibility). */
+  available: Record<string, boolean>
+  firstDate: string | null
+}
+
+export type TrendMetricKey = 'hrv' | 'rhr' | 'sleepSec' | 'sleepScore' | 'weightKg' | 'vo2max' | 'ctl' | 'atl'
+export type TrendDirection = 'up' | 'down' | 'flat'
+
+export type TrendPoint = { date: string; value: number | null; rolling: number | null }
+
+export type TrendWindow = {
+  days: 7 | 30 | 90 | 365
+  n: number
+  mean: number | null
+  prevMean: number | null
+  deltaAbs: number | null
+  deltaPct: number | null
+  /** Linear-regression slope, units per day. */
+  slopePerDay: number | null
+  /** Mann-Kendall Z statistic. */
+  mkZ: number | null
+  direction: TrendDirection
+  /** True when the Mann-Kendall test is significant at ~95% (|Z| >= 1.96). */
+  significant: boolean
+  /** Whether the change is in the "good" direction for this metric (null when flat/unknown). */
+  favourable: boolean | null
+  p10: number | null
+  p90: number | null
+  /** Normal band: mean ± 0.75 SD of the window. */
+  bandLow: number | null
+  bandHigh: number | null
+  best: { date: string; value: number } | null
+  worst: { date: string; value: number } | null
+  points: TrendPoint[]
+}
+
+export type MetricTrend = {
+  key: TrendMetricKey
+  label: string
+  unit: string
+  decimals: number
+  lowerIsBetter: boolean
+  latest: { date: string; value: number } | null
+  windows: TrendWindow[]
+}
+
+export type InsightTone = 'positive' | 'warn' | 'info'
+
+export type Insight = {
+  id: string
+  tone: InsightTone
+  title: string
+  /** Plain-language explanation with the numbers. */
+  detail: string
+  /** Sample size behind the claim. */
+  n: number
+  /** 0..1 ranking score. */
+  strength: number
+  category: 'baseline' | 'sleep' | 'load' | 'pattern' | 'fitness'
+}
+
+export type HealthInsightsResponse = {
+  today: string
+  range: string
+  insights: Insight[]
+  trends: MetricTrend[]
+}

@@ -1,0 +1,21 @@
+/**
+ * Global gate: authenticated users who haven't completed the onboarding wizard
+ * are redirected to /onboarding. Once `onboardingCompletedAt` is set, all
+ * routes are open and the wizard pages remain available manually (for users
+ * who want to re-run setup).
+ *
+ * Public routes (login/register) and the onboarding flow itself bypass the gate.
+ */
+import { useCurrentUser } from '../composables/useCurrentUser'
+
+const PUBLIC_PATHS = new Set(['/login', '/register'])
+
+export default defineNuxtRouteMiddleware((to) => {
+  const user = useCurrentUser()
+  if (!user.value) return // page-level auth middleware handles redirect-to-login
+  if (user.value.onboardingCompletedAt) return
+  if (PUBLIC_PATHS.has(to.path)) return
+  if (to.path.startsWith('/onboarding')) return
+
+  return navigateTo('/onboarding')
+})

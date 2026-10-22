@@ -1,0 +1,428 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ── Design tokens ──────────────────────────────────────────────────────
+     Every colour is stored twice:
+       --c-<name>  space-separated RGB channels, consumed by Tailwind as
+                   `rgb(var(--c-x) / <alpha-value>)` so `bg-ink/40` still works,
+                   and by JS tints: `rgb(var(--c-sport-run) / 0.08)`.
+       --<name>    the ready-to-use colour, for inline styles / SVG fill/stroke.
+     Run red is the brand colour (accent + sport-run). Danger is deliberately a
+     deeper crimson so "Run" never reads as "error".
+     Contrast floor: every text colour (mute-2, accent, warn, sport-*) is at least
+     4.5:1 on --bg in both themes, and white on accent is 5.3:1. Check before
+     lightening any of them. */
+  :root {
+    color-scheme: light;
+
+    --c-bg: 246 244 238;
+    --c-surface: 255 255 255;
+    --c-ink: 10 10 10;
+    --c-ink-2: 42 42 42;
+    --c-mute: 90 87 80;
+    --c-mute-2: 112 109 101;
+    --c-line: 229 225 214;
+    --c-accent: 206 40 27;
+    --c-accent-soft: 255 236 233;
+    --c-positive: 31 106 61;
+    --c-positive-soft: 229 245 234;
+    --c-warn: 168 84 0;
+    --c-warn-soft: 251 233 216;
+    --c-danger: 168 18 48;
+    --c-danger-soft: 251 228 232;
+    /* Always-light text for use on the fixed dark sport gradients. */
+    --c-on-dark: 246 244 238;
+
+    --c-sport-swim: 46 92 126;
+    --c-sport-bike: 26 92 53;
+    --c-sport-run: 206 40 27;
+    --c-sport-strength: 106 103 95;
+    --c-sport-brick: 184 92 0;
+    --c-sport-rest: 155 152 143;
+    --c-sport-test: 10 10 10;
+    --c-sport-other: 155 152 143;
+    --c-sport-ski: 91 141 184;
+    --c-sport-basketball: 212 98 42;
+    --c-sport-climbing: 139 105 20;
+
+    /* Training-zone fills for workout charts (Z1 … Z7). Fills only, never text.
+       Ordinal, not categorical: bar height and the Z-labels carry the zone too,
+       so the yellow/orange/red neighbours (unavoidable for a zone ramp) are
+       never the only cue. Z7 is near-ink, as on intervals.icu. */
+    --c-zone-1: 63 143 208;
+    --c-zone-2: 46 154 88;
+    --c-zone-3: 201 164 0;
+    --c-zone-4: 232 102 26;
+    --c-zone-5: 196 26 85;
+    --c-zone-6: 142 74 208;
+    --c-zone-7: 44 40 56;
+
+    --sheen: rgba(255, 255, 255, 0.9);
+    --grain: rgba(0, 0, 0, 0.04);
+  }
+
+  /* Dark theme — follows the OS unless the user forced light via
+     data-theme="light"; data-theme="dark" forces it regardless of the OS. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+
+      --c-bg: 17 16 14;
+      --c-surface: 28 27 24;
+      --c-ink: 240 237 229;
+      --c-ink-2: 212 208 198;
+      --c-mute: 163 159 149;
+      --c-mute-2: 142 138 128;
+      --c-line: 52 50 45;
+      --c-accent: 255 84 66;
+      --c-accent-soft: 72 28 24;
+      --c-positive: 88 178 120;
+      --c-positive-soft: 24 48 33;
+      --c-warn: 232 146 56;
+      --c-warn-soft: 62 40 16;
+      --c-danger: 244 92 118;
+      --c-danger-soft: 72 22 32;
+      --c-on-dark: 246 244 238;
+
+      --c-sport-swim: 104 160 200;
+      --c-sport-bike: 78 166 110;
+      --c-sport-run: 255 84 66;
+      --c-sport-strength: 156 152 142;
+      --c-sport-brick: 226 132 44;
+      --c-sport-rest: 118 115 106;
+      --c-sport-test: 240 237 229;
+      --c-sport-other: 140 137 128;
+      --c-sport-ski: 130 172 210;
+      --c-sport-basketball: 232 128 76;
+      --c-sport-climbing: 196 156 60;
+
+      --c-zone-1: 90 159 220;
+      --c-zone-2: 68 173 108;
+      --c-zone-3: 216 180 42;
+      --c-zone-4: 240 122 52;
+      --c-zone-5: 236 74 116;
+      --c-zone-6: 173 114 230;
+      --c-zone-7: 216 210 236;
+
+      --sheen: rgba(255, 255, 255, 0.04);
+      --grain: rgba(255, 255, 255, 0.025);
+    }
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --c-bg: 17 16 14;
+    --c-surface: 28 27 24;
+    --c-ink: 240 237 229;
+    --c-ink-2: 212 208 198;
+    --c-mute: 163 159 149;
+    --c-mute-2: 142 138 128;
+    --c-line: 52 50 45;
+    --c-accent: 255 84 66;
+    --c-accent-soft: 72 28 24;
+    --c-positive: 88 178 120;
+    --c-positive-soft: 24 48 33;
+    --c-warn: 232 146 56;
+    --c-warn-soft: 62 40 16;
+    --c-danger: 244 92 118;
+    --c-danger-soft: 72 22 32;
+    --c-on-dark: 246 244 238;
+
+    --c-sport-swim: 104 160 200;
+    --c-sport-bike: 78 166 110;
+    --c-sport-run: 255 84 66;
+    --c-sport-strength: 156 152 142;
+    --c-sport-brick: 226 132 44;
+    --c-sport-rest: 118 115 106;
+    --c-sport-test: 240 237 229;
+    --c-sport-other: 140 137 128;
+    --c-sport-ski: 130 172 210;
+    --c-sport-basketball: 232 128 76;
+    --c-sport-climbing: 196 156 60;
+
+    --c-zone-1: 90 159 220;
+    --c-zone-2: 68 173 108;
+    --c-zone-3: 216 180 42;
+    --c-zone-4: 240 122 52;
+    --c-zone-5: 236 74 116;
+    --c-zone-6: 173 114 230;
+    --c-zone-7: 216 210 236;
+
+    --sheen: rgba(255, 255, 255, 0.04);
+    --grain: rgba(255, 255, 255, 0.025);
+  }
+
+  /* Resolved colours (declared on every element that can redefine the
+     channels, so scoped overrides like .grad-* below resolve correctly). */
+  :root,
+  [class*='grad-'],
+  .pin-light {
+    --bg: rgb(var(--c-bg));
+    --surface: rgb(var(--c-surface));
+    --card: var(--surface);
+    --ink: rgb(var(--c-ink));
+    --ink-2: rgb(var(--c-ink-2));
+    --mute: rgb(var(--c-mute));
+    --mute-2: rgb(var(--c-mute-2));
+    --line: rgb(var(--c-line));
+    --accent: rgb(var(--c-accent));
+    --accent-soft: rgb(var(--c-accent-soft));
+    --positive: rgb(var(--c-positive));
+    --warn: rgb(var(--c-warn));
+    --danger: rgb(var(--c-danger));
+    --on-dark: rgb(var(--c-on-dark));
+    --sport-swim: rgb(var(--c-sport-swim));
+    --sport-bike: rgb(var(--c-sport-bike));
+    --sport-run: rgb(var(--c-sport-run));
+    --sport-strength: rgb(var(--c-sport-strength));
+    --sport-brick: rgb(var(--c-sport-brick));
+    --sport-rest: rgb(var(--c-sport-rest));
+    --sport-test: rgb(var(--c-sport-test));
+    --sport-other: rgb(var(--c-sport-other));
+    --sport-ski: rgb(var(--c-sport-ski));
+    --sport-basketball: rgb(var(--c-sport-basketball));
+    --sport-climbing: rgb(var(--c-sport-climbing));
+    --zone-1: rgb(var(--c-zone-1));
+    --zone-2: rgb(var(--c-zone-2));
+    --zone-3: rgb(var(--c-zone-3));
+    --zone-4: rgb(var(--c-zone-4));
+    --zone-5: rgb(var(--c-zone-5));
+    --zone-6: rgb(var(--c-zone-6));
+    --zone-7: rgb(var(--c-zone-7));
+  }
+
+  html,
+  body {
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  /* Baseline keyboard focus ring for every interactive element. Components
+     that draw their own ring (e.g. .focus-coral) override this. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  body {
+    font-family: 'Sora', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: 'Anybody', system-ui, sans-serif;
+    font-variation-settings: 'wdth' 90;
+    letter-spacing: -0.02em;
+  }
+
+  /* Extra-condensed cut for the biggest hero numerals — more poster, less UI. */
+  .font-display-x {
+    font-family: 'Anybody', system-ui, sans-serif;
+    font-variation-settings: 'wdth' 78;
+    letter-spacing: -0.03em;
+  }
+
+  .font-mono {
+    font-feature-settings: 'tnum' 1;
+  }
+
+  .tnum {
+    font-feature-settings: 'tnum' 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Subtle film-grain overlay applied at body level via wrapper element. */
+  .grain-overlay::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(var(--grain) 1px, transparent 1px);
+    background-size: 3px 3px;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    z-index: 1;
+  }
+
+  /* Gradient hairline — softer than a flat 1px line, fades at the ends. */
+  .hairline {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--line) 12%,
+      var(--line) 88%,
+      transparent
+    );
+  }
+
+  /* ── Sport gradient washes — calm, paper-friendly, for hero treatments ──
+     These are fixed dark surfaces in both themes, so they pin the light-theme
+     palette inside them (`.pin-light` does the same for dark chrome such as the
+     nav rail / bottom bar): `text-bg`, `bg-bg/15`, `text-ink` etc. render exactly
+     as in light mode even when the page is dark. */
+  .grad-swim,
+  .grad-bike,
+  .grad-run,
+  .grad-ink,
+  .grad-strength,
+  .pin-light {
+    --c-bg: 246 244 238;
+    --c-surface: 255 255 255;
+    --c-ink: 10 10 10;
+    --c-ink-2: 42 42 42;
+    --c-mute: 90 87 80;
+    --c-mute-2: 112 109 101;
+    --c-line: 229 225 214;
+    --c-accent: 206 40 27;
+  }
+  .grad-swim {
+    background-image: radial-gradient(120% 140% at 0% 0%, #2e5c7e 0%, #1c3a52 60%, #14283a 100%);
+  }
+  .grad-bike {
+    background-image: radial-gradient(120% 140% at 0% 0%, #1f6a3d 0%, #154a2b 60%, #0e3320 100%);
+  }
+  .grad-run {
+    background-image: radial-gradient(120% 140% at 0% 0%, #ff5240 0%, #d62a1c 58%, #97160c 100%);
+  }
+  .grad-ink {
+    background-image: radial-gradient(130% 150% at 100% 0%, #2a2a2a 0%, #141414 55%, #060606 100%);
+  }
+  .grad-strength {
+    background-image: radial-gradient(120% 140% at 0% 0%, #6a675f 0%, #494640 60%, #2c2a26 100%);
+  }
+}
+
+@layer components {
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+  }
+
+  .card-tight {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+
+  /* Elevated paper sheet — the hero/marquee surface. Layered warm shadow plus a
+     faint top sheen so the white card lifts off the cream background. */
+  .card-raised {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow:
+      0 1px 0 var(--sheen) inset,
+      0 2px 6px rgba(38, 30, 18, 0.05),
+      0 14px 36px rgba(38, 30, 18, 0.1);
+  }
+
+  /* Interactive surface — lifts on hover/focus. */
+  .card-interactive {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    transition:
+      box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 0.28s ease;
+  }
+  .card-interactive:hover {
+    border-color: var(--ink);
+    transform: translateY(-2px);
+    box-shadow: 0 2px 6px rgba(38, 30, 18, 0.05), 0 16px 38px rgba(38, 30, 18, 0.11);
+  }
+
+  .chip {
+    display: inline-flex;
+    white-space: nowrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .pulse {
+    animation: tp-pulse 2.2s ease-in-out infinite;
+  }
+
+  @keyframes tp-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  /* ── Orchestrated page-load reveal ──────────────────────────────────────
+     Wrap a section in `.stagger` and its direct children rise in sequence.
+     One choreographed entrance reads far richer than scattered transitions. */
+  @keyframes tp-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .stagger > * {
+    animation: tp-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .stagger > *:nth-child(1) {
+    animation-delay: 0.02s;
+  }
+  .stagger > *:nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .stagger > *:nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .stagger > *:nth-child(4) {
+    animation-delay: 0.2s;
+  }
+  .stagger > *:nth-child(5) {
+    animation-delay: 0.26s;
+  }
+  .stagger > *:nth-child(6) {
+    animation-delay: 0.32s;
+  }
+  .stagger > *:nth-child(7) {
+    animation-delay: 0.38s;
+  }
+  .stagger > *:nth-child(8) {
+    animation-delay: 0.44s;
+  }
+  .stagger > *:nth-child(n + 9) {
+    animation-delay: 0.5s;
+  }
+
+  /* Coral focus ring for keyboard users on interactive surfaces. */
+  .focus-coral:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stagger > *,
+    .pulse,
+    .grain-overlay::before {
+      animation: none !important;
+    }
+  }
+}

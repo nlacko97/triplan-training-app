@@ -1,0 +1,106 @@
+{
+ "note": "Sport settings used when intervals-parse.json was captured (numbers only).",
+ "icu_resting_hr": 52,
+ "ride": {
+  "ftp": 237,
+  "lthr": 174,
+  "max_hr": 192,
+  "threshold_pace": null,
+  "pace_units": null,
+  "power_zones": [
+   55,
+   75,
+   90,
+   105,
+   120,
+   150,
+   999
+  ],
+  "hr_zones": [
+   139,
+   155,
+   162,
+   173,
+   178,
+   183,
+   192
+  ],
+  "pace_zones": null,
+  "power_zone_names": [
+   "Active Recovery",
+   "Endurance",
+   "Tempo",
+   "Threshold",
+   "VO2 Max",
+   "Anaerobic",
+   "Neuromuscular"
+  ],
+  "hr_zone_names": [
+   "Recovery",
+   "Aerobic",
+   "Tempo",
+   "SubThreshold",
+   "SuperThreshold",
+   "Aerobic Capacity",
+   "Anaerobic"
+  ],
+  "pace_zone_names": null,
+  "mmp_model": {
+   "type": "FFT_CURVES",
+   "criticalPower": 232,
+   "wPrime": 16320,
+   "pMax": 994,
+   "inputPointIndexes": [
+    95,
+    108
+   ],
+   "ftp": 237
+  }
+ },
+ "run": {
+  "ftp": null,
+  "lthr": 172,
+  "max_hr": 192,
+  "threshold_pace": 3.4965036,
+  "pace_units": "MINS_KM",
+  "power_zones": null,
+  "hr_zones": [
+   138,
+   153,
+   160,
+   172,
+   176,
+   181,
+   192
+  ],
+  "pace_zones": [
+   77.5,
+   87.7,
+   94.3,
+   100,
+   103.4,
+   111.5,
+   999
+  ],
+  "power_zone_names": null,
+  "hr_zone_names": [
+   "Recovery",
+   "Aerobic",
+   "Tempo",
+   "SubThreshold",
+   "SuperThreshold",
+   "Aerobic Capacity",
+   "Anaerobic"
+  ],
+  "pace_zone_names": [
+   "Zone 1",
+   "Zone 2",
+   "Zone 3",
+   "Zone 4",
+   "Zone 5a",
+   "Zone 5b",
+   "Zone 5c"
+  ],
+  "mmp_model": null
+ }
+}

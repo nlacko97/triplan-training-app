@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: triplan-v3-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: triplan
+      POSTGRES_USER: triplan
+      POSTGRES_PASSWORD: triplan
+    ports:
+      # 5433 host → 5432 container to avoid collision with the v2 app's Postgres on 5432
+      - '5433:5432'
+    volumes:
+      - triplan_v3_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U triplan -d triplan']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  triplan_v3_postgres_data:

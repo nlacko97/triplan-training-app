@@ -1,0 +1,121 @@
+import type { z } from 'zod/v4'
+import type { Activity, SportType } from '../sync/normalize'
+import type { FitSummary } from '../sync/fitSummary'
+import type { FitnessPoint } from '../insights/fitness'
+import type { DurabilityRecord } from '../durability/types'
+import type { GarminDay } from '~~/shared/types/garmin'
+import type { ApiNote, NoteKind } from '~~/shared/schemas/notes'
+import type { ZoneBand } from '~~/shared/schemas/zones'
+import type { ThresholdValues } from '../../db/schema/athlete'
+
+/**
+ * Coaching tool layer: typed, user-scoped, provider-agnostic.
+ *
+ * A tool is a name, a description written for the model, a zod (v4) input
+ * schema and a handler that returns compact JSON. Handlers never touch the
+ * database: they read through `CoachData`, which is built for exactly one
+ * athlete (see data.ts), so a tool cannot reach another user's rows and the
+ * model never writes SQL. Write tools (`kind: 'propose'`) only return a
+ * proposal; the UI applies it after the athlete confirms (proposals.ts).
+ */
+
+export type ToolKind = 'read' | 'propose'
+
+export type CoachTool<I extends z.ZodType = z.ZodType, O = unknown> = {
+  name: string
+  description: string
+  kind: ToolKind
+  input: I
+  handler: (input: z.output<I>, ctx: ToolContext) => Promise<O>
+}
+
+/** Identity helper that keeps the handler's input typed from its schema. */
+export function defineTool<I extends z.ZodType, O>(tool: CoachTool<I, O>): CoachTool<I, O> {
+  return tool
+}
+
+export type ToolContext = { data: CoachData }
+
+export type ActivityRecord = {
+  externalId: string
+  activity: Activity
+  fit: FitSummary | null
+  /** intervals.icu `interval_summary`, e.g. ["3x 400m 129bpm"]. Structure hint. */
+  intervalSummary: string[] | null
+}
+
+export type WellnessDay = { date: string; payload: Record<string, unknown> }
+
+export type MetricsPayload = {
+  ftpWatts?: number | null
+  ftpTestDate?: string | null
+  ftpTestType?: string | null
+  cssSecondsPer100m?: number | null
+  cssTestDate?: string | null
+  run5kSeconds?: number | null
+  run10kSeconds?: number | null
+  thresholdPacePerKmSeconds?: number | null
+  easyPacePerKmSeconds?: number | null
+  maxHr?: number | null
+  hrZone4Bpm?: number | null
+  powerZones?: ZoneBand[] | null
+  paceZones?: ZoneBand[] | null
+  hrZones?: ZoneBand[] | null
+}
+
+export type ThresholdHistoryEntry = { effectiveDate: string; source: string; payload: ThresholdValues }
+
+export type ThresholdSuggestion = {
+  metric: string
+  currentValue: number | null
+  proposedValue: number
+  confidence: string
+  method: string | null
+  createdAt: string
+}
+
+export type TestEntry = { testType: string; value: number; unit: string; testedAt: string; notes: string | null }
+
+export type PlanSessionLite = {
+  sessionKey: string
+  weekNumber: number
+  date: string
+  type: string
+  title: string
+  durationMin: number | null
+  description: string | null
+  /** intervals.icu workout text when the session has one (pushed verbatim). */
+  workoutText: string | null
+  moved: boolean
+}
+
+export type PlanWindow = {
+  plan: { id: number; name: string; startDate: string; endDate: string }
+  weeks: { weekNumber: number; phase: string; focus: string | null; targetMinutes: number | null }[]
+  /** Effective sessions (overrides, soft-deletes and moves applied) in the window. */
+  sessions: PlanSessionLite[]
+}
+
+export type RaceLite = { name: string; distance: string; date: string; location: string | null; notes: string | null }
+
+/** Everything the tools may read, already scoped to one athlete. */
+export interface CoachData {
+  readonly userId: string
+  /** The athlete's local "today" (YYYY-MM-DD). */
+  readonly today: string
+  listActivities(q: { from: string; to: string; sport?: SportType }): Promise<ActivityRecord[]>
+  getActivity(externalId: string): Promise<ActivityRecord | null>
+  /** Raw intervals.icu streams JSON; null when not connected or unavailable. */
+  getStreams(externalId: string, types?: string[]): Promise<unknown | null>
+  listWellness(from: string, to: string): Promise<WellnessDay[]>
+  listGarminDays(from: string, to: string): Promise<GarminDay[]>
+  getMetrics(): Promise<MetricsPayload>
+  listThresholdHistory(): Promise<ThresholdHistoryEntry[]>
+  listPendingThresholdSuggestions(): Promise<ThresholdSuggestion[]>
+  listTests(limit: number): Promise<TestEntry[]>
+  getFitnessSeries(from: string, to: string): Promise<FitnessPoint[]>
+  getPlanWindow(from: string, to: string): Promise<PlanWindow | null>
+  listRaces(fromIso: string): Promise<RaceLite[]>
+  listNotes(filter: { kinds?: NoteKind[]; includeArchived?: boolean }): Promise<ApiNote[]>
+  getDurability(externalIds: string[]): Promise<Map<string, DurabilityRecord>>
+}

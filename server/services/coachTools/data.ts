@@ -1,0 +1,209 @@
+import { and, asc, desc, eq, gte, lte } from 'drizzle-orm'
+import { useDb, schema } from '../../db/client'
+import { userLiveWorkouts } from '../../utils/workouts'
+import { mergePlanSessions } from '../../utils/plan-merge'
+import { loadFitnessSeries } from '../insights/fitness'
+import { userToday } from '../technique/load'
+import { loadCredentials, loadDurabilityCache } from '../durability/store'
+import { getActivityStreams, IntervalsIcuApiError, type IntervalsIcuCredentials } from '../sync/intervalsIcu'
+import { listNotes } from '../notes/service'
+import type { Activity } from '../sync/normalize'
+import type { FitSummary } from '../sync/fitSummary'
+import type { GarminDay } from '~~/shared/types/garmin'
+import type { ActivityRecord, CoachData, MetricsPayload, PlanWindow } from './types'
+
+/**
+ * The DB-backed `CoachData` for one athlete. Every query below filters on the
+ * `userId` captured here; tools get this object and nothing else, so tool
+ * calls are user-scoped by construction.
+ */
+
+type WorkoutRow = {
+  externalId: string
+  payload: Record<string, unknown>
+  fitSummary: Record<string, unknown> | null
+  raw: Record<string, unknown> | null
+}
+
+function toRecord(r: WorkoutRow): ActivityRecord {
+  const summary = r.raw?.interval_summary
+  return {
+    externalId: r.externalId,
+    activity: r.payload as unknown as Activity,
+    fit: (r.fitSummary as unknown as FitSummary | null) ?? null,
+    intervalSummary: Array.isArray(summary) ? summary.filter((s): s is string => typeof s === 'string') : null,
+  }
+}
+
+export async function createCoachData(userId: string, opts: { today?: string } = {}): Promise<CoachData> {
+  const db = useDb()
+  const today = opts.today ?? (await userToday(userId))
+  const W = schema.intervalsIcuWorkouts
+  const workoutCols = { externalId: W.externalId, payload: W.payload, fitSummary: W.fitSummary, raw: W.raw }
+  let creds: IntervalsIcuCredentials | null | undefined
+
+  return {
+    userId,
+    today,
+
+    async listActivities({ from, to, sport }) {
+      const where = [userLiveWorkouts(userId), gte(W.workoutDate, from), lte(W.workoutDate, to)]
+      if (sport) where.push(eq(W.sportType, sport))
+      const rows = await db
+        .select(workoutCols)
+        .from(W)
+        .where(and(...where))
+        .orderBy(asc(W.workoutDate))
+      return rows.map(toRecord)
+    },
+
+    async getActivity(externalId) {
+      const [row] = await db
+        .select(workoutCols)
+        .from(W)
+        .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId)))
+        .limit(1)
+      return row ? toRecord(row) : null
+    },
+
+    async getStreams(externalId, types) {
+      if (creds === undefined) creds = await loadCredentials(db, userId)
+      if (!creds) return null
+      // Only activities this athlete owns: never fetch an arbitrary id upstream.
+      const [own] = await db
+        .select({ id: W.id })
+        .from(W)
+        .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId)))
+        .limit(1)
+      if (!own) return null
+      try {
+        const raw = await getActivityStreams(creds, externalId)
+        if (!types?.length || !Array.isArray(raw)) return raw
+        return (raw as { type?: string }[]).filter((s) => s.type && types.includes(s.type))
+      } catch (err) {
+        if (err instanceof IntervalsIcuApiError && (err.status === 404 || err.status === 422)) return null
+        throw err
+      }
+    },
+
+    async listWellness(from, to) {
+      const Wl = schema.intervalsIcuWellness
+      const rows = await db
+        .select({ date: Wl.entryDate, payload: Wl.payload })
+        .from(Wl)
+        .where(and(eq(Wl.userId, userId), gte(Wl.entryDate, from), lte(Wl.entryDate, to)))
+        .orderBy(asc(Wl.entryDate))
+      return rows.map((r) => ({ date: String(r.date), payload: r.payload }))
+    },
+
+    async listGarminDays(from, to) {
+      const G = schema.garminDaily
+      const rows = await db
+        .select({ payload: G.payload })
+        .from(G)
+        .where(and(eq(G.userId, userId), gte(G.entryDate, from), lte(G.entryDate, to)))
+        .orderBy(asc(G.entryDate))
+      return rows.map((r) => r.payload as unknown as GarminDay)
+    },
+
+    async getMetrics() {
+      const row = await db.query.athleteMetrics.findFirst({ where: eq(schema.athleteMetrics.userId, userId) })
+      return (row?.payload ?? {}) as MetricsPayload
+    },
+
+    async listThresholdHistory() {
+      const H = schema.athleteThresholdHistory
+      const rows = await db
+        .select()
+        .from(H)
+        .where(eq(H.userId, userId))
+        .orderBy(asc(H.effectiveDate), asc(H.id))
+      return rows.map((r) => ({ effectiveDate: String(r.effectiveDate), source: r.source, payload: r.payload }))
+    },
+
+    async listPendingThresholdSuggestions() {
+      const T = schema.thresholdSuggestions
+      const rows = await db
+        .select()
+        .from(T)
+        .where(and(eq(T.userId, userId), eq(T.status, 'pending')))
+        .orderBy(desc(T.createdAt))
+      return rows.map((r) => ({
+        metric: r.metric,
+        currentValue: r.currentValue,
+        proposedValue: r.proposedValue,
+        confidence: r.confidence,
+        method: ((r.evidence as { method?: unknown }).method as string | undefined) ?? null,
+        createdAt: r.createdAt.toISOString().slice(0, 10),
+      }))
+    },
+
+    async listTests(limit) {
+      const T = schema.testingHistory
+      const rows = await db.select().from(T).where(eq(T.userId, userId)).orderBy(desc(T.testedAt)).limit(limit)
+      return rows.map((r) => ({
+        testType: r.testType,
+        value: r.value,
+        unit: r.unit,
+        testedAt: r.testedAt.toISOString().slice(0, 10),
+        notes: r.notes,
+      }))
+    },
+
+    getFitnessSeries(from, to) {
+      return loadFitnessSeries(userId, from, to)
+    },
+
+    async getPlanWindow(from, to): Promise<PlanWindow | null> {
+      const plan = await db.query.trainingPlans.findFirst({
+        where: and(eq(schema.trainingPlans.userId, userId), eq(schema.trainingPlans.status, 'active')),
+      })
+      if (!plan || plan.endDate < from || plan.startDate > to) return null
+      const [weeks, sessions, overrides, moves] = await Promise.all([
+        db.query.planWeeks.findMany({ where: eq(schema.planWeeks.planId, plan.id), orderBy: [asc(schema.planWeeks.weekNumber)] }),
+        db.query.planSessions.findMany({ where: eq(schema.planSessions.planId, plan.id) }),
+        db.query.customWorkouts.findMany({ where: eq(schema.customWorkouts.planId, plan.id) }),
+        db.query.sessionScheduleOverrides.findMany({ where: eq(schema.sessionScheduleOverrides.planId, plan.id) }),
+      ])
+      const merged = mergePlanSessions(sessions, overrides, moves).filter(
+        (s) => s.scheduledDate >= from && s.scheduledDate <= to,
+      )
+      const weekNumbers = new Set(merged.map((s) => s.weekNumber))
+      return {
+        plan: { id: plan.id, name: plan.name, startDate: plan.startDate, endDate: plan.endDate },
+        weeks: weeks
+          .filter((w) => weekNumbers.has(w.weekNumber))
+          .map((w) => ({ weekNumber: w.weekNumber, phase: w.phase, focus: w.focus, targetMinutes: w.targetLoad })),
+        sessions: merged.map((s) => ({
+          sessionKey: s.sessionKey,
+          weekNumber: s.weekNumber,
+          date: s.scheduledDate,
+          type: s.type,
+          title: s.title,
+          durationMin: s.durationMin,
+          description: s.description,
+          workoutText: typeof s.target.workoutText === 'string' ? s.target.workoutText : null,
+          moved: s.moved,
+        })),
+      }
+    },
+
+    async listRaces(fromIso) {
+      const R = schema.races
+      const rows = await db
+        .select()
+        .from(R)
+        .where(and(eq(R.userId, userId), gte(R.raceDate, fromIso)))
+        .orderBy(asc(R.raceDate))
+      return rows.map((r) => ({ name: r.name, distance: r.distance, date: r.raceDate, location: r.location, notes: r.notes }))
+    },
+
+    listNotes({ kinds, includeArchived }) {
+      return listNotes(userId, today, { kinds, status: includeArchived ? 'all' : 'active' })
+    },
+
+    async getDurability(externalIds) {
+      return (await loadDurabilityCache(db, userId, externalIds)).records
+    },
+  }
+}

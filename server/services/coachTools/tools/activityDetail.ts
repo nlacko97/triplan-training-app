@@ -1,0 +1,110 @@
+import { z } from 'zod/v4'
+import { defineTool } from '../types'
+import { activityId } from '../inputs'
+import { clip, clock, compact, km, paceFor, round } from '../format'
+import { extractStreams, looksStructured, structureHint, summarizeStreams } from '../streams'
+import type { DurabilityRecord } from '../../durability/types'
+
+function durabilityView(rec: DurabilityRecord | undefined) {
+  if (!rec || rec.status !== 'ok') return null
+  return {
+    decouplingPct: round(rec.decouplingPct, 1),
+    fadeAtMatchedHrPct: round(rec.fadeAtMatchedHr?.pct ?? null, 1),
+    hrDriftAtMatchedOutputBpm: round(rec.hrDriftAtMatchedOutput?.bpm ?? null, 1),
+    durabilityIndex: round(rec.durabilityIndex?.ratio ?? null, 3),
+    cadenceFadePct: round(rec.cadenceFade?.pct ?? null, 1),
+    kj: rec.kj?.filter((b) => b.best5 || b.best20).map((b) => ({ afterKj: b.kj, best5m: b.best5, best20m: b.best20 })),
+    flags: rec.flags,
+    note: 'post-warm-up, moving samples only (durability engine)',
+  }
+}
+
+export const getActivityDetail = defineTool({
+  name: 'get_activity_detail',
+  kind: 'read',
+  description:
+    'Deep-dive one activity: summary numbers plus a stream analysis (moving-pace splits, time in zones, aerobic decoupling, ' +
+    'elevation sanity, best power 1-60 min for rides). ' +
+    'Rules: only quote decoupling when `decoupling.reliable` is true (it is false for interval/structured sessions, ' +
+    'stop-heavy or hilly runs, short sessions). If `elevation.warning` is set, do not grade-adjust. ' +
+    'On hilly rides judge steadiness by VI, not power variability. Swims carry no HR (wrist HR in water is unreliable): ' +
+    'use get_swim_sets for pool reps.',
+  input: z.object({
+    id: activityId,
+    streams: z.boolean().optional().describe('Fetch and analyse 1 Hz streams (default true; slower, uses intervals.icu).'),
+  }),
+  async handler(input, { data }) {
+    const rec = await data.getActivity(input.id)
+    if (!rec) return { error: `No activity ${input.id} for this athlete. Use get_activities to find ids.` }
+    const a = rec.activity
+    const swim = a.sport === 'swim'
+    const structured = looksStructured(a.title, rec.intervalSummary)
+
+    const summary = {
+      moving: clock(a.movingTimeSec),
+      elapsed: a.elapsedTimeSec && a.movingTimeSec && a.elapsedTimeSec - a.movingTimeSec > 60 ? clock(a.elapsedTimeSec) : null,
+      distance: swim ? `${round(a.distanceM)} m` : a.distanceM ? `${km(a.distanceM, 2)} km` : null,
+      load: round(a.trainingLoad),
+      pace: a.sport === 'run' || swim ? paceFor(a.sport, a.paceSecondsPerKm) : null,
+      gap: a.sport === 'run' ? paceFor('run', a.gradeAdjustedPaceSecondsPerKm) : null,
+      speedKmh: a.sport === 'bike' && a.avgSpeed ? round(a.avgSpeed * 3.6, 1) : null,
+      hr: swim ? null : { avg: round(a.avgHr), max: round(a.maxHr) },
+      power:
+        a.avgPower || a.weightedAvgPower
+          ? {
+              avg: round(a.avgPower),
+              np: round(a.weightedAvgPower),
+              vi: a.avgPower && a.weightedAvgPower ? round(a.weightedAvgPower / a.avgPower, 2) : null,
+              ftpAtTime: a.ftpAtTime,
+            }
+          : null,
+      IF: a.sport === 'bike' ? round(a.intensity, 2) : null,
+      cadence: round(a.avgCadence),
+      efficiencyFactor: swim ? null : round(a.efficiencyFactor, 2),
+      rpe: a.perceivedExertion,
+      feel: a.feel,
+      trainingEffect: a.trainingEffectAerobic != null ? `${a.trainingEffectAerobic} aer / ${a.trainingEffectAnaerobic ?? '–'} anaer` : null,
+      runForm:
+        a.sport === 'run' && a.groundContactMs
+          ? { gctMs: a.groundContactMs, gctBalanceLeftPct: a.groundContactBalancePct, voMm: a.verticalOscillationMm, stepM: a.stepLengthM, runPowerW: a.runPowerW }
+          : null,
+      swim: swim
+        ? { poolM: a.swimPoolLengthM, strokesPerLength: a.swimStrokesPerLength, secPerLength: a.swimSecPerLength, swolf: a.swolf }
+        : null,
+      tempC: round(a.avgTempC),
+      sweatLossMl: a.estSweatLossMl,
+      flags: [a.isRace && 'race', a.isTrainer && 'indoor'].filter(Boolean),
+    }
+
+    let streams: unknown = null
+    if (input.streams !== false && !swim && a.sport !== 'strength') {
+      const raw = await data.getStreams(input.id)
+      const fields = raw ? extractStreams(raw) : null
+      streams = fields
+        ? summarizeStreams(fields, {
+            sport: a.sport,
+            metrics: await data.getMetrics(),
+            structured,
+            isTrainer: !!a.isTrainer,
+            deviceGainM: a.elevationGainM,
+          })
+        : { unavailable: 'no streams (intervals.icu not connected or no recording); use the summary numbers' }
+    }
+
+    const durability = durabilityView((await data.getDurability([input.id])).get(input.id))
+
+    return compact({
+      id: rec.externalId,
+      date: a.date,
+      sport: a.sport,
+      title: a.title,
+      description: clip(a.description, 400),
+      structure: structureHint(a.sport, a.title, rec.intervalSummary),
+      structured,
+      summary,
+      streams,
+      durability,
+      hints: swim ? ['pool swim: call get_swim_sets for reps, 100 m splits and stroke counts'] : null,
+    })
+  },
+})
