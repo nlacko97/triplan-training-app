@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /**
- * /coach — AI tactician page.
+ * /coach — the tool-using coach. It reads the athlete's data through tools,
+ * so it works without an app plan (most weeks are agreed in chat and live in
+ * the notebook); the plan only adds the context strip and plan-edit cards.
  *
  * Layout:
  *   - Mobile (<md): chat fills viewport; thread list opens as a drawer.
@@ -25,7 +27,7 @@ const { confirm } = useConfirm()
 // spend an AI call on its own.
 const prefill = typeof route.query.prompt === 'string' ? route.query.prompt.slice(0, 2000) : null
 
-// We need the active plan for the context strip + a "no plan" empty state.
+// The active plan feeds the context strip (optional: the coach works without one).
 const planState = await useAsyncData('coach-plan', () =>
   api<{ plan: ApiPlan | null }>('/api/plan/active'),
 )
@@ -132,13 +134,11 @@ const phaseLabel = computed(() =>
 
 /* ─── Composer disabled state ─── */
 const composerDisabled = computed(() => {
-  if (!plan.value) return true
   if (coach.rateLimit.value && !coach.rateLimit.value.bypassed && coach.rateLimit.value.remaining <= 0) return true
   return false
 })
 
 const composerDisabledReason = computed(() => {
-  if (!plan.value) return 'Generate a plan first — coach needs your training calendar.'
   if (coach.rateLimit.value && !coach.rateLimit.value.bypassed && coach.rateLimit.value.remaining <= 0) {
     return `Daily limit reached · resets ${new Date(coach.rateLimit.value.resetAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`
   }
@@ -199,7 +199,7 @@ const rateLimitLabel = computed(() => {
         </div>
 
         <CoachContextStrip
-          v-if="plan"
+          v-if="plan && currentWeek"
           :week-number="currentWeek?.weekNumber ?? null"
           :phase="phaseLabel"
           :sessions-this-week="sessionsThisWeek"
@@ -213,32 +213,9 @@ const rateLimitLabel = computed(() => {
         {{ coach.error.value }}
       </p>
 
-      <!-- Empty (no plan at all) -->
-      <div
-        v-if="!plan"
-        class="flex-1 flex items-center justify-center px-4 md:px-6 py-10"
-      >
-        <div class="bg-card border border-line rounded-card-tight px-6 py-8 max-w-[460px] text-center">
-          <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2 mb-2">No active plan</div>
-          <div class="font-display font-extrabold text-[22px] leading-tight mb-2 tracking-tight">
-            The coach needs your plan.
-          </div>
-          <p class="text-[13px] text-mute leading-relaxed mb-5">
-            Generate a training plan first — the coach reads your weekly
-            schedule, fitness, and race calendar to give grounded advice.
-          </p>
-          <NuxtLink
-            to="/plan"
-            class="inline-block px-5 py-2.5 rounded-card-tight bg-ink text-bg text-[13px] font-medium hover:bg-ink-2 transition"
-          >
-            Go to plan generator
-          </NuxtLink>
-        </div>
-      </div>
-
       <!-- Empty (no thread yet) -->
       <div
-        v-else-if="!coach.activeThread.value"
+        v-if="!coach.activeThread.value"
         class="flex-1 overflow-y-auto px-3 md:px-6 py-6"
       >
         <CoachEmptyState @start="startFromPrompt" />
@@ -250,6 +227,7 @@ const rateLimitLabel = computed(() => {
         :messages="coach.activeThread.value.messages"
         :busy="coach.sending.value"
         :pending-apply="coach.pendingApply.value"
+        :streaming="coach.streaming.value"
         @apply="coach.applyAction"
         @revert="coach.revertAction"
         @dismiss="coach.dismissAction"
@@ -257,7 +235,7 @@ const rateLimitLabel = computed(() => {
       />
 
       <!-- Composer -->
-      <div v-if="plan" class="px-3 md:px-6 pt-2 pb-4 md:pb-6 border-t border-line bg-bg">
+      <div class="px-3 md:px-6 pt-2 pb-4 md:pb-6 border-t border-line bg-bg">
         <CoachComposer
           :busy="coach.sending.value"
           :disabled="composerDisabled"

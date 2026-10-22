@@ -5,13 +5,13 @@
  */
 const emit = defineEmits<{ start: [prompt: string] }>()
 
-const PROMPTS: Array<{ tone: 'plan' | 'recovery' | 'planning' | 'race' | 'why' | 'fix'; label: string; sub: string }> = [
-  { tone: 'plan', label: 'How is my training trending?', sub: 'Reads your last 14 days vs. plan target.' },
-  { tone: 'recovery', label: "I'm sore — should I deload?", sub: 'Cross-checks RPE + sleep + weekly load.' },
-  { tone: 'planning', label: 'Move my long run to Sunday', sub: 'Within the same week — preview before apply.' },
-  { tone: 'race', label: 'What is my biggest risk this block?', sub: 'Looks at gaps in swim / bike / run balance.' },
-  { tone: 'fix', label: 'Lighten this week 20%', sub: 'Shaves volume keeping key sessions intact.' },
-  { tone: 'why', label: 'Explain Tuesday\'s session in plain English', sub: 'Translates Z3, sweet spot, threshold, etc.' },
+const PROMPTS: Array<{ label: string; sub: string }> = [
+  { label: 'How did my last session go?', sub: 'Splits, HR, sets, and how it compares with similar sessions.' },
+  { label: 'Plan my next week', sub: 'Around your constraints and notebook; you confirm before it is saved.' },
+  { label: "I'm tired — should I back off?", sub: 'Checks HRV, sleep, load and what you told it.' },
+  { label: 'Am I getting fitter?', sub: 'Pace and power at the same effort, over months.' },
+  { label: 'Are my zones still right?', sub: 'Thresholds against recent tests and hard sessions.' },
+  { label: 'What should I focus on this block?', sub: 'Weak links against your A-race.' },
 ]
 </script>
 
@@ -22,8 +22,8 @@ const PROMPTS: Array<{ tone: 'plan' | 'recovery' | 'planning' | 'race' | 'why' |
         Talk to your coach.
       </h2>
       <p class="text-[13px] md:text-[14px] text-mute mt-2 max-w-[440px] mx-auto leading-relaxed">
-        AI tactician with full read access to your plan, your fitness, and your
-        recent training. Suggests changes, never surprises.
+        It reads your sessions, recovery, plan and notebook before it answers.
+        Changes come back as cards you confirm. Nothing is saved without you.
       </p>
     </div>
 

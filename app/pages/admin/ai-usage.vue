@@ -20,6 +20,10 @@ type UserRow = {
   calls: number; promptTokens: number; completionTokens: number
   totalTokens: number; estimatedCostUsd: number
 }
+type BudgetUser = { userId: string; email: string; name: string; spentUsd: number; calls: number; exempt: boolean; overBudget: boolean }
+type CoachTurnRow = {
+  model: string; turns: number; avgPromptTokens: number; avgCompletionTokens: number; cacheHitPct: number; avgCostUsd: number
+}
 type UsageData = {
   period: { days: number; from: string; to: string }
   summary: {
@@ -34,6 +38,8 @@ type UsageData = {
   byFeature: FeatureRow[]
   byDay: DayRow[]
   topUsers: UserRow[]
+  budget: { monthlyUsd: number; monthStart: string; chatModel: string; fallbackModel: string; users: BudgetUser[] }
+  coachTurns: CoachTurnRow[]
 }
 
 const data = ref<UsageData | null>(null)
@@ -70,7 +76,10 @@ function fmtFeature(f: string) {
     plan: 'Plan generation',
     plan_outline: 'Plan outline',
     plan_sessions: 'Plan sessions',
-    coach: 'AI coach',
+    coach: 'AI coach (old one-shot)',
+    coach_chat: 'Coach chat',
+    coach_debrief: 'Activity debriefs',
+    insights: 'Insights',
   }
   return labels[f] ?? f
 }
@@ -272,7 +281,7 @@ const axisLabels = computed(() => {
                   <span class="inline-flex items-center gap-1.5">
                     <span
                       class="w-1.5 h-1.5 rounded-full flex-none"
-                      :class="row.feature === 'coach' ? 'bg-ink-2' : 'bg-accent'"
+                      :class="row.feature.startsWith('coach') ? 'bg-ink-2' : 'bg-accent'"
                     />
                     {{ fmtFeature(row.feature) }}
                   </span>
@@ -288,10 +297,70 @@ const axisLabels = computed(() => {
         </div>
       </div>
 
+      <!-- Budget + coach turns -->
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-4 gap-3">
+            <div class="text-[11px] uppercase tracking-mono font-mono text-mute">Spend this month vs budget</div>
+            <div class="text-[11px] font-mono text-mute shrink-0">{{ fmtCost(data.budget.monthlyUsd) }} / athlete</div>
+          </div>
+          <div v-if="!data.budget.users.length" class="text-[12px] text-mute">No AI calls since {{ data.budget.monthStart }}.</div>
+          <ul v-else class="space-y-3">
+            <li v-for="u in data.budget.users" :key="u.userId" class="text-[12px]">
+              <div class="flex items-baseline justify-between gap-3 mb-1">
+                <span class="truncate min-w-0">{{ u.name || u.email }}</span>
+                <span class="font-mono tabular-nums shrink-0" :class="u.overBudget ? 'text-danger' : ''">
+                  {{ fmtCost(u.spentUsd) }}<span v-if="u.exempt" class="text-mute"> · admin, no cap</span><span v-else-if="u.overBudget"> · on {{ data.budget.fallbackModel }}</span>
+                </span>
+              </div>
+              <div class="h-1.5 rounded-full bg-line overflow-hidden">
+                <div
+                  class="h-full rounded-full"
+                  :class="u.overBudget ? 'bg-danger' : 'bg-accent'"
+                  :style="{ width: `${Math.min(100, (u.spentUsd / data.budget.monthlyUsd) * 100)}%` }"
+                />
+              </div>
+            </li>
+          </ul>
+          <p class="text-[11px] font-mono text-mute-2 mt-4 leading-relaxed">
+            Chat runs on {{ data.budget.chatModel }}; over budget it falls back to {{ data.budget.fallbackModel }} and debriefs keep their facts but skip the written summary.
+          </p>
+        </div>
+
+        <div class="card p-5">
+          <div class="text-[11px] uppercase tracking-mono font-mono text-mute mb-4">Coach chat turns ({{ days }}d)</div>
+          <div v-if="!data.coachTurns.length" class="text-[12px] text-mute">No coach turns in this period.</div>
+          <div v-else class="overflow-x-auto -mx-1">
+            <table class="w-full text-[12px] min-w-[360px]">
+              <thead>
+                <tr class="text-left text-mute font-mono text-[11px] uppercase tracking-mono border-b border-line">
+                  <th class="pb-2 font-normal">Model</th>
+                  <th class="pb-2 font-normal text-right">Turns</th>
+                  <th class="pb-2 font-normal text-right">In / turn</th>
+                  <th class="pb-2 font-normal text-right">Cached</th>
+                  <th class="pb-2 font-normal text-right">Out / turn</th>
+                  <th class="pb-2 font-normal text-right">$ / turn</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in data.coachTurns" :key="r.model" class="border-b border-line/60 last:border-0">
+                  <td class="py-2.5 font-mono text-[11px] pr-3">{{ r.model }}</td>
+                  <td class="py-2.5 text-right font-mono tabular-nums">{{ fmt.format(r.turns) }}</td>
+                  <td class="py-2.5 text-right font-mono tabular-nums text-mute">{{ fmtTokens(r.avgPromptTokens) }}</td>
+                  <td class="py-2.5 text-right font-mono tabular-nums text-mute">{{ r.cacheHitPct }}%</td>
+                  <td class="py-2.5 text-right font-mono tabular-nums text-mute">{{ fmtTokens(r.avgCompletionTokens) }}</td>
+                  <td class="py-2.5 text-right font-mono tabular-nums font-medium">{{ fmtCost(r.avgCostUsd) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <!-- Top users -->
       <div class="card p-5">
         <div class="flex items-center justify-between mb-4">
-          <div class="text-[11px] uppercase tracking-mono font-mono text-mute">Top users by token usage</div>
+          <div class="text-[11px] uppercase tracking-mono font-mono text-mute">Top users by cost</div>
           <div class="text-[11px] font-mono text-mute">{{ data.period.from }} → {{ data.period.to }}</div>
         </div>
         <div v-if="!data.topUsers.length" class="text-[12px] text-mute py-2">No users with AI activity in this period.</div>
@@ -334,8 +403,8 @@ const axisLabels = computed(() => {
 
       <!-- Pricing footnote -->
       <p class="text-[11px] font-mono text-mute-2 text-center">
-        Cost estimates use published OpenAI list prices per model (e.g. gpt-5-mini $0.25/$2.00,
-        gpt-4o-mini $0.15/$0.60 per 1M tokens in/out). Unpriced models count as $0. Actual billing may differ.
+        Costs are OpenAI list prices stored per call, with the cached-input discount (e.g. gpt-5.4-mini $0.75 in /
+        $0.075 cached / $4.50 out per 1M tokens). Unpriced models count as $0. Actual billing may differ.
       </p>
 
     </template>

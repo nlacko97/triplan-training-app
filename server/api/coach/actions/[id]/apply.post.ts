@@ -3,7 +3,9 @@ import { requireAuth } from '../../../../utils/require-auth'
 import { useDb, schema } from '../../../../db/client'
 import { applyAction } from '../../../../services/coach/apply'
 import { hydrateAction } from '../../../../services/coach/hydrate'
-import type { CoachAction, CoachActionDto } from '~~/shared/schemas/coach'
+import { applyProposalCard } from '../../../../services/coachAgent/cards'
+import { userToday } from '../../../../services/technique/load'
+import { isProposalType, type CoachAction, type CoachActionDto } from '~~/shared/schemas/coach'
 
 /**
  * Apply a previewed coach action. Strictly user-initiated — the coach API
@@ -46,6 +48,28 @@ export default defineEventHandler(async (event): Promise<{ action: CoachActionDt
       statusMessage: 'This action was rejected by the policy engine and cannot be applied.',
     })
   }
+  // Notebook / threshold / week proposals from the tool coach.
+  if (isProposalType(hit.action.actionType)) {
+    try {
+      const result = await applyProposalCard(user.id, hit.action.payload, await userToday(user.id))
+      const [updated] = await db
+        .update(schema.coachActions)
+        .set({
+          status: 'applied',
+          appliedAt: new Date(),
+          beforeSnapshot: result.before,
+          afterSnapshot: result.after,
+          appliedChange: result.change,
+        })
+        .where(eq(schema.coachActions.id, actionId))
+        .returning()
+      return { action: hydrateAction(updated!) }
+    } catch (err) {
+      const message = (err as { statusMessage?: string }).statusMessage ?? (err instanceof Error ? err.message : 'Apply failed.')
+      throw createError({ statusCode: 400, statusMessage: message })
+    }
+  }
+
   if (!hit.action.planId) {
     throw createError({ statusCode: 400, statusMessage: 'Action has no plan target.' })
   }

@@ -18,12 +18,12 @@ const draft = ref(props.initialDraft ?? '')
 const textarea = ref<HTMLTextAreaElement | null>(null)
 
 const QUICK_PROMPTS = [
-  'How is my training trending?',
-  'Move my long run to Sunday',
-  "I'm tired — should I deload this week?",
-  'Add a Z2 recovery swim tomorrow',
-  'Lighten this week by 20%',
-  'What is my biggest risk in this block?',
+  'How did my last session go?',
+  'Plan my next week',
+  "I'm tired — should I back off this week?",
+  'How is my recovery trending?',
+  'Am I getting fitter on the bike?',
+  'What should I focus on this block?',
 ]
 
 function autosize() {
@@ -80,6 +80,7 @@ function onKeydown(e: KeyboardEvent) {
         ref="textarea"
         v-model="draft"
         rows="2"
+        maxlength="8000"
         placeholder="Ask your coach… (⌘/Ctrl + Enter to send)"
         class="w-full bg-transparent text-[13.5px] leading-relaxed text-ink-2 placeholder:text-mute-2 px-2 py-1.5 resize-none focus:outline-none"
         :disabled="busy || disabled"
@@ -88,7 +89,7 @@ function onKeydown(e: KeyboardEvent) {
       />
       <div class="flex items-end justify-between gap-2 pl-2 pr-1 pt-1.5">
         <p class="text-[11px] font-mono text-mute-2 leading-snug truncate">
-          {{ disabled && disabledReason ? disabledReason : draft.length ? `${draft.length} chars` : 'Be specific — names, weeks, days.' }}
+          {{ disabled && disabledReason ? disabledReason : draft.length ? `${draft.length} chars` : 'Ask about a session, your week, recovery or a plan.' }}
         </p>
         <button
           type="button"

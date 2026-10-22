@@ -10,6 +10,7 @@ import { getThresholds } from './tools/thresholds'
 import { findSimilarSessions } from './tools/similar'
 import { getNotes } from './tools/notes'
 import { proposeNote, proposeThresholdUpdate, proposeWeek } from './tools/proposals'
+import { proposePlanChanges } from './tools/planChanges'
 
 export const COACH_TOOLS: CoachTool[] = [
   getActivities,
@@ -24,6 +25,7 @@ export const COACH_TOOLS: CoachTool[] = [
   proposeNote,
   proposeThresholdUpdate,
   proposeWeek,
+  proposePlanChanges,
 ] as CoachTool[]
 
 export function toolsOfKind(...kinds: ToolKind[]): CoachTool[] {

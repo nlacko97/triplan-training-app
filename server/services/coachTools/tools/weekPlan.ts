@@ -10,7 +10,7 @@ export const getWeekPlan = defineTool({
     'One training week (Mon-Sun) side by side: what was planned each day and what was actually done. Planned sessions come from ' +
     'the active plan (coach edits, removals and moves applied) and from notebook notes of kind agreed_plan / external_coach_plan ' +
     "that cover the week (many weekly plans live only there, e.g. a club coach's programme). " +
-    'Pass any date in the week; defaults to the current week.',
+    'Pass any date in the week; defaults to the current week. Plan session `id`s are what propose_plan_changes refers to.',
   input: z.object({
     week_of: isoDate.optional().describe('Any day of the week to show (default: today).'),
   }),
@@ -52,6 +52,7 @@ export const getWeekPlan = defineTool({
             weeks: plan.weeks,
             plannedMinutes: plannedMin,
             sessions: plan.sessions.map((s) => ({
+              id: s.id,
               date: s.date,
               type: s.type,
               title: s.title,

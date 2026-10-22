@@ -20,6 +20,7 @@ import { activityStreams, parseFitStreams, withMovingMask, type FitStreams } fro
 import { findDuplicates, type DedupeCandidate } from './dedupe'
 import { loadThresholdTimeline, thresholdsAt, type ThresholdTimeline } from '../load/thresholds'
 import { projectGarmin, type ProjectionResult } from './project'
+import { afterActivitySync } from '../debrief/run'
 
 /**
  * Garmin Connect sync for one user (Personal API, pull):
@@ -461,6 +462,8 @@ export async function syncGarminUser(userId: string, options: GarminSyncOptions 
       .update(schema.syncJobs)
       .set({ status: 'succeeded', finishedAt: new Date(), stats: result })
       .where(eq(schema.syncJobs.id, job.id))
+    // Garmin-only athletes: their new activities are app rows now; debrief them.
+    if (projection.mode !== 'retired') afterActivitySync(userId)
     return result
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)

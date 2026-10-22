@@ -99,6 +99,13 @@
       "when": 1792668688377,
       "tag": "0013_garmin_projection",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792672309336,
+      "tag": "0014_coach_agent",
+      "breakpoints": true
     }
   ]
 }

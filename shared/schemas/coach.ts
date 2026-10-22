@@ -86,24 +86,25 @@ export const COACH_ACTION_VERBS: Record<CoachActionType, string> = {
   reset_session: 'Reset',
 }
 
-/* ────────────────────────────── Assistant reply ───────────────────────── */
+/** What the coach is doing while a tool runs (stream progress, "looked at" line). */
+export const COACH_TOOL_LABELS: Record<string, string> = {
+  get_activities: 'Listing activities',
+  get_activity_detail: 'Analysing the session',
+  get_swim_sets: 'Reading swim sets',
+  get_wellness_trend: 'Checking recovery',
+  get_fitness: 'Checking fitness and load',
+  get_week_plan: 'Reading the week',
+  get_thresholds: 'Checking thresholds',
+  find_similar_sessions: 'Comparing similar sessions',
+  get_notes: 'Reading the notebook',
+  propose_note: 'Drafting a note',
+  propose_threshold_update: 'Drafting a threshold change',
+  propose_week: 'Checking the week against plan rules',
+  propose_plan_changes: 'Checking plan changes',
+}
 
-/**
- * Cap actions per turn at 8 — keeps the model from rewriting the plan and
- * matches policy engine's load-cap thresholds. v2 used 8 as well; bigger
- * batches reliably tripped both the policy engine and user trust.
- */
+/** Max plan actions in one propose_plan_changes call: bigger batches tripped both the policy engine and user trust. */
 export const MAX_ACTIONS_PER_TURN = 8
-
-export const coachAssistantReplySchema = z.object({
-  assistantMessage: z.string().min(1).max(2500),
-  detectedIntent: z.enum(['question', 'plan_change', 'question_and_plan_change']),
-  actions: z.array(coachActionSchema).max(MAX_ACTIONS_PER_TURN).default([]),
-  safetyNotes: z.array(z.string().min(1).max(220)).max(5).default([]),
-  followUpQuestions: z.array(z.string().min(1).max(220)).max(4).default([]),
-})
-
-export type CoachAssistantReply = z.infer<typeof coachAssistantReplySchema>
 
 /* ────────────────────────────── Policy result ─────────────────────────── */
 
@@ -143,19 +144,87 @@ export type CoachMessageDto = {
 
 export type CoachActionStatus = 'pending' | 'applied' | 'reverted' | 'rejected' | 'failed'
 
-export type CoachActionDto = {
+/**
+ * Cards on a coach message: plan edits (`CoachAction`, applied to plan_sessions
+ * through the policy engine) and the tool coach's other proposals: a notebook
+ * note, a threshold change, an agreed week (saved as a notebook note). All are
+ * stored in coach_actions and applied only when the athlete presses Apply.
+ */
+export const PROPOSAL_ACTION_TYPES = ['note', 'threshold', 'week'] as const
+export type ProposalActionType = (typeof PROPOSAL_ACTION_TYPES)[number]
+export type CoachCardType = CoachActionType | ProposalActionType
+
+export function isProposalType(t: string): t is ProposalActionType {
+  return (PROPOSAL_ACTION_TYPES as readonly string[]).includes(t)
+}
+
+export type WeekProposalSession = {
+  date: string
+  type: PlanSessionType
+  title: string
+  durationMin: number
+  intensity: 'rest' | 'easy' | 'moderate' | 'hard'
+  description?: string
+  workoutText?: string
+}
+
+/** Mirrors `proposalSchema` in server/services/coachTools/tools/proposals.ts. */
+export type ProposalPayload =
+  | {
+      type: 'note'
+      kind: string
+      title: string
+      body: string
+      effectiveDate: string | null
+      expiresAt: string | null
+      replacesNoteId: number | null
+    }
+  | { type: 'threshold'; metric: 'ftp' | 'css' | 'run_threshold_pace' | 'lthr'; value: number; evidence: string }
+  | { type: 'week'; weekOf: string; sessions: WeekProposalSession[]; rationale: string }
+
+export type ProposalPreview = {
+  summary: string
+  /** Threshold: current and proposed value, formatted. */
+  current?: string | null
+  proposed?: string | null
+  changePct?: number | null
+  /** Note: the older note this one archives. */
+  replaces?: { id: number; title: string } | null
+  /** Week: one line per day plus totals. */
+  byDay?: string[]
+  minutes?: number
+  estLoad?: number
+  hardDays?: number
+}
+
+type CardBase = {
   id: number
   threadId: string
   messageId: string | null
-  actionType: CoachActionType
   status: CoachActionStatus
   riskLevel: PolicyRiskLevel | null
-  payload: CoachAction
-  preview: ActionPreview | null
   policy: CoachActionPolicy | null
   appliedAt: string | null
   revertedAt: string | null
   createdAt: string
+}
+
+export type PlanActionDto = CardBase & {
+  actionType: CoachActionType
+  payload: CoachAction
+  preview: ActionPreview | null
+}
+
+export type ProposalActionDto = CardBase & {
+  actionType: ProposalActionType
+  payload: ProposalPayload
+  preview: ProposalPreview | null
+}
+
+export type CoachActionDto = PlanActionDto | ProposalActionDto
+
+export function isProposalAction(a: CoachActionDto): a is ProposalActionDto {
+  return isProposalType(a.actionType)
 }
 
 export type CoachThreadDto = {
@@ -199,7 +268,7 @@ export const createThreadInputSchema = z.object({
 export type CreateThreadInput = z.infer<typeof createThreadInputSchema>
 
 export const sendMessageInputSchema = z.object({
-  content: z.string().min(1).max(2000),
+  content: z.string().min(1).max(8000),
 })
 export type SendMessageInput = z.infer<typeof sendMessageInputSchema>
 

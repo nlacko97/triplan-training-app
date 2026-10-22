@@ -380,6 +380,9 @@ function goToPlan(weekNumber?: number) {
     <!-- Readiness-adaptive morning card (hides itself when there's nothing to say) -->
     <HomeReadinessCard @changed="reloadPlan" />
 
+    <!-- Post-session debriefs + "how did it feel?" (renders nothing when there are none) -->
+    <HomeDebriefCard />
+
     <!-- Detected threshold changes (renders nothing when there are none) -->
     <ThresholdsThresholdNudge />
 
@@ -521,6 +524,7 @@ function goToPlan(weekNumber?: number) {
 
   <!-- ───────────── NO PLAN: generation CTA ───────────── -->
   <div v-else class="stagger space-y-4">
+    <HomeDebriefCard />
     <UiCard class="card-raised" padding="p-6 md:p-8">
       <div class="flex items-center justify-between mb-5">
         <UiChipLabel tone="accent" dot>Coming up</UiChipLabel>

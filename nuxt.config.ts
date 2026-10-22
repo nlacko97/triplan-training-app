@@ -28,6 +28,8 @@ export default defineNuxtConfig({
       '30 4 * * *': ['thresholds:detect'],
       // Sunday 20:00 Bucharest (EEST); per-user tz picks the reviewed week.
       '0 17 * * 0': ['review:weekly'],
+      // Debriefs still queued after sync (OpenAI errors, restarts).
+      '25,55 * * * *': ['coach:debriefs'],
     },
   },
   modules: ['@nuxt/fonts'],

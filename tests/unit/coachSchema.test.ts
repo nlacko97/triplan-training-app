@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   coachActionSchema,
-  coachAssistantReplySchema,
-  MAX_ACTIONS_PER_TURN,
 } from '~~/shared/schemas/coach'
 
 /**
@@ -75,31 +73,5 @@ describe('coachActionSchema discriminated union', () => {
       reason: 'x',
     })
     expect(r.success).toBe(false)
-  })
-})
-
-describe('coachAssistantReplySchema', () => {
-  it('caps actions at MAX_ACTIONS_PER_TURN', () => {
-    const r = coachAssistantReplySchema.safeParse({
-      assistantMessage: 'ok',
-      detectedIntent: 'plan_change',
-      actions: new Array(MAX_ACTIONS_PER_TURN + 1).fill({
-        type: 'move_session',
-        sessionId: 1,
-        newDate: '2026-05-18',
-        reason: 'x',
-      }),
-    })
-    expect(r.success).toBe(false)
-  })
-
-  it('defaults arrays when omitted', () => {
-    const r = coachAssistantReplySchema.parse({
-      assistantMessage: 'ok',
-      detectedIntent: 'question',
-    })
-    expect(r.actions).toEqual([])
-    expect(r.safetyNotes).toEqual([])
-    expect(r.followUpQuestions).toEqual([])
   })
 })

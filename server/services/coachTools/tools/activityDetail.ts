@@ -28,7 +28,8 @@ export const getActivityDetail = defineTool({
     'Rules: only quote decoupling when `decoupling.reliable` is true (it is false for interval/structured sessions, ' +
     'stop-heavy or hilly runs, short sessions). If `elevation.warning` is set, do not grade-adjust. ' +
     'On hilly rides judge steadiness by VI, not power variability. Swims carry no HR (wrist HR in water is unreliable): ' +
-    'use get_swim_sets for pool reps.',
+    'use get_swim_sets for pool reps. `athleteFeedback` is what the athlete said afterwards (RPE 1-10, how it felt): weigh it ' +
+    'above your own reading of the numbers.',
   input: z.object({
     id: activityId,
     streams: z.boolean().optional().describe('Fetch and analyse 1 Hz streams (default true; slower, uses intervals.icu).'),
@@ -92,6 +93,7 @@ export const getActivityDetail = defineTool({
     }
 
     const durability = durabilityView((await data.getDurability([input.id])).get(input.id))
+    const feedback = (await data.listFeedback([input.id])).get(input.id)
 
     return compact({
       id: rec.externalId,
@@ -104,6 +106,8 @@ export const getActivityDetail = defineTool({
       summary,
       streams,
       durability,
+      athleteFeedback: feedback ? { rpe: feedback.rpe, howItFelt: feedback.note } : null,
+      debrief: feedback?.debrief ?? null,
       hints: swim ? ['pool swim: call get_swim_sets for reps, 100 m splits and stroke counts'] : null,
     })
   },

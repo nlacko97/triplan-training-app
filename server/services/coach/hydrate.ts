@@ -9,7 +9,10 @@ import type {
   CoachMessageDto,
   CoachThreadDto,
   PolicyRiskLevel,
+  ProposalPayload,
+  ProposalPreview,
 } from '~~/shared/schemas/coach'
+import { isProposalType } from '~~/shared/schemas/coach'
 
 /**
  * Pure mapper: DB rows → wire DTO the UI consumes. Keeping this in one place
@@ -76,18 +79,30 @@ export function hydrateThread(
 }
 
 export function hydrateAction(row: DbCoachAction): CoachActionDto {
-  return {
+  const base = {
     id: row.id,
     threadId: row.threadId,
     messageId: row.messageId,
-    actionType: row.actionType as CoachActionType,
     status: row.status as CoachActionStatus,
     riskLevel: (row.riskLevel as PolicyRiskLevel | null) ?? null,
-    payload: row.payload as unknown as CoachAction,
-    preview: row.preview as ActionPreview | null,
     policy: row.policyEvaluation as CoachActionPolicy | null,
     appliedAt: row.appliedAt ? row.appliedAt.toISOString() : null,
     revertedAt: row.revertedAt ? row.revertedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
+  }
+  // Notebook / threshold / week proposals from the tool coach share the table.
+  if (isProposalType(row.actionType)) {
+    return {
+      ...base,
+      actionType: row.actionType,
+      payload: row.payload as unknown as ProposalPayload,
+      preview: row.preview as ProposalPreview | null,
+    }
+  }
+  return {
+    ...base,
+    actionType: row.actionType as CoachActionType,
+    payload: row.payload as unknown as CoachAction,
+    preview: row.preview as ActionPreview | null,
   }
 }

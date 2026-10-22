@@ -26,9 +26,10 @@ export const noteProposalSchema = z.object({
   kind: z.enum(NOTE_KINDS),
   title: z.string().trim().min(1).max(160),
   body: z.string().max(8000),
-  effectiveDate: isoDate.nullable(),
-  expiresAt: isoDate.nullable(),
-  replacesNoteId: z.number().int().positive().nullable(),
+  // Defaults: tool outputs go through `compact`, which drops nulls.
+  effectiveDate: isoDate.nullable().default(null),
+  expiresAt: isoDate.nullable().default(null),
+  replacesNoteId: z.number().int().positive().nullable().default(null),
 })
 
 export const THRESHOLD_METRICS = ['ftp', 'css', 'run_threshold_pace', 'lthr'] as const satisfies readonly ThresholdMetric[]

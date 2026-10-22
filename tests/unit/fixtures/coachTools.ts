@@ -311,8 +311,8 @@ export function buildFixture(overrides: { notes?: ApiNote[]; wellnessUpTo?: stri
     plan: { id: 9, name: 'Block B', startDate: '2026-10-19', endDate: '2026-12-27' },
     weeks: [{ weekNumber: 1, phase: 'build', focus: 'volume', targetMinutes: 600 }],
     sessions: [
-      { sessionKey: 'mon_run', weekNumber: 1, date: '2026-10-19', type: 'run', title: 'Easy run', durationMin: 60, description: null, workoutText: null, moved: false },
-      { sessionKey: 'sat_track', weekNumber: 1, date: '2026-10-24', type: 'run', title: 'Track 5x1 km', durationMin: 70, description: null, workoutText: '5x\n- 1km 4:40/km Pace', moved: true },
+      { id: 101, sessionKey: 'mon_run', weekNumber: 1, date: '2026-10-19', type: 'run', title: 'Easy run', durationMin: 60, description: null, workoutText: null, moved: false },
+      { id: 102, sessionKey: 'sat_track', weekNumber: 1, date: '2026-10-24', type: 'run', title: 'Track 5x1 km', durationMin: 70, description: null, workoutText: '5x\n- 1km 4:40/km Pace', moved: true },
     ],
   }
 
@@ -372,6 +372,12 @@ export function buildFixture(overrides: { notes?: ApiNote[]; wellnessUpTo?: stri
       return notes.filter((n) => (!kinds || kinds.includes(n.kind)) && (includeArchived || n.status === 'active'))
     },
     async getDurability() {
+      return new Map()
+    },
+    async getPlanSlice() {
+      return null
+    },
+    async listFeedback() {
       return new Map()
     },
   }

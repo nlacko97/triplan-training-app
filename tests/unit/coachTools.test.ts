@@ -25,7 +25,7 @@ describe('registry + runTool', () => {
       expect(t.name).toMatch(/^[a-z_]{3,64}$/)
       expect(t.description.length).toBeGreaterThan(60)
     }
-    expect(toolsOfKind('propose').map((t) => t.name)).toEqual(['propose_note', 'propose_threshold_update', 'propose_week'])
+    expect(toolsOfKind('propose').map((t) => t.name)).toEqual(['propose_note', 'propose_threshold_update', 'propose_week', 'propose_plan_changes'])
   })
 
   it('returns readable errors for bad arguments and unknown tools', async () => {

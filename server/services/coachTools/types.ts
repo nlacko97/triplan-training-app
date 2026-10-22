@@ -7,6 +7,7 @@ import type { GarminDay } from '~~/shared/types/garmin'
 import type { ApiNote, NoteKind } from '~~/shared/schemas/notes'
 import type { ZoneBand } from '~~/shared/schemas/zones'
 import type { ThresholdValues } from '../../db/schema/athlete'
+import type { PlanSlice } from '../coach/types'
 
 /**
  * Coaching tool layer: typed, user-scoped, provider-agnostic.
@@ -77,6 +78,8 @@ export type ThresholdSuggestion = {
 export type TestEntry = { testType: string; value: number; unit: string; testedAt: string; notes: string | null }
 
 export type PlanSessionLite = {
+  /** plan_sessions.id: what propose_plan_changes actions reference. */
+  id: number
   sessionKey: string
   weekNumber: number
   date: string
@@ -94,6 +97,13 @@ export type PlanWindow = {
   weeks: { weekNumber: number; phase: string; focus: string | null; targetMinutes: number | null }[]
   /** Effective sessions (overrides, soft-deletes and moves applied) in the window. */
   sessions: PlanSessionLite[]
+}
+
+/** The athlete's own post-session answer and the debrief written for it. */
+export type ActivityFeedback = {
+  rpe: number | null
+  note: string | null
+  debrief: string | null
 }
 
 export type RaceLite = { name: string; distance: string; date: string; location: string | null; notes: string | null }
@@ -118,4 +128,8 @@ export interface CoachData {
   listRaces(fromIso: string): Promise<RaceLite[]>
   listNotes(filter: { kinds?: NoteKind[]; includeArchived?: boolean }): Promise<ApiNote[]>
   getDurability(externalIds: string[]): Promise<Map<string, DurabilityRecord>>
+  /** The active plan as the plan-change policy sees it (overrides applied); null without one. */
+  getPlanSlice(): Promise<PlanSlice | null>
+  /** "How did it feel?" answers and debriefs, keyed by activity external id. */
+  listFeedback(externalIds: string[]): Promise<Map<string, ActivityFeedback>>
 }
