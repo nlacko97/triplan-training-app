@@ -54,12 +54,13 @@ async function writeSummary(
   userId: string,
   facts: DebriefFacts,
   notes: { kind: string; title: string; body: string }[],
+  today: string,
 ): Promise<{ text: string; model: string } | null> {
   const model = cheapModel()
   const resp = await useOpenAi().responses.create({
     model,
     instructions: DEBRIEF_INSTRUCTIONS,
-    input: debriefModelInput(facts, notes),
+    input: debriefModelInput(facts, notes, today),
     store: false,
     max_output_tokens: 2500,
     ...(isReasoningModel(model) ? { reasoning: { effort: 'low' as const } } : {}),
@@ -101,7 +102,7 @@ export async function processDebrief(row: ActivityDebriefRow): Promise<void> {
     const budget = await budgetStatus(row.userId)
     if (!budget.overBudget && process.env.OPENAI_API_KEY) {
       const notes = await data.listNotes({})
-      summary = await writeSummary(row.userId, facts, notes.filter((n) => !n.expired))
+      summary = await writeSummary(row.userId, facts, notes.filter((n) => !n.expired), data.today)
     }
     await db
       .update(D)

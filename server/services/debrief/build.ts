@@ -116,15 +116,23 @@ export async function buildDebriefFacts(data: CoachData, externalId: string, dat
 }
 
 export const DEBRIEF_INSTRUCTIONS = `You write the short debrief a triathlon coach sends right after a session. Input: the session's analysed data, what was planned, the closest earlier sessions, and notebook facts about the athlete.
-Write 2-4 plain sentences, no headings, no lists, no greeting. Say what the session was and how it went against the plan or the athlete's similar sessions, with one or two concrete numbers. Mention one thing worth noticing (pacing, drift, a split, a rep that faded, HR vs effort, heat) only if the data shows it. If a notebook injury or constraint is relevant, connect it. Never invent numbers. Do not quote aerobic decoupling unless it is marked reliable. Swims have no HR. Do not give a training plan.`
+Write 2-4 plain sentences: no headings, no lists, no greeting. Refer to the session by its day relative to \`today\` (today, yesterday, or the weekday). Say what the session was and how it went against the plan or the athlete's similar sessions, with one or two concrete numbers. Mention one thing worth noticing (pacing, drift, a split, a rep that faded, HR vs effort, heat) only if the data shows it. If a notebook injury or constraint is relevant, connect it. Never invent numbers. Do not quote aerobic decoupling unless it is marked reliable. Swims have no HR. Do not give a training plan.`
 
 /** Model input for the written summary: the facts without the UI headline, plus relevant notebook titles. */
-export function debriefModelInput(facts: DebriefFacts, notes: { kind: string; title: string; body: string }[]): string {
+export function debriefModelInput(
+  facts: DebriefFacts,
+  notes: { kind: string; title: string; body: string }[],
+  today: string,
+): string {
   const relevant = notes
     .filter((n) => ['injury', 'constraint', 'calibration', 'goal'].includes(n.kind))
     .slice(0, 10)
     .map((n) => `- ${n.kind}: ${n.title}${n.body ? ` (${clip(n.body, 160)})` : ''}`)
+  const date = (facts.detail as { date?: string } | null)?.date ?? null
   return JSON.stringify({
+    // Debriefs can land the next morning: say "yesterday's ride", not "today's".
+    today,
+    sessionDate: date,
     session: facts.detail,
     plannedThatDay: facts.planned,
     agreedWeekPlan: facts.notebookPlan,

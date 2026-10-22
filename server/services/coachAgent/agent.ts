@@ -70,6 +70,9 @@ export type AgentInput = {
 }
 
 export const MAX_TOOL_ROUNDS = 8
+const DUPLICATE_CALL =
+  'Duplicate call: same tool and arguments as earlier in this turn, so it was not run again; use that result. ' +
+  'If a proposal came back with issues, change the sessions or explain the trade-off to the athlete, then answer.'
 const MAX_OUTPUT_TOKENS = 12_000
 const MAX_TOOL_OUTPUT_CHARS = 24_000
 
@@ -170,6 +173,10 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
   let usage: TokenUsage | null = null
   let rounds = 0
   let incomplete = false
+  // name + arguments of every call this turn: a model that re-sends the same
+  // call (seen with propose_week after a rule warning) gets an error, not a rerun.
+  const seenCalls = new Set<string>()
+  const seenProposals = new Set<string>()
 
   for (let round = 0; round <= maxRounds; round++) {
     rounds = round + 1
@@ -228,7 +235,11 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
         input.onEvent?.({ type: 'tool', name: call.name, label: toolLabel(call.name) })
         const args = parseArgs(call.arguments)
         const started = Date.now()
-        const result = await runTool(call.name, args, { data: input.data }, tools)
+        const key = `${call.name}:${JSON.stringify(args)}`
+        const result = seenCalls.has(key)
+          ? ({ ok: false, error: DUPLICATE_CALL } as const)
+          : await runTool(call.name, args, { data: input.data }, tools)
+        seenCalls.add(key)
         return { call, args, result, ms: Date.now() - started, out: toolOutput(result) }
       }),
     )
@@ -243,7 +254,9 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
         ...(result.ok ? {} : { error: result.error.slice(0, 300) }),
       })
       if (result.ok && result.output && typeof result.output === 'object' && 'proposal' in result.output) {
-        proposals.push({ tool: call.name, output: result.output as Record<string, unknown> })
+        const pkey = JSON.stringify((result.output as { proposal: unknown }).proposal)
+        if (!seenProposals.has(pkey)) proposals.push({ tool: call.name, output: result.output as Record<string, unknown> })
+        seenProposals.add(pkey)
       }
       conversation.push({ type: 'function_call_output', call_id: call.call_id, output: out })
     }

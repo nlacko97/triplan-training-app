@@ -114,6 +114,19 @@ describe('runCoachAgent', () => {
     expect(r.proposals[0]!.output.proposal).toMatchObject({ type: 'note', kind: 'injury', title: 'Left knee niggle' })
   })
 
+  it('refuses a repeated identical call and keeps one card per proposal', async () => {
+    const week = {
+      name: 'propose_week',
+      args: { week_of: '2026-10-26', rationale: 'r', sessions: [{ date: '2026-10-27', type: 'run', title: 'Easy run', durationMin: 50, intensity: 'easy' }] },
+    }
+    const { stream, seen } = fakeStream([{ calls: [week] }, { calls: [week] }, { text: 'Proposed.' }])
+    const r = await runCoachAgent({ ...base(), stream })
+    expect(r.proposals).toHaveLength(1)
+    expect(r.toolCalls.map((t) => t.ok)).toEqual([true, false])
+    const outs = (seen[2]!.input as Any[]).filter((i) => i.type === 'function_call_output')
+    expect(JSON.parse(outs[1].output).error).toMatch(/Duplicate call/)
+  })
+
   it('forces an answer without tools after maxRounds', async () => {
     const loop = { calls: [{ name: 'get_notes', args: {} }] }
     const { stream, seen } = fakeStream([loop, loop, { text: 'done' }])
