@@ -4,16 +4,17 @@ import { useDb, schema } from '../../db/client'
 /**
  * Models and the per-athlete monthly AI budget.
  *
- * Chat uses `COACH_MODEL` (default gpt-5.4-mini: ~$0.02-0.04 per tool-using
- * turn at list price). Once an athlete's spend this calendar month (UTC, every
- * feature in ai_usage_log) reaches `COACH_MONTHLY_BUDGET_USD` (default $3),
- * chat falls back to `COACH_FALLBACK_MODEL` (default gpt-5-mini) instead of
+ * Chat uses `COACH_MODEL` (default gpt-6-luna: ~$0.0015-0.003 per tool-using
+ * turn at list price, measured 2026-10-22; gpt-6.1-sol coached better but cost
+ * $0.03-0.07). Once an athlete's spend this calendar month (UTC, every feature
+ * in ai_usage_log) reaches `COACH_MONTHLY_BUDGET_USD` (default $3), chat uses
+ * `COACH_FALLBACK_MODEL` (default also gpt-6-luna, the cheapest) instead of
  * stopping. Debriefs always use the cheap model and skip the written summary
  * when over budget. Admins are not budgeted (same as the rate limit).
  */
 
-export const DEFAULT_CHAT_MODEL = 'gpt-5.4-mini'
-export const DEFAULT_CHEAP_MODEL = 'gpt-5-mini'
+export const DEFAULT_CHAT_MODEL = 'gpt-6-luna'
+export const DEFAULT_CHEAP_MODEL = 'gpt-6-luna'
 export const DEFAULT_MONTHLY_BUDGET_USD = 3
 
 export function chatModel(): string {
