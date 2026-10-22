@@ -81,7 +81,7 @@ export function toolLabel(name: string): string {
 }
 
 export function isReasoningModel(model: string): boolean {
-  return /^(gpt-5|o\d)/.test(model) && !model.includes('chat-latest')
+  return /^(gpt-[56]|o\d)/.test(model) && !model.includes('chat-latest')
 }
 
 export function responsesTools(tools: CoachTool[]) {

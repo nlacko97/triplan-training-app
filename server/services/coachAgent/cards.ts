@@ -60,7 +60,15 @@ export async function buildCardRows(
 ): Promise<Row[]> {
   const rows: Row[] = []
   const now = new Date()
-  for (const { output } of proposals) {
+  // A corrected week (the model fixing a rule warning) supersedes the earlier one.
+  const lastWeekIdx = new Map<string, number>()
+  proposals.forEach(({ output }, i) => {
+    const p = output.proposal as { type?: string; weekOf?: string } | undefined
+    if (p?.type === 'week' && p.weekOf) lastWeekIdx.set(p.weekOf, i)
+  })
+  for (const [i, { output }] of proposals.entries()) {
+    const wk = output.proposal as { type?: string; weekOf?: string } | undefined
+    if (wk?.type === 'week' && wk.weekOf && lastWeekIdx.get(wk.weekOf) !== i) continue
     const raw = output.proposal as { type?: string } | undefined
     if (!raw) continue
     if (raw.type === 'plan_changes') {

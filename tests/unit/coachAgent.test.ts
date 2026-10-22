@@ -143,6 +143,7 @@ describe('runCoachAgent', () => {
     expect(seen[0]).not.toHaveProperty('reasoning')
     expect(isReasoningModel('gpt-5.1-chat-latest')).toBe(false)
     expect(isReasoningModel('gpt-5-mini')).toBe(true)
+    expect(isReasoningModel('gpt-6-luna')).toBe(true)
   })
 })
 
@@ -277,6 +278,31 @@ describe('proposal cards', () => {
     expect(rows[0]!.riskLevel).toBe('medium')
     expect((rows[0]!.preview as Any).byDay).toHaveLength(7)
     expect((rows[2]!.preview as Any).summary).toBe('Save to notebook: Long ride on Saturday')
+  })
+})
+
+describe('propose_week intensity', () => {
+  it('trusts the easy label over words in the notes, and keeps the last week card', async () => {
+    const fx = buildFixture()
+    const args = (wedTitle: string, wedIntensity: string) => ({
+      week_of: '2026-10-26',
+      rationale: 'r',
+      sessions: [
+        { date: '2026-10-27', type: 'swim', title: 'Coach swim', durationMin: 60, intensity: 'hard' },
+        { date: '2026-10-28', type: 'bike', title: wedTitle, durationMin: 110, intensity: wedIntensity, description: 'Keep the climb easy, no hard efforts.' },
+      ],
+    })
+    const easy = (await runTool('propose_week', args('Easy ride', 'easy'), { data: fx.data })) as Any
+    expect(easy.output.issues ?? []).toEqual([])
+    expect(easy.output.summary.hardDays).toBe(1)
+    const hard = (await runTool('propose_week', args('Threshold ride', 'hard'), { data: fx.data })) as Any
+    expect(hard.output.issues.length).toBeGreaterThan(0)
+    const rows = await buildCardRows(
+      [{ tool: 'a', output: hard.output }, { tool: 'b', output: easy.output }],
+      { threadId: 't', messageId: 'm', data: fx.data },
+    )
+    expect(rows).toHaveLength(1)
+    expect(((rows[0]!.payload as Any).sessions[1]).title).toBe('Easy ride')
   })
 })
 

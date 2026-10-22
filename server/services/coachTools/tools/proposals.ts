@@ -186,7 +186,13 @@ export const proposeWeek = defineTool({
       durationMin: s.durationMin,
       scheduledDate: s.date,
     }))
-    const hardDates = rules.filter((s) => classifyIntensity(s) === 'hard').map((s) => s.scheduledDate)
+    // The model's own label decides easy/rest/hard; text classification only
+    // for 'moderate' ("no hard climbing" in an easy ride's notes is not a hard day).
+    const isHard = (s: RuleSession, i: number) => {
+      const label = input.sessions[i]!.intensity
+      return label === 'hard' || (label === 'moderate' && classifyIntensity(s) === 'hard')
+    }
+    const hardDates = rules.filter(isHard).map((s) => s.scheduledDate)
     const issues: { severity: 'hard' | 'soft'; message: string }[] = detectStacking([], hardDates).map((i) => ({
       severity: 'hard' as const,
       message: i.message,
@@ -216,8 +222,8 @@ export const proposeWeek = defineTool({
         hardDays,
         byDay: Array.from({ length: 7 }, (_, i) => {
           const d = addDays(from, i)
-          const ss = rules.filter((s) => s.scheduledDate === d)
-          return `${weekday(d)} ${ss.map((s) => `${s.type} ${s.durationMin}'${classifyIntensity(s) === 'hard' ? ' HARD' : ''}`).join(' + ') || 'rest'}`
+          const ss = rules.map((s, i) => ({ s, hard: isHard(s, i) })).filter(({ s }) => s.scheduledDate === d)
+          return `${weekday(d)} ${ss.map(({ s, hard }) => `${s.type} ${s.durationMin}'${hard ? ' HARD' : ''}`).join(' + ') || 'rest'}`
         }),
       },
       issues,
