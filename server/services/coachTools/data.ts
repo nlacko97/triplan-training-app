@@ -7,6 +7,7 @@ import { userToday } from '../technique/load'
 import { loadCredentials, loadDurabilityCache } from '../durability/store'
 import { getActivityStreams, IntervalsIcuApiError, type IntervalsIcuCredentials } from '../sync/intervalsIcu'
 import { listNotes } from '../notes/service'
+import { fetchRawIntervals, parseIntervalLaps } from '../replay/routes'
 import { buildCoachContext } from '../coach/context'
 import type { PlanSlice } from '../coach/types'
 import type { Activity } from '../sync/normalize'
@@ -208,6 +209,18 @@ export async function createCoachData(userId: string, opts: { today?: string } =
 
     async getDurability(externalIds) {
       return (await loadDurabilityCache(db, userId, externalIds)).records
+    },
+
+    async getLaps(externalId) {
+      if (creds === undefined) creds = await loadCredentials(db, userId)
+      if (!creds || !/^i\d+$/.test(externalId)) return []
+      const [own] = await db
+        .select({ id: W.id })
+        .from(W)
+        .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId)))
+        .limit(1)
+      if (!own) return []
+      return parseIntervalLaps(await fetchRawIntervals(creds, externalId), 0)
     },
 
     getPlanSlice() {

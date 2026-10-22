@@ -8,6 +8,7 @@ import type { ApiNote, NoteKind } from '~~/shared/schemas/notes'
 import type { ZoneBand } from '~~/shared/schemas/zones'
 import type { ThresholdValues } from '../../db/schema/athlete'
 import type { PlanSlice } from '../coach/types'
+import type { ReplayLap } from '../replay/types'
 
 /**
  * Coaching tool layer: typed, user-scoped, provider-agnostic.
@@ -128,6 +129,8 @@ export interface CoachData {
   listRaces(fromIso: string): Promise<RaceLite[]>
   listNotes(filter: { kinds?: NoteKind[]; includeArchived?: boolean }): Promise<ApiNote[]>
   getDurability(externalIds: string[]): Promise<Map<string, DurabilityRecord>>
+  /** intervals.icu's interval laps (WORK / RECOVERY …) for an activity; [] when unavailable. */
+  getLaps(externalId: string): Promise<ReplayLap[]>
   /** The active plan as the plan-change policy sees it (overrides applied); null without one. */
   getPlanSlice(): Promise<PlanSlice | null>
   /** "How did it feel?" answers and debriefs, keyed by activity external id. */

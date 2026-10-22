@@ -157,6 +157,7 @@ export function useCoach() {
         const s = streaming.value
         if (!s) return
         if (ev.event === 'delta') streaming.value = { ...s, text: s.text + (ev.data as { text: string }).text }
+        else if (ev.event === 'reset') streaming.value = { ...s, text: '' }
         else if (ev.event === 'tool') streaming.value = { ...s, steps: [...s.steps, (ev.data as { label: string }).label] }
       })
       activeThread.value = done.thread

@@ -377,6 +377,9 @@ export function buildFixture(overrides: { notes?: ApiNote[]; wellnessUpTo?: stri
     async getPlanSlice() {
       return null
     },
+    async getLaps() {
+      return []
+    },
     async listFeedback() {
       return new Map()
     },

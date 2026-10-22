@@ -142,6 +142,7 @@ export async function runThreadTurn(args: {
       toolCalls: result.toolCalls.map((t) => ({ name: t.name, ok: t.ok, ms: t.ms, args: t.args })),
       fallbackModel: fallback || undefined,
       incomplete: result.incomplete || undefined,
+      verification: result.verification.retried || result.verification.remaining.length ? result.verification : undefined,
     },
     createdAt: new Date(),
   })

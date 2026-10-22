@@ -11,6 +11,7 @@ import { inputJsonSchema } from '../coachTools/adapters'
 import type { CoachData, CoachTool } from '../coachTools/types'
 import { addUsage, aiCostUsd, type TokenUsage } from '../../utils/ai-pricing'
 import { COACH_AGENT_SYSTEM_PROMPT } from './prompt'
+import { collectEvidence, unsupportedClaims, verifyPrompt } from './verify'
 import { COACH_TOOL_LABELS } from '~~/shared/schemas/coach'
 
 /**
@@ -32,6 +33,8 @@ export type ChatTurn = { role: 'user' | 'assistant'; content: string }
 export type AgentEvent =
   | { type: 'tool'; name: string; label: string }
   | { type: 'text'; delta: string }
+  /** Discard the streamed text: the number check sent the draft back for a rewrite. */
+  | { type: 'reset' }
 
 export type ToolCallTrace = { name: string; args: unknown; ok: boolean; ms: number; outputChars: number; error?: string }
 
@@ -47,6 +50,8 @@ export type AgentResult = {
   costUsd: number | null
   latencyMs: number
   incomplete: boolean
+  /** Number check (verify.ts): what the draft got wrong, and what the final answer still has. */
+  verification: { flagged: string[]; retried: boolean; remaining: string[] }
 }
 
 /** The one SDK call the loop needs, injectable for tests. */
@@ -178,9 +183,13 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
   const seenCalls = new Set<string>()
   const seenProposals = new Set<string>()
 
-  for (let round = 0; round <= maxRounds; round++) {
+  // What the model was given this turn, for the number check.
+  const evidence: string[] = [input.context, input.message, ...input.history.map((m) => m.content)]
+  let verification: AgentResult['verification'] = { flagged: [], retried: false, remaining: [] }
+
+  for (let round = 0; ; round++) {
     rounds = round + 1
-    const lastRound = round === maxRounds
+    const lastRound = round >= maxRounds
     const params = {
       model: input.model,
       instructions: input.instructions ?? COACH_AGENT_SYSTEM_PROMPT,
@@ -194,7 +203,8 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
       ...(input.cacheKey ? { prompt_cache_key: input.cacheKey } : {}),
       ...(reasoning
         ? {
-            reasoning: { effort: process.env.COACH_REASONING_EFFORT?.trim() || 'low' },
+            // 'medium': at 'low' gpt-6-luna skipped reasoning on most turns; its reasoning tokens cost $0.50/M.
+            reasoning: { effort: process.env.COACH_REASONING_EFFORT?.trim() || 'medium' },
             include: ['reasoning.encrypted_content'],
             text: { verbosity: 'medium' },
           }
@@ -228,7 +238,22 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
       if (asIn) conversation.push(asIn)
     }
     const calls = output.filter((i): i is Extract<ResponseOutputItem, { type: 'function_call' }> => i.type === 'function_call')
-    if (!calls.length || incomplete) break
+    if (!calls.length || incomplete) {
+      // Final answer: one rewrite if it quotes numbers that exist nowhere in the data.
+      const draft = texts.join('\n\n')
+      if (!verification.retried && !incomplete && draft) {
+        const bad = unsupportedClaims(draft, collectEvidence(evidence))
+        if (bad.length) {
+          verification = { flagged: bad.map((c) => c.text), retried: true, remaining: [] }
+          input.onEvent?.({ type: 'reset' })
+          input.onEvent?.({ type: 'tool', name: 'verify', label: 'Double-checking the numbers' })
+          conversation.push({ role: 'developer', content: verifyPrompt(bad) })
+          texts.length = 0
+          continue
+        }
+      }
+      break
+    }
 
     const results = await Promise.all(
       calls.map(async (call) => {
@@ -259,11 +284,14 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
         seenProposals.add(pkey)
       }
       conversation.push({ type: 'function_call_output', call_id: call.call_id, output: out })
+      evidence.push(out)
     }
   }
 
+  const text = texts.join('\n\n').trim()
+  verification.remaining = [...new Set(unsupportedClaims(text, collectEvidence(evidence)).map((c) => c.text))]
   return {
-    text: texts.join('\n\n').trim(),
+    text,
     proposals,
     toolCalls,
     rounds,
@@ -272,5 +300,6 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
     costUsd: aiCostUsd(input.model, usage),
     latencyMs: Date.now() - t0,
     incomplete,
+    verification,
   }
 }

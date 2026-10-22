@@ -10,6 +10,7 @@ import { toCoachAction } from '../../server/services/coachTools/tools/planChange
 import { runTool } from '../../server/services/coachTools/registry'
 import { vsSimilarLine } from '../../server/services/debrief/build'
 import { parseSseBlock } from '../../app/composables/useCoach'
+import { collectEvidence, extractClaims, unsupportedClaims } from '../../server/services/coachAgent/verify'
 import type { PlanSlice } from '../../server/services/coach/types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -68,7 +69,7 @@ describe('runCoachAgent', () => {
     const r = await runCoachAgent({
       ...base(),
       stream,
-      onEvent: (e) => (e.type === 'text' ? deltas.push(e.delta) : tools.push(e.label)),
+      onEvent: (e) => (e.type === 'text' ? deltas.push(e.delta) : e.type === 'tool' ? tools.push(e.label) : null),
     })
     expect(r.text).toBe('Your easy run was steady: **6:27/km** at HR 127.')
     expect(deltas.join('')).toBe(r.text)
@@ -112,6 +113,21 @@ describe('runCoachAgent', () => {
     const r = await runCoachAgent({ ...base(), stream })
     expect(r.proposals).toHaveLength(1)
     expect(r.proposals[0]!.output.proposal).toMatchObject({ type: 'note', kind: 'injury', title: 'Left knee niggle' })
+  })
+
+  it('sends a draft with invented numbers back once, and streams a reset', async () => {
+    const { stream, seen } = fakeStream([
+      { calls: [{ name: 'get_activity_detail', args: { id: 'i100', streams: false } }] },
+      { text: 'Easy run at 5:58/km, HR 151.' },
+      { text: 'Easy run at 6:27/km, HR 127.' },
+    ])
+    const events: string[] = []
+    const r = await runCoachAgent({ ...base(), stream, onEvent: (e) => events.push(e.type) })
+    expect(r.text).toBe('Easy run at 6:27/km, HR 127.')
+    expect(r.verification).toEqual({ flagged: ['5:58/km', 'HR 151'], retried: true, remaining: [] })
+    expect(events).toContain('reset')
+    const last = seen[2]!.input as Any[]
+    expect(last.at(-1)).toMatchObject({ role: 'developer', content: expect.stringMatching(/Number check: "5:58\/km", "HR 151"/) })
   })
 
   it('refuses a repeated identical call and keeps one card per proposal', async () => {
@@ -313,6 +329,23 @@ describe('debrief vs similar', () => {
     expect(vsSimilarLine('run', { matches: [m(1, 0), m(-1, 1)] })).toBe('in line with your last 2 similar runs')
     expect(vsSimilarLine('bike', { matches: [{ vsTarget: { npW: -12 } }, { vsTarget: { npW: -8 } }] })).toBe('NP 10 W higher than your last 2 similar rides')
     expect(vsSimilarLine('run', { matches: [m(5, 1)] })).toBeNull()
+  })
+})
+
+describe('number check', () => {
+  it('finds paces, ranges, HR and watts', () => {
+    const claims = extractClaims('Reps at 4:35/km and 4:40–4:45 /km, HR 162, 140-146 bpm, 243 W and 140–175 W, 2:06/100m. 3x8min, 3.4 W/kg.')
+    expect(claims.map((c) => `${c.kind}:${c.value}`)).toEqual([
+      'pace:275', 'pace:280', 'pace:285', 'pace:126', 'hr:140', 'hr:146', 'hr:162', 'watts:243', 'watts:140', 'watts:175',
+    ])
+  })
+
+  it('accepts numbers present in the evidence within tolerance', () => {
+    const ev = collectEvidence(['{"pace":"4:36/km","hr":162,"rows":[[1,"4:34",158]]}', 'FTP 237 W'])
+    expect(unsupportedClaims('Rep 1 at 4:35/km, HR 161, FTP 237 W', ev)).toEqual([])
+    expect(unsupportedClaims('Rep 1 at 4:54/km, HR 175, 260 W', ev).map((c) => c.text)).toEqual(['4:54/km', 'HR 175', '260 W'])
+    // The coach's own targets and estimates are not data claims.
+    expect(unsupportedClaims('Your threshold band is roughly 225–249 W (an estimate). Next time aim for 2:06/100m.', ev)).toEqual([])
   })
 })
 

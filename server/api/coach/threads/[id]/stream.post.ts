@@ -10,6 +10,7 @@ import { sendMessageInputSchema } from '~~/shared/schemas/coach'
  *
  *   event: tool   data: { name, label }        a tool call started
  *   event: delta  data: { text }               reply text
+ *   event: reset  data: {}                     drop the text so far (number check rewrite)
  *   event: done   data: { thread, messageId, rateLimit, meta }
  *   event: error  data: { message }
  *
@@ -42,7 +43,12 @@ export default defineEventHandler(async (event) => {
         userId: user.id,
         threadId,
         content: parsed.data.content,
-        onEvent: (e) => (e.type === 'text' ? push('delta', { text: e.delta }) : push('tool', { name: e.name, label: e.label })),
+        onEvent: (e) =>
+          e.type === 'text'
+            ? push('delta', { text: e.delta })
+            : e.type === 'reset'
+              ? push('reset', {})
+              : push('tool', { name: e.name, label: e.label }),
       })
       push('done', {
         thread: turn.thread,
