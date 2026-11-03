@@ -10,7 +10,7 @@ import { sportColor, sportIcon, sportLabel, sportTint } from '~/utils/sport'
  * from /api/readiness/today, the numbers behind it, and — when the engine wants
  * to change today — the planned session next to the suggested alternative as a
  * two-state toggle ("As planned" / "Adjusted") with a one-tap Apply, an Undo
- * toast and Dismiss. Green days show a confident "Execute as written" state.
+ * toast and Dismiss. Renders nothing when there is no change to offer.
  */
 const emit = defineEmits<{ changed: [] }>()
 
@@ -58,7 +58,9 @@ const visible = computed(() => {
   const d = data.value
   if (!d || !d.hasPlan) return false
   if (d.state === 'dismissed') return false
-  return activePlanned.value.length > 0 || d.state === 'applied'
+  // Home's Today card already shows readiness and the sessions, so this card
+  // only appears when the engine wants to change today (or already did).
+  return (hasChange.value && activePlanned.value.length > 0) || d.state === 'applied'
 })
 const shown = computed<AdjustSession[]>(() => {
   const list = view.value === 'planned' || !hasChange.value ? planned.value : (proposal.value?.adjustedToday ?? [])
