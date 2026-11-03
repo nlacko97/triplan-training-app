@@ -1,9 +1,10 @@
 import { z } from 'zod'
-import { and, eq, gte, lte, asc } from 'drizzle-orm'
+import { and, gte, lte, asc } from 'drizzle-orm'
 import { requireAuth } from '../../utils/require-auth'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
-import { addDaysIso, localTodayIso } from '../../utils/date-tz'
+import { addDaysIso } from '../../utils/date-tz'
+import { loadAthleteToday } from '../../utils/athlete-tz'
 import type { Activity, SportType } from '../../services/sync/normalize'
 import { loadFitnessSeries } from '../../services/insights/fitness'
 
@@ -66,11 +67,7 @@ export default defineEventHandler(async (event) => {
 
   const db = useDb()
   // Window in the athlete's timezone so "today" matches the insights builder.
-  const cfg = await db.query.intervalsIcuConfig.findFirst({
-    where: eq(schema.intervalsIcuConfig.userId, user.id),
-    columns: { timezone: true },
-  })
-  const toIso = localTodayIso(cfg?.timezone)
+  const toIso = await loadAthleteToday(user.id, db)
   const fromIso = addDaysIso(toIso, -days)
 
   const rows = await db.query.intervalsIcuWorkouts.findMany({

@@ -4,7 +4,7 @@ import { useDb, schema } from '../db/client'
 import { athleteMetricsSchema, type AthleteMetricsInput } from '~~/shared/schemas/metrics'
 import { deriveZones, type DerivedZones } from '~~/shared/schemas/zones'
 import { recordThresholdChange } from '../services/load/thresholds'
-import { localTodayIso } from '../utils/date-tz'
+import { loadAthleteToday } from '../utils/athlete-tz'
 
 /**
  * Save metrics + recompute zones in the same write. Storing the derived bands
@@ -49,11 +49,7 @@ export default defineEventHandler(
     }
 
     // Threshold history drives in-house training load (Garmin-sourced activities).
-    const [garmin, intervals] = await Promise.all([
-      db.query.garminConfig.findFirst({ where: eq(schema.garminConfig.userId, user.id) }),
-      db.query.intervalsIcuConfig.findFirst({ where: eq(schema.intervalsIcuConfig.userId, user.id) }),
-    ])
-    await recordThresholdChange(user.id, localTodayIso(garmin?.timezone ?? intervals?.timezone), {
+    await recordThresholdChange(user.id, await loadAthleteToday(user.id, db), {
       ftpWatts: parsed.data.ftpWatts ?? null,
       runThresholdSecPerKm: parsed.data.thresholdPacePerKmSeconds ?? null,
       swimCssSecPer100m: parsed.data.cssSecondsPer100m ?? null,

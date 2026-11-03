@@ -2,7 +2,7 @@ import { runScheduledReconciliations } from '../../services/reconcile/run'
 
 /**
  * Nitro scheduled reconciliation pass — runs the engine for every user with
- * an active intervals.icu sync. The engine is deterministic and respects
+ * a connected sync (intervals.icu or Garmin). The engine is deterministic and respects
  * manual locks, so re-running won't undo athlete decisions.
  */
 export default defineTask({

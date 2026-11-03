@@ -2,9 +2,12 @@
  * Durability I/O — candidate selection, the `activity_durability` cache and
  * the lazy stream-fetch backfill. Pure math lives in ./metrics and ./summary.
  *
- * Rate limits: stream fetches are strictly sequential with a pause between
- * them, and a 429 stops the batch immediately (the next request / cron run
- * picks up where this one left off).
+ * Streams come from intervals.icu, or from the stored FIT file for Garmin
+ * rows (source 'garmin', Garmin-only athletes).
+ *
+ * Rate limits: intervals stream fetches are strictly sequential with a pause
+ * between them, and a 429 stops the batch immediately (the next request /
+ * cron run picks up where this one left off).
  */
 import { and, eq, gte, inArray, lte } from 'drizzle-orm'
 import type { Db } from '../../db/client'
@@ -12,6 +15,7 @@ import { schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
 import { decryptSecret } from '../../utils/crypto'
 import { getActivityStreams, IntervalsIcuApiError, type IntervalsIcuCredentials } from '../sync/intervalsIcu'
+import { loadGarminStreamFields } from '../garmin/activityStreams'
 import {
   computeDurability,
   DURABILITY_ALGORITHM_VERSION,
@@ -43,7 +47,7 @@ export async function listDurabilityCandidates(
       gte(schema.intervalsIcuWorkouts.workoutDate, fromIso),
       lte(schema.intervalsIcuWorkouts.workoutDate, toIso),
     ),
-    columns: { externalId: true, workoutDate: true, sportType: true, payload: true },
+    columns: { externalId: true, workoutDate: true, sportType: true, payload: true, source: true },
   })
   const out: DurabilityCandidate[] = []
   for (const r of rows) {
@@ -60,6 +64,7 @@ export async function listDurabilityCandidates(
       isTrainer: p.isTrainer === true,
       isRace: p.isRace === true,
       payloadDecoupling: num(p.decoupling),
+      source: r.source,
     })
   }
   return out.sort((a, b) => b.date.localeCompare(a.date))
@@ -148,6 +153,10 @@ export async function computeFromIntervals(
     }
     throw err
   }
+  return computeFromRaw(raw, c)
+}
+
+function computeFromRaw(raw: unknown, c: DurabilityCandidate): DurabilityRecord {
   const streams = parseIntervalsStreams(raw)
   if (!streams) return { status: 'unavailable', reason: 'no_streams' }
   return computeDurability(streams, { sport: c.sport, isTrainer: c.isTrainer, isRace: c.isRace })
@@ -163,7 +172,10 @@ export type BackfillResult = {
 
 /**
  * Compute up to `limit` of `missing` (in order), sequentially, pausing
- * STREAM_FETCH_DELAY_MS between fetches. Stops on 429 or a network error.
+ * STREAM_FETCH_DELAY_MS between intervals fetches. Stops on 429 or a network
+ * error. Garmin rows read the stored FIT file (no pause, no credentials); one
+ * whose file isn't downloaded yet is reported unavailable but not cached, so
+ * it's computed once the file arrives.
  */
 export async function backfillDurability(
   db: Db,
@@ -173,14 +185,29 @@ export async function backfillDurability(
 ): Promise<BackfillResult> {
   const result: BackfillResult = { computed: 0, records: new Map(), error: null, rateLimited: false }
   if (missing.length === 0 || opts.limit <= 0) return result
-  const creds = opts.creds === undefined ? await loadCredentials(db, userId) : opts.creds
-  if (!creds) {
-    result.error = 'intervals.icu not connected'
-    return result
-  }
+  let creds = opts.creds
   const delay = opts.delayMs ?? STREAM_FETCH_DELAY_MS
+  let fetched = 0
   for (const c of missing.slice(0, opts.limit)) {
-    if (result.computed > 0 && delay > 0) await sleep(delay)
+    if (c.source === 'garmin') {
+      const fields = await loadGarminStreamFields(userId, c.externalId)
+      if (!fields) {
+        result.records.set(c.externalId, { status: 'unavailable', reason: 'no_streams' })
+        continue
+      }
+      const rec = computeFromRaw(fields, c)
+      result.records.set(c.externalId, rec)
+      result.computed++
+      if (opts.cacheAvailable) await saveRecord(db, userId, c, rec)
+      continue
+    }
+    if (creds === undefined) creds = await loadCredentials(db, userId)
+    if (!creds) {
+      result.error = 'intervals.icu not connected'
+      break
+    }
+    if (fetched > 0 && delay > 0) await sleep(delay)
+    fetched++
     let rec: DurabilityRecord
     try {
       rec = await computeFromIntervals(creds, c)

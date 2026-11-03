@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * PR wall — season-best and all-time-best cards with quarterly progression.
- * Data: GET /api/stats/records (intervals.icu power/pace curves + activities).
+ * Data: GET /api/stats/records (intervals.icu or watch-file power/pace curves + activities).
  */
 import type { RecordCategory, RecordsResponse } from '~~/server/services/records/types'
 
@@ -87,8 +87,8 @@ useHead({ title: 'Records' })
 
   <template v-if="data">
     <UiCard v-if="degraded" tight padding="p-3" class="mb-4 text-[12.5px] text-mute">
-      intervals.icu best-effort curves were not reachable for some sports; those cards show whole-activity
-      estimates instead.
+      Best-effort curves were not available for some sports; those cards show whole-activity estimates
+      instead.
     </UiCard>
 
     <section v-for="g in groups" :key="g.key" class="mb-8">

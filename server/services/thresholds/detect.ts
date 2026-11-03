@@ -2,8 +2,12 @@ import { and, eq, gte, desc } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { decryptSecret } from '../../utils/crypto'
 import { userLiveWorkouts } from '../../utils/workouts'
+import { loadAthleteTimezone } from '../../utils/athlete-tz'
+import { localDateIso } from '../../utils/date-tz'
 import type { IntervalsIcuCredentials } from '../sync/intervalsIcu'
 import { estimateCss, estimateFtp, estimateLthr, estimateRunThreshold } from './estimators'
+import { intervalsSource, type ThresholdSource } from './source'
+import { garminThresholdSource } from './garminSource'
 import { isWorseDirection, materialDelta, type ThresholdMetric } from './math'
 import type { StoredMetrics, ThresholdEstimate, ThresholdEvidence, WorkoutLite } from './types'
 
@@ -45,6 +49,8 @@ export type DetectionResult = {
   estimates: DetectedThreshold[]
   stored: StoredMetrics
   connected: boolean
+  /** Where curves / laps / streams came from; null when neither is connected. */
+  source: ThresholdSource['kind'] | null
 }
 
 async function loadWorkouts(userId: string, today: string): Promise<WorkoutLite[]> {
@@ -57,6 +63,7 @@ async function loadWorkouts(userId: string, today: string): Promise<WorkoutLite[
       sportType: schema.intervalsIcuWorkouts.sportType,
       payload: schema.intervalsIcuWorkouts.payload,
       poolLength: schema.intervalsIcuWorkouts.raw,
+      source: schema.intervalsIcuWorkouts.source,
     })
     .from(schema.intervalsIcuWorkouts)
     .where(and(userLiveWorkouts(userId), gte(schema.intervalsIcuWorkouts.workoutDate, from)))
@@ -76,7 +83,8 @@ async function loadWorkouts(userId: string, today: string): Promise<WorkoutLite[
       estimatedFtp: num(p.estimatedFtp),
       isTrainer: typeof p.isTrainer === 'boolean' ? p.isTrainer : null,
       isRace: typeof p.isRace === 'boolean' ? p.isRace : null,
-      poolLength: num(raw?.pool_length),
+      // Garmin rows have no intervals raw: the FIT summary's pool length instead.
+      poolLength: r.source === 'garmin' ? num(p.swimPoolLengthM) : num(raw?.pool_length),
     }
   })
 }
@@ -92,15 +100,27 @@ export async function loadCreds(userId: string): Promise<IntervalsIcuCredentials
   }
 }
 
+/** intervals.icu when connected, else the Garmin files of a Garmin-only athlete, else nothing. */
+async function loadSource(userId: string, today: string): Promise<ThresholdSource | null> {
+  const creds = await loadCreds(userId)
+  if (creds) return intervalsSource(creds)
+  const [garmin] = await useDb()
+    .select({ id: schema.intervalsIcuWorkouts.id })
+    .from(schema.intervalsIcuWorkouts)
+    .where(and(userLiveWorkouts(userId), eq(schema.intervalsIcuWorkouts.source, 'garmin')))
+    .limit(1)
+  return garmin ? garminThresholdSource(userId, today) : null
+}
+
 /** Compute estimates in memory — writes nothing. */
 export async function computeThresholds(userId: string, now = new Date()): Promise<DetectionResult> {
   const db = useDb()
-  const today = now.toISOString().slice(0, 10)
+  const today = localDateIso(now, await loadAthleteTimezone(userId, db))
   const row = await db.query.athleteMetrics.findFirst({ where: eq(schema.athleteMetrics.userId, userId) })
   const stored = (row?.payload ?? {}) as StoredMetrics
-  const creds = await loadCreds(userId)
+  const source = await loadSource(userId, today)
   const workouts = await loadWorkouts(userId, today)
-  const input = { creds, workouts, stored, today }
+  const input = { source, workouts, stored, today }
 
   // Sequential on purpose: parallel calls trip intervals.icu's rate limit, and a
   // failure in one estimator must not hide the rest.
@@ -137,7 +157,7 @@ export async function computeThresholds(userId: string, now = new Date()): Promi
       },
     })
   }
-  return { userId, estimates, stored, connected: !!creds }
+  return { userId, estimates, stored, connected: !!source, source: source?.kind ?? null }
 }
 
 /**
@@ -194,9 +214,12 @@ export async function runDetection(userId: string, now = new Date()) {
   return { ...result, created, updated, cleared }
 }
 
-/** Users with an intervals.icu connection (for the nightly task). */
+/** Users with an intervals.icu or Garmin connection (for the nightly task). */
 export async function connectedUserIds(): Promise<string[]> {
   const db = useDb()
-  const rows = await db.select({ userId: schema.intervalsIcuConfig.userId, a: schema.intervalsIcuConfig.athleteId, k: schema.intervalsIcuConfig.apiKeyEncrypted }).from(schema.intervalsIcuConfig)
-  return rows.filter((r) => r.a && r.k).map((r) => r.userId)
+  const [icu, garmin] = await Promise.all([
+    db.select({ userId: schema.intervalsIcuConfig.userId, a: schema.intervalsIcuConfig.athleteId, k: schema.intervalsIcuConfig.apiKeyEncrypted }).from(schema.intervalsIcuConfig),
+    db.select({ userId: schema.garminConfig.userId }).from(schema.garminConfig).where(eq(schema.garminConfig.connected, true)),
+  ])
+  return [...new Set([...icu.filter((r) => r.a && r.k).map((r) => r.userId), ...garmin.map((r) => r.userId)])]
 }

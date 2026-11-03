@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
-import { localTodayIso } from '../../utils/date-tz'
+import { loadAthleteToday } from '../../utils/athlete-tz'
 import { addDays, isoDate, parseISO } from '../plan/date'
 import type { Activity } from '../sync/normalize'
 import { buildFitnessSeries, fitnessInputsFromRows, hasFitnessAnchors, loadColdStartSeed, projectFitness } from './fitness'
@@ -129,11 +129,7 @@ export async function buildInsightsContext(userId: string): Promise<InsightsCont
   const db = useDb()
   // "Today" in the athlete's timezone — a UTC date would put a 01:00 session
   // (UTC+3) on yesterday and mark today's wellness stale.
-  const cfg = await db.query.intervalsIcuConfig.findFirst({
-    where: eq(schema.intervalsIcuConfig.userId, userId),
-    columns: { timezone: true },
-  })
-  const todayIso = localTodayIso(cfg?.timezone)
+  const todayIso = await loadAthleteToday(userId, db)
   const today = parseISO(todayIso)
   const from = isoDate(addDays(today, -180))
 

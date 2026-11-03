@@ -1,7 +1,8 @@
 import { and, asc, eq, gte } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
-import { addDaysIso, localTodayIso } from '../../utils/date-tz'
+import { addDaysIso } from '../../utils/date-tz'
+import { loadAthleteToday } from '../../utils/athlete-tz'
 import type { Wellness, Activity } from '../sync/normalize'
 import { buildDayRecords, buildDense, type ActivityLike, type WellnessLike } from './days'
 import type { HealthDay } from '../../../shared/health'
@@ -9,11 +10,7 @@ import type { HealthDay } from '../../../shared/health'
 /** Whole-history day records (oldest first) + the athlete's "today". */
 export async function loadHealthDays(userId: string): Promise<{ today: string; days: HealthDay[] }> {
   const db = useDb()
-  const cfg = await db.query.intervalsIcuConfig.findFirst({
-    where: eq(schema.intervalsIcuConfig.userId, userId),
-    columns: { timezone: true },
-  })
-  const today = localTodayIso(cfg?.timezone)
+  const today = await loadAthleteToday(userId, db)
   const wRows = await db.query.intervalsIcuWellness.findMany({
     where: eq(schema.intervalsIcuWellness.userId, userId),
     orderBy: [asc(schema.intervalsIcuWellness.entryDate)],

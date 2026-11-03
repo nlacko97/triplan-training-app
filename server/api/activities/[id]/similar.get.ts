@@ -5,16 +5,18 @@ import { userLiveWorkouts } from '../../../utils/workouts'
 import { decryptSecret } from '../../../utils/crypto'
 import type { Activity } from '../../../services/sync/normalize'
 import { compareRoutes, distanceWithinTolerance } from '../../../services/replay/similarity'
-import { getRouteSignature, mapLimited } from '../../../services/replay/routes'
+import { getGarminRouteSignature, getRouteSignature, mapLimited } from '../../../services/replay/routes'
+import type { IntervalsIcuCredentials } from '../../../services/sync/intervalsIcu'
 
 /**
  * GET /api/activities/:id/similar — ghost candidates for the replay picker.
  *
  *  - `sameRoute`: previous activities whose GPS route matches this one
  *    (start/end ≤150 m, distance ±10 %, ≥70 % grid overlap — see
- *    services/replay/similarity.ts). Geometry comes from intervals.icu's /map
- *    (no GPS is stored locally) and route signatures are cached in memory, so
- *    the first open of a route costs a few GETs and later opens are instant.
+ *    services/replay/similarity.ts). Geometry comes from intervals.icu's /map,
+ *    or the stored FIT file for Garmin rows, and route signatures are cached
+ *    in memory, so the first open of a route costs a few GETs / file parses
+ *    and later opens are instant.
  *  - `recent`: the most recent same-sport activities (any route), for an
  *    "any activity" ghost — e.g. trainer rides or track sessions.
  */
@@ -77,10 +79,15 @@ export default defineEventHandler(async (event) => {
     ),
     orderBy: [desc(schema.intervalsIcuWorkouts.workoutDate)],
     limit: 400,
-    columns: { payload: true },
+    columns: { payload: true, source: true },
   })
+  const sourceOf = new Map<string, string>([[externalId, row.source]])
   const others = rows
-    .map((r) => r.payload as unknown as Activity)
+    .map((r) => {
+      const a = r.payload as unknown as Activity
+      if (a?.externalId) sourceOf.set(a.externalId, r.source)
+      return a
+    })
     .filter((a) => a && a.externalId && (a.durationSec ?? 0) > 0)
 
   const recent = others.slice(0, MAX_RECENT).map(toCandidate)
@@ -104,31 +111,39 @@ export default defineEventHandler(async (event) => {
         eq(schema.intervalsIcuConfig.connected, true),
       ),
     })
-    if (config?.athleteId && config.apiKeyEncrypted) {
-      const creds = { athleteId: config.athleteId, apiKey: decryptSecret(config.apiKeyEncrypted) }
-      let targetSig = null
-      try {
-        targetSig = await getRouteSignature(creds, externalId, target.distanceM)
-      } catch {
-        targetSig = null
-      }
-      targetHasGps = targetSig !== null
-      if (targetSig) {
-        const res = await mapLimited(prefiltered, CONCURRENCY, async (a) => {
-          const sig = await getRouteSignature(creds, a.externalId, a.distanceM)
-          return sig ? compareRoutes(targetSig, sig) : null
-        })
-        rateLimited = res.rateLimited
-        sameRoute = prefiltered
-          .map((a, i) => ({ a, cmp: res.results[i] }))
-          .filter((x) => x.cmp?.match)
-          .map(({ a, cmp }) => ({
-            ...toCandidate(a),
-            overlap: Math.round(cmp!.overlap * 100) / 100,
-            startDistM: Math.round(cmp!.startDistM),
-            endDistM: Math.round(cmp!.endDistM),
-          }))
-      }
+    const creds: IntervalsIcuCredentials | null =
+      config?.athleteId && config.apiKeyEncrypted
+        ? { athleteId: config.athleteId, apiKey: decryptSecret(config.apiKeyEncrypted) }
+        : null
+    // Garmin rows read their own FIT file; intervals rows need the connection.
+    const signatureOf = (id: string, distanceM: number | null) =>
+      sourceOf.get(id) === 'garmin'
+        ? getGarminRouteSignature(user.id, id, distanceM)
+        : creds
+          ? getRouteSignature(creds, id, distanceM)
+          : Promise.resolve(null)
+    let targetSig = null
+    try {
+      targetSig = await signatureOf(externalId, target.distanceM)
+    } catch {
+      targetSig = null
+    }
+    targetHasGps = targetSig !== null
+    if (targetSig) {
+      const res = await mapLimited(prefiltered, CONCURRENCY, async (a) => {
+        const sig = await signatureOf(a.externalId, a.distanceM)
+        return sig ? compareRoutes(targetSig, sig) : null
+      })
+      rateLimited = res.rateLimited
+      sameRoute = prefiltered
+        .map((a, i) => ({ a, cmp: res.results[i] }))
+        .filter((x) => x.cmp?.match)
+        .map(({ a, cmp }) => ({
+          ...toCandidate(a),
+          overlap: Math.round(cmp!.overlap * 100) / 100,
+          startDistM: Math.round(cmp!.startDistM),
+          endDistM: Math.round(cmp!.endDistM),
+        }))
     }
   }
 

@@ -1,10 +1,4 @@
-import type { IntervalsIcuCredentials } from '../sync/intervalsIcu'
-import {
-  getActivityHrStreams,
-  getActivityIntervals,
-  getAthletePaceCurve,
-  getAthletePowerCurve,
-} from './intervalsCurves'
+import type { ThresholdSource } from './source'
 import {
   REP_TO_THRESHOLD,
   bestRepGroup,
@@ -22,12 +16,13 @@ import type { StoredMetrics, ThresholdEstimate, WorkoutLite } from './types'
 
 /**
  * Per-metric estimators. Each returns null when there is no usable evidence,
- * and never throws on an intervals.icu failure (it just contributes nothing),
- * so one broken endpoint can't hide the other estimates.
+ * and never throws on a source failure (it just contributes nothing), so one
+ * broken endpoint can't hide the other estimates. Curves, laps and streams
+ * come from intervals.icu or the athlete's Garmin files (./source.ts).
  */
 
 export type EstimatorInput = {
-  creds: IntervalsIcuCredentials | null
+  source: ThresholdSource | null
   workouts: WorkoutLite[]
   stored: StoredMetrics
   /** YYYY-MM-DD "today" used for recency maths. */
@@ -61,7 +56,7 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
 // ---------------------------------------------------------------------------
 
 export async function estimateFtp(input: EstimatorInput): Promise<ThresholdEstimate | null> {
-  const { creds, workouts, today } = input
+  const { source, workouts, today } = input
   const index = byId(workouts)
   const flags: string[] = []
   const activities: ThresholdEstimate['evidence']['activities'] = []
@@ -88,9 +83,9 @@ export async function estimateFtp(input: EstimatorInput): Promise<ThresholdEstim
   // (b) best 20 min × 0.95 / best 8 min × 0.90 from the 6-week power curve.
   let curve: ReturnType<typeof ftpFromCurve> = null
   let curveTrainerOnly = false
-  if (creds) {
-    const pc = await safe(() => getAthletePowerCurve(creds, 42))
-    if (!pc) flags.push('Power curve unavailable from intervals.icu; estimate uses eFTP only.')
+  if (source) {
+    const pc = await safe(() => source.powerCurve(42))
+    if (!pc) flags.push(`Power curve unavailable${source.kind === 'intervals' ? ' from intervals.icu' : ''}; estimate uses eFTP only.`)
     if (pc) {
       const at = (s: number) => {
         const i = pc.secs.indexOf(s)
@@ -137,7 +132,7 @@ export async function estimateFtp(input: EstimatorInput): Promise<ThresholdEstim
     flags.push('Driven by the 8-minute effort (x0.90), which overstates FTP for athletes with a low aerobic base.')
   }
   if (trainerOnly) confidence = downgrade(confidence)
-  if (creds && !curve) confidence = 'low'
+  if (source && !curve) confidence = 'low'
 
   const basis = value === Math.round(efftp ?? -1) ? 'power-model eFTP' : curve?.basis === '20min' ? 'best 20 min x 0.95' : 'best 8 min x 0.90'
   return {
@@ -160,9 +155,9 @@ export async function estimateFtp(input: EstimatorInput): Promise<ThresholdEstim
 // ---------------------------------------------------------------------------
 
 export async function estimateRunThreshold(input: EstimatorInput): Promise<ThresholdEstimate | null> {
-  const { creds, workouts, today } = input
-  if (!creds) return null
-  const pc = await safe(() => getAthletePaceCurve(creds, 'Run', 60))
+  const { source, workouts, today } = input
+  if (!source) return null
+  const pc = await safe(() => source.paceCurve('Run', 60))
   if (!pc) return null
   const short = pickEffort(pc.distanceM, pc.timeSec, 210, 120, 330)
   const long = pickEffort(pc.distanceM, pc.timeSec, 720, 540, 1080)
@@ -207,7 +202,7 @@ export async function estimateRunThreshold(input: EstimatorInput): Promise<Thres
     .slice(0, 8)
   let repHit: { w: WorkoutLite; pace: number; count: number } | null = null
   for (const w of runs) {
-    const iv = await safe(() => getActivityIntervals(creds, w.externalId))
+    const iv = await safe(() => source.intervals(w.externalId))
     if (!iv) continue
     const g = bestRepGroup(
       iv.filter((i) => (i.type ?? 'WORK') === 'WORK').map((i) => ({ distance: i.distance ?? 0, timeSec: i.moving_time ?? 0 })),
@@ -250,8 +245,8 @@ const CSS_TITLE = /\bcss\b|\bt[ -]?30\b|\b(200|400)\b|time ?trial|\btest\b/i
 const MAX_SWIM_SESSIONS = 20
 
 export async function estimateCss(input: EstimatorInput): Promise<ThresholdEstimate | null> {
-  const { creds, workouts, today } = input
-  if (!creds) return null
+  const { source, workouts, today } = input
+  if (!source) return null
   // Pool swims only (open-water laps are GPS noise), last 60 days, newest first.
   const swims = workouts
     .filter((w) => w.sportType === 'swim' && w.poolLength && w.workoutDate && daysBetween(w.workoutDate, today) <= 60)
@@ -261,7 +256,7 @@ export async function estimateCss(input: EstimatorInput): Promise<ThresholdEstim
   type Pair = { w: WorkoutLite; t200: number; t400: number; css: number; titled: boolean }
   const pairs: Pair[] = []
   for (const w of swims) {
-    const intervals = await safe(() => getActivityIntervals(creds, w.externalId))
+    const intervals = await safe(() => source.intervals(w.externalId))
     if (!intervals) continue
     const work = intervals.filter((i) => (i.type ?? 'WORK') === 'WORK')
     const t = (lo: number, hi: number) =>
@@ -318,8 +313,8 @@ const LTHR_LAST_S = 10 * 60
 const MAX_LTHR_SESSIONS = 6
 
 export async function estimateLthr(input: EstimatorInput): Promise<ThresholdEstimate | null> {
-  const { creds, workouts, stored, today } = input
-  if (!creds) return null
+  const { source, workouts, stored, today } = input
+  if (!source) return null
   const maxHrRef = stored.maxHr ?? (stored.hrZone4Bpm ? Math.round(stored.hrZone4Bpm / 0.92) : null)
   const gate = maxHrRef ? maxHrRef * 0.85 : 0
 
@@ -341,7 +336,7 @@ export async function estimateLthr(input: EstimatorInput): Promise<ThresholdEsti
   type Hit = { w: WorkoutLite; windowMean: number; lastMean: number }
   const hits: Hit[] = []
   for (const w of cands) {
-    const s = await safe(() => getActivityHrStreams(creds, w.externalId))
+    const s = await safe(() => source.hrStreams(w.externalId))
     if (!s) continue
     // Resample to 1 Hz so "20 minutes" means 20 minutes regardless of device rate.
     const hr1 = resampleHr(s.time, s.heartrate)

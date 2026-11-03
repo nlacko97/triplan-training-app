@@ -18,6 +18,7 @@ import {
 import { activityLoadFields, activityLocalDate, loadSport, normalizeGarminDay, type GarminDayRaw } from './normalize'
 import { activityStreams, parseFitStreams, withMovingMask, type FitStreams } from './streams'
 import { findDuplicates, type DedupeCandidate } from './dedupe'
+import { activityBests, BESTS_VERSION, type GarminBests } from './bests'
 import { loadThresholdTimeline, thresholdsAt, type ThresholdTimeline } from '../load/thresholds'
 import { projectGarmin, type ProjectionResult } from './project'
 import { afterActivitySync } from '../debrief/run'
@@ -302,8 +303,14 @@ async function downloadMissingFits(userId: string, apiKey: string, max: number, 
 
 /* ───────────────────────── load ───────────────────────── */
 
-/** Engine output stored on garmin_activities.computed. */
-export type GarminComputed = ComputedLoad & { sport: string; streams: boolean; skipped?: string; duplicateOf?: string }
+/** Engine output stored on garmin_activities.computed (+ best efforts, ./bests.ts). */
+export type GarminComputed = ComputedLoad & {
+  sport: string
+  streams: boolean
+  skipped?: string
+  duplicateOf?: string
+  bests?: GarminBests
+}
 
 export async function computeActivityLoad(
   row: { summary: Record<string, unknown>; activityDate: string; typeKey: string | null; fit: Buffer | null },
@@ -314,7 +321,7 @@ export async function computeActivityLoad(
   const thresholds = thresholdsAt(timeline, row.activityDate, sport)
   if (f.isParent) {
     // Multisport parent: legs are separate activities and carry the load.
-    return { version: LOAD_ENGINE_VERSION, load: null, loadType: null, intensity: null, variants: {}, thresholds, sport, streams: false, skipped: 'multisport parent' }
+    return { version: LOAD_ENGINE_VERSION, load: null, loadType: null, intensity: null, variants: {}, thresholds, sport, streams: false, skipped: 'multisport parent', bests: activityBests(null, sport) }
   }
   let streams: FitStreams | null = null
   if (row.fit) {
@@ -336,14 +343,18 @@ export async function computeActivityLoad(
     streams,
     thresholds,
   })
-  return { ...result, sport, streams: !!streams }
+  return { ...result, sport, streams: !!streams, bests: activityBests(streams, sport) }
 }
 
 async function computeLoads(userId: string, from: string, to: string, all: boolean, log?: (m: string) => void): Promise<number> {
   const db = useDb()
   const A = schema.garminActivities
   const timeline = await loadThresholdTimeline(userId)
-  const stale = or(isNull(A.computed), sql`coalesce((${A.computed}->>'version')::int, 0) < ${LOAD_ENGINE_VERSION}`)
+  const stale = or(
+    isNull(A.computed),
+    sql`coalesce((${A.computed}->>'version')::int, 0) < ${LOAD_ENGINE_VERSION}`,
+    sql`coalesce((${A.computed}->'bests'->>'v')::int, 0) < ${BESTS_VERSION}`,
+  )
   const rows = await db
     .select({ id: A.id, gid: A.garminActivityId, summary: A.summary, activityDate: A.activityDate, typeKey: A.typeKey })
     .from(A)
@@ -478,6 +489,21 @@ export async function syncGarminUser(userId: string, options: GarminSyncOptions 
       .where(eq(schema.garminConfig.userId, userId))
     throw err
   }
+}
+
+/**
+ * Recompute load + best efforts for every stored activity without calling
+ * Garmin (after an engine change, or to backfill `bests`), then re-mark
+ * device duplicates and re-project.
+ */
+export async function recomputeGarminActivities(userId: string, log?: (m: string) => void) {
+  const from = '2000-01-01'
+  const to = '2100-01-01'
+  let computed = await computeLoads(userId, from, to, true, log)
+  const duplicates = await markDuplicates(userId, from, to)
+  computed += await computeLoads(userId, from, to, false)
+  const projection = await projectGarmin(userId)
+  return { computed, duplicates, projection }
 }
 
 /** Cron entry: every connected Garmin user, errors isolated per user. */

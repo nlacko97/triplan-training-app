@@ -623,6 +623,73 @@ export function sportSettingsFromIntervals(
   }
 }
 
+/** A zone band as the app stores it (athlete_metrics): `high` null = open-ended. */
+export type AppZoneBand = { name?: string; low?: number | null; high?: number | null }
+
+/** The app's own thresholds and zones for one sport (Settings → Metrics + threshold history). */
+export type AppSportThresholds = {
+  ftp?: number | null
+  lthr?: number | null
+  maxHr?: number | null
+  restingHr?: number | null
+  /** Runs: threshold pace in s/km. Swims: CSS in s/100 m. */
+  thresholdSecs?: number | null
+  /** bpm bands, low → high. */
+  hrZones?: AppZoneBand[] | null
+  /** Watt bands, low → high. */
+  powerZones?: AppZoneBand[] | null
+  /** s/km bands, slow → fast, and the threshold they were derived from. */
+  paceZones?: AppZoneBand[] | null
+  paceZonesThresholdSecs?: number | null
+}
+
+const zoneName = (b: AppZoneBand) => (b.name ?? '').replace(/^Z\d+\s*·\s*/, '') || null
+const pos = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
+
+/**
+ * SportSettings in intervals' encoding from the app's own thresholds, for
+ * athletes without intervals.icu (Garmin-only). HR zones are upper bounds in
+ * bpm (the top one = max HR), power and pace zones upper bounds in % of FTP /
+ * threshold speed (999 = open). Missing zone lists fall back to the resolver's
+ * defaults.
+ */
+export function sportSettingsFromThresholds(sport: WorkoutSport, t: AppSportThresholds): SportSettings {
+  const out: SportSettings = {
+    ftp: sport === 'bike' && pos(t.ftp) ? t.ftp : null,
+    lthr: pos(t.lthr) ? t.lthr : null,
+    maxHr: pos(t.maxHr) ? t.maxHr : null,
+    restingHr: pos(t.restingHr) ? t.restingHr : null,
+    thresholdPace: null,
+    paceUnits: sport === 'swim' ? 'SECS_100M' : sport === 'run' ? 'MINS_KM' : null,
+  }
+  if (pos(t.thresholdSecs) && sport !== 'bike') out.thresholdPace = (sport === 'swim' ? 100 : 1000) / t.thresholdSecs
+
+  const hr = t.hrZones ?? []
+  const hrTops = hr.slice(0, -1).map((b) => b.high)
+  if (hr.length >= 2 && hrTops.every(pos)) {
+    const top = out.maxHr && out.maxHr > hrTops.at(-1)! ? out.maxHr : Math.round(hrTops.at(-1)! * 1.1)
+    out.hrZones = [...(hrTops as number[]), top]
+    out.hrZoneNames = hr.map(zoneName).every(Boolean) ? (hr.map(zoneName) as string[]) : null
+  }
+
+  const pw = t.powerZones ?? []
+  const pwTops = pw.slice(0, -1).map((b) => b.high)
+  if (sport === 'bike' && out.ftp && pw.length >= 2 && pwTops.every(pos)) {
+    out.powerZones = [...(pwTops as number[]).map((w) => Math.round((w / out.ftp!) * 100)), 999]
+    out.powerZoneNames = pw.map(zoneName).every(Boolean) ? (pw.map(zoneName) as string[]) : null
+  }
+
+  // Pace bands run slow → fast; a band's fast edge (`low`, s/km) is its upper speed bound.
+  const pc = t.paceZones ?? []
+  const pcThr = t.paceZonesThresholdSecs ?? t.thresholdSecs
+  const pcLows = pc.slice(0, -1).map((b) => b.low)
+  if (sport === 'run' && pos(pcThr) && pc.length >= 2 && pcLows.every(pos)) {
+    out.paceZones = [...(pcLows as number[]).map((secs) => Math.round((pcThr / secs) * 1000) / 10), 999]
+    out.paceZoneNames = pc.map(zoneName).every(Boolean) ? (pc.map(zoneName) as string[]) : null
+  }
+  return out
+}
+
 /** Human description of one target for this athlete, e.g. "Z2 HR · 138–153 bpm · ≈6:01–5:24/km". */
 export function describeTarget(kind: TargetKind, spec: TargetSpec, settings: SportSettings): string {
   if (kind === 'power') return resolvePower(spec, settings).label

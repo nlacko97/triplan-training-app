@@ -2,6 +2,7 @@ import { and, desc, eq, gte, lte } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
 import { addDaysIso, localTodayIso } from '../../utils/date-tz'
+import { loadAthleteTimezone } from '../../utils/athlete-tz'
 import { loadFitnessSeries } from '../insights/fitness'
 import { buildCoachContext } from '../coach/context'
 import { computeReadinessDetail, READINESS_HISTORY_DAYS } from '~~/shared/readiness'
@@ -25,14 +26,7 @@ export type LoadedInput = {
 export async function loadEngineInput(userId: string): Promise<LoadedInput> {
   const db = useDb()
   const ctx = await buildCoachContext(userId)
-  let timezone = ctx?.timezone ?? null
-  if (!timezone) {
-    const cfg = await db.query.intervalsIcuConfig.findFirst({
-      where: eq(schema.intervalsIcuConfig.userId, userId),
-      columns: { timezone: true },
-    })
-    timezone = cfg?.timezone ?? 'UTC'
-  }
+  const timezone = ctx?.timezone ?? (await loadAthleteTimezone(userId, db))
   const todayIso = ctx?.todayIso ?? localTodayIso(timezone)
 
   const wellnessFrom = addDaysIso(todayIso, -(READINESS_HISTORY_DAYS + 3))

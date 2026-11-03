@@ -1,7 +1,8 @@
 import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
-import { addDaysIso, localTodayIso } from '../../utils/date-tz'
+import { addDaysIso } from '../../utils/date-tz'
+import { loadAthleteToday } from '../../utils/athlete-tz'
 import type { Activity } from '../sync/normalize'
 import {
   reconcilePlanSessions,
@@ -73,17 +74,7 @@ export async function runReconciliation(userId: string): Promise<RunReconciliati
   // that haven't happened yet or activities from before the plan started.
   // "Today" is the athlete's local date — a 01:00 run in UTC+3 belongs to
   // their today, not UTC's yesterday.
-  const [syncConfig, userRow] = await Promise.all([
-    db.query.intervalsIcuConfig.findFirst({
-      where: eq(schema.intervalsIcuConfig.userId, userId),
-      columns: { timezone: true },
-    }),
-    db.query.user.findFirst({
-      where: eq(schema.user.id, userId),
-      columns: { timezone: true },
-    }),
-  ])
-  const today = localTodayIso(syncConfig?.timezone ?? userRow?.timezone)
+  const today = await loadAthleteToday(userId, db)
   const windowStart = addDaysIso(today, -WINDOW_BEFORE_DAYS)
   const windowEnd = addDaysIso(today, WINDOW_AFTER_DAYS)
 
@@ -315,22 +306,24 @@ function deriveSessionId(sessionKey: string): string {
 }
 
 /**
- * Run reconciliation for every user with an active plan + connected sync.
- * Used by the scheduled task and on-demand via API.
+ * Run reconciliation for every user with a connected sync (intervals.icu or
+ * Garmin). Used by the scheduled task and on-demand via API.
  */
 export async function runScheduledReconciliations(): Promise<{ ran: number; failed: number }> {
   const db = useDb()
-  const targets = await db.query.intervalsIcuConfig.findMany({
-    where: eq(schema.intervalsIcuConfig.connected, true),
-  })
+  const [icu, garmin] = await Promise.all([
+    db.query.intervalsIcuConfig.findMany({ where: eq(schema.intervalsIcuConfig.connected, true), columns: { userId: true } }),
+    db.query.garminConfig.findMany({ where: eq(schema.garminConfig.connected, true), columns: { userId: true } }),
+  ])
+  const targets = [...new Set([...icu, ...garmin].map((r) => r.userId))]
   let ran = 0
   let failed = 0
-  for (const t of targets) {
+  for (const userId of targets) {
     try {
-      await runReconciliation(t.userId)
+      await runReconciliation(userId)
       ran += 1
     } catch (err) {
-      console.error('[reconcile] failed for user', t.userId, err)
+      console.error('[reconcile] failed for user', userId, err)
       failed += 1
     }
   }

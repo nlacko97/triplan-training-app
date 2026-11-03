@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, lte } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { addDays, isoDate, parseISO } from '../plan/date'
 import { localTodayIso } from '../../utils/date-tz'
+import { loadAthleteTimezone } from '../../utils/athlete-tz'
 import { userLiveWorkouts } from '../../utils/workouts'
 import type {
   ApiPlanSession,
@@ -129,14 +130,7 @@ export async function buildCoachContext(userId: string): Promise<CoachContextRes
     }),
   ])
 
-  const [icuConfig, userRow] = await Promise.all([
-    db.query.intervalsIcuConfig.findFirst({
-      where: eq(schema.intervalsIcuConfig.userId, userId),
-      columns: { timezone: true },
-    }),
-    db.query.user.findFirst({ where: eq(schema.user.id, userId), columns: { timezone: true } }),
-  ])
-  const timezone = resolveTimezone(icuConfig?.timezone, userRow?.timezone)
+  const timezone = await loadAthleteTimezone(userId, db)
   const todayIso = localTodayIso(timezone)
 
   const raceRows = planRaceRows.length
@@ -364,23 +358,6 @@ export function computeCurrentWeekNumber(
   if (week < 1) return 1
   if (week > weeksCount) return weeksCount
   return week
-}
-
-function isValidTimeZone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-CA', { timeZone: tz })
-    return true
-  } catch {
-    return false
-  }
-}
-
-/** intervals.icu profile zone → user setting → UTC. */
-function resolveTimezone(...candidates: Array<string | null | undefined>): string {
-  for (const tz of candidates) {
-    if (tz && isValidTimeZone(tz)) return tz
-  }
-  return 'UTC'
 }
 
 function readHrZoneTops(
