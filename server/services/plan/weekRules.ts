@@ -57,7 +57,13 @@ export function evaluateWeek(weekOf: string, sessions: WeekRuleInput[], opts: { 
     durationMin: s.durationMin,
     scheduledDate: s.date,
   }))
-  const hardDates = rules.filter((s) => classifyIntensity(s) === 'hard').map((s) => s.scheduledDate)
+  // The author's label decides easy/rest/hard; text classification only for
+  // 'moderate' ("no hard climbing" in an easy ride's notes is not a hard day).
+  const hard = rules.map((s, i) => {
+    const label = sessions[i]!.intensity
+    return label === 'hard' || (label === 'moderate' && classifyIntensity(s) === 'hard')
+  })
+  const hardDates = rules.filter((_, i) => hard[i]).map((s) => s.scheduledDate)
   const issues: WeekRuleIssue[] = detectStacking([], hardDates).map((i) => ({ severity: 'hard' as const, message: i.message }))
   const hardDays = new Set(hardDates).size
   if (hardDays > MAX_HARD_DAYS_PER_WEEK) issues.push({ severity: 'hard', message: `${hardDays} hard days (max ${MAX_HARD_DAYS_PER_WEEK}).` })
@@ -75,8 +81,8 @@ export function evaluateWeek(weekOf: string, sessions: WeekRuleInput[], opts: { 
     hardDays,
     byDay: Array.from({ length: 7 }, (_, i) => {
       const d = addDays(weekOf, i)
-      const ss = rules.filter((s) => s.scheduledDate === d)
-      return `${weekday(d)} ${ss.map((s) => `${s.type} ${s.durationMin}'${classifyIntensity(s) === 'hard' ? ' HARD' : ''}`).join(' + ') || 'rest'}`
+      const ss = rules.map((s, i) => ({ s, isHard: hard[i] })).filter(({ s }) => s.scheduledDate === d)
+      return `${weekday(d)} ${ss.map(({ s, isHard }) => `${s.type} ${s.durationMin}'${isHard ? ' HARD' : ''}`).join(' + ') || 'rest'}`
     }),
   }
 }

@@ -8,6 +8,8 @@ import type { ApiNote, NoteKind } from '~~/shared/schemas/notes'
 import type { ZoneBand } from '~~/shared/schemas/zones'
 import type { ThresholdValues } from '../../db/schema/athlete'
 import type { WorkoutSettingsResult } from '../workouts/settings'
+import type { PlanSlice } from '../coach/types'
+import type { ReplayLap } from '../replay/types'
 
 /**
  * Coaching tool layer: typed, user-scoped, provider-agnostic.
@@ -108,6 +110,8 @@ export type ThresholdSuggestion = {
 export type TestEntry = { testType: string; value: number; unit: string; testedAt: string; notes: string | null }
 
 export type PlanSessionLite = {
+  /** plan_sessions.id: what propose_plan_changes actions reference. */
+  id: number
   sessionKey: string
   weekNumber: number
   date: string
@@ -127,6 +131,13 @@ export type PlanWindow = {
   weeks: { weekNumber: number; phase: string; focus: string | null; targetMinutes: number | null }[]
   /** Effective sessions (overrides, soft-deletes and moves applied) in the window. */
   sessions: PlanSessionLite[]
+}
+
+/** The athlete's own post-session answer and the debrief written for it. */
+export type ActivityFeedback = {
+  rpe: number | null
+  note: string | null
+  debrief: string | null
 }
 
 export type RaceLite = { name: string; distance: string; date: string; location: string | null; notes: string | null }
@@ -153,4 +164,10 @@ export interface CoachData {
   getDurability(externalIds: string[]): Promise<Map<string, DurabilityRecord>>
   /** The athlete's intervals.icu sport settings: workout targets resolve against these. */
   getWorkoutSettings(): Promise<WorkoutSettingsResult>
+  /** intervals.icu's interval laps (WORK / RECOVERY …) for an activity; [] when unavailable. */
+  getLaps(externalId: string): Promise<ReplayLap[]>
+  /** The active plan as the plan-change policy sees it (overrides applied); null without one. */
+  getPlanSlice(): Promise<PlanSlice | null>
+  /** "How did it feel?" answers and debriefs, keyed by activity external id. */
+  listFeedback(externalIds: string[]): Promise<Map<string, ActivityFeedback>>
 }

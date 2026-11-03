@@ -3,6 +3,7 @@ import { defineTool } from '../types'
 import { activityId } from '../inputs'
 import { clip, clock, compact, km, paceFor, round } from '../format'
 import { extractStreams, looksStructured, structureHint, summarizeStreams } from '../streams'
+import { buildReps, lapsFromFit } from '../reps'
 import type { DurabilityRecord } from '../../durability/types'
 
 function durabilityView(rec: DurabilityRecord | undefined) {
@@ -23,12 +24,14 @@ export const getActivityDetail = defineTool({
   name: 'get_activity_detail',
   kind: 'read',
   description:
-    'Deep-dive one activity: summary numbers plus a stream analysis (moving-pace splits, time in zones, aerobic decoupling, ' +
+    'Deep-dive one activity: summary numbers, the work reps of an interval session (`reps`: per-rep time, distance, pace or ' +
+    'power, HR, rest; quote rep numbers only from here), plus a stream analysis (moving-pace splits, time in zones, aerobic decoupling, ' +
     'elevation sanity, best power 1-60 min for rides). ' +
     'Rules: only quote decoupling when `decoupling.reliable` is true (it is false for interval/structured sessions, ' +
     'stop-heavy or hilly runs, short sessions). If `elevation.warning` is set, do not grade-adjust. ' +
     'On hilly rides judge steadiness by VI, not power variability. Swims carry no HR (wrist HR in water is unreliable): ' +
-    'use get_swim_sets for pool reps.',
+    'use get_swim_sets for pool reps. `athleteFeedback` is what the athlete said afterwards (RPE 1-10, how it felt): weigh it ' +
+    'above your own reading of the numbers.',
   input: z.object({
     id: activityId,
     streams: z.boolean().optional().describe('Fetch and analyse 1 Hz streams (default true; slower, uses intervals.icu).'),
@@ -91,7 +94,28 @@ export const getActivityDetail = defineTool({
         : { unavailable: 'no streams (intervals.icu not connected or no recording); use the summary numbers' }
     }
 
+    // Work reps: intervals.icu's interval detection, else the watch's laps.
+    let reps = null
+    if (a.sport === 'run' || a.sport === 'bike' || a.sport === 'swim') {
+      const m = await data.getMetrics()
+      const thresholds = {
+        ftp: a.ftpAtTime ?? m.ftpWatts ?? null,
+        thresholdSpeed:
+          a.sport === 'swim'
+            ? m.cssSecondsPer100m ? 100 / m.cssSecondsPer100m : null
+            : m.thresholdPacePerKmSeconds ? 1000 / m.thresholdPacePerKmSeconds : null,
+      }
+      const icu = await data.getLaps(input.id)
+      reps = icu.length ? buildReps(icu, a.sport, 'intervals.icu', thresholds) : null
+      const fitLaps = rec.fit?.status === 'ok' ? rec.fit.laps : null
+      if (!reps && fitLaps?.length) reps = buildReps(lapsFromFit(fitLaps), a.sport, 'watch laps', thresholds)
+    }
+    if (reps && streams && typeof streams === 'object' && 'splits' in streams && streams.splits) {
+      ;(streams.splits as Record<string, unknown>).note = 'auto distance splits, NOT reps: see `reps`'
+    }
+
     const durability = durabilityView((await data.getDurability([input.id])).get(input.id))
+    const feedback = (await data.listFeedback([input.id])).get(input.id)
 
     return compact({
       id: rec.externalId,
@@ -102,8 +126,11 @@ export const getActivityDetail = defineTool({
       structure: structureHint(a.sport, a.title, rec.intervalSummary),
       structured,
       summary,
+      reps,
       streams,
       durability,
+      athleteFeedback: feedback ? { rpe: feedback.rpe, howItFelt: feedback.note } : null,
+      debrief: feedback?.debrief ?? null,
       hints: swim ? ['pool swim: call get_swim_sets for reps, 100 m splits and stroke counts'] : null,
     })
   },

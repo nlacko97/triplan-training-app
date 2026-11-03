@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { CoachMessageDto } from '~~/shared/schemas/coach'
+import { isProposalAction, type CoachMessageDto } from '~~/shared/schemas/coach'
+import type { CoachStreamState } from '~/composables/useCoach'
 
 /**
  * Scrollable transcript. Each assistant message renders bubbles + its action
@@ -11,6 +12,8 @@ const props = defineProps<{
   messages: CoachMessageDto[]
   busy: boolean
   pendingApply: Set<number>
+  /** The reply while it streams in. */
+  streaming?: CoachStreamState | null
 }>()
 
 const emit = defineEmits<{
@@ -40,7 +43,7 @@ onMounted(() => {
 })
 
 watch(
-  () => [props.messages.length, props.busy] as const,
+  () => [props.messages.length, props.busy, props.streaming?.text.length ?? 0, props.streaming?.steps.length ?? 0] as const,
   () => {
     if (nearBottom) nextTick(() => scrollToBottom(true))
   },
@@ -56,18 +59,28 @@ watch(
     <div v-for="m in messages" :key="m.id" class="space-y-3">
       <CoachMessageBubble :message="m" @follow-up="(t) => emit('followUp', t)" />
       <div v-if="m.actions.length" class="space-y-2 md:max-w-[88%]">
-        <CoachActionCard
-          v-for="a in m.actions"
-          :key="a.id"
-          :action="a"
-          :busy="pendingApply.has(a.id)"
-          @apply="(id) => emit('apply', id)"
-          @revert="(id) => emit('revert', id)"
-          @dismiss="(id) => emit('dismiss', id)"
-        />
+        <template v-for="a in m.actions" :key="a.id">
+          <CoachProposalCard
+            v-if="isProposalAction(a)"
+            :action="a"
+            :busy="pendingApply.has(a.id)"
+            @apply="(id) => emit('apply', id)"
+            @revert="(id) => emit('revert', id)"
+            @dismiss="(id) => emit('dismiss', id)"
+          />
+          <CoachActionCard
+            v-else
+            :action="a"
+            :busy="pendingApply.has(a.id)"
+            @apply="(id) => emit('apply', id)"
+            @revert="(id) => emit('revert', id)"
+            @dismiss="(id) => emit('dismiss', id)"
+          />
+        </template>
       </div>
     </div>
 
-    <CoachTypingIndicator v-if="busy" />
+    <CoachStreamingBubble v-if="streaming" :text="streaming.text" :steps="streaming.steps" />
+    <CoachTypingIndicator v-else-if="busy" />
   </div>
 </template>

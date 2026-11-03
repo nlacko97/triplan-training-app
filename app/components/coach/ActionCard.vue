@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CoachActionDto } from '~~/shared/schemas/coach'
+import type { PlanActionDto } from '~~/shared/schemas/coach'
 import { COACH_ACTION_VERBS } from '~~/shared/schemas/coach'
 
 /**
@@ -13,7 +13,7 @@ import { COACH_ACTION_VERBS } from '~~/shared/schemas/coach'
  *     hidden behind a tooltip; we want the user to read why.
  */
 const props = defineProps<{
-  action: CoachActionDto
+  action: PlanActionDto
   busy?: boolean
 }>()
 defineEmits<{

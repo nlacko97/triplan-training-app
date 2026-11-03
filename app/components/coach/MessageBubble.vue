@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CoachMessageDto } from '~~/shared/schemas/coach'
+import { COACH_TOOL_LABELS, type CoachMessageDto } from '~~/shared/schemas/coach'
 
 /**
  * Single message bubble. User and assistant get clearly different treatments:
@@ -12,10 +12,18 @@ const isUser = computed(() => props.message.role === 'user')
 const isAssistant = computed(() => props.message.role === 'assistant')
 
 const modelLabel = computed(() => {
-  const meta = (props.message.meta ?? {}) as { model?: string; latencyMs?: number }
+  const meta = (props.message.meta ?? {}) as { model?: string; latencyMs?: number; fallbackModel?: boolean }
   if (!meta.model) return null
   const latency = meta.latencyMs ? ` · ${(meta.latencyMs / 1000).toFixed(1)}s` : ''
-  return `AI Coach · ${meta.model}${latency}`
+  return `AI Coach · ${meta.model}${meta.fallbackModel ? ' (budget mode)' : ''}${latency}`
+})
+
+/** "Looked at: analysing the session, reading swim sets" from the stored tool calls. */
+const lookedAt = computed(() => {
+  const meta = (props.message.meta ?? {}) as { toolCalls?: { name: string }[] }
+  if (!Array.isArray(meta.toolCalls) || !meta.toolCalls.length) return null
+  const labels = [...new Set(meta.toolCalls.map((t) => COACH_TOOL_LABELS[t.name] ?? t.name))]
+  return labels.join(' · ')
 })
 
 const safetyNotes = computed(() => {
@@ -33,7 +41,7 @@ defineEmits<{ followUp: [text: string] }>()
 
 <template>
   <div :class="isUser ? 'flex justify-end' : 'flex justify-start'">
-    <div :class="isUser ? 'max-w-[82%]' : 'max-w-[88%]'" class="min-w-0">
+    <div :class="isUser ? 'max-w-[82%]' : 'w-full md:max-w-[88%]'" class="min-w-0">
       <!-- User -->
       <div
         v-if="isUser"
@@ -50,9 +58,10 @@ defineEmits<{ followUp: [text: string] }>()
         >
           {{ modelLabel }}
         </div>
-        <div class="bg-card border border-line rounded-card-tight px-4 py-3.5 relative">
-          <p class="text-[13.5px] leading-relaxed text-ink-2 whitespace-pre-wrap">
-            {{ message.content }}
+        <div class="bg-card border border-line rounded-card-tight px-4 py-3.5 relative min-w-0">
+          <UiMarkdown :source="message.content" />
+          <p v-if="lookedAt" class="mt-3 pt-2.5 border-t border-line text-[11px] font-mono text-mute-2 leading-snug">
+            {{ lookedAt }}
           </p>
           <ul v-if="safetyNotes.length" class="mt-3 space-y-1 pt-3 border-t border-line">
             <li

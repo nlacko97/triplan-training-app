@@ -217,6 +217,9 @@ const details = computed(() => {
         :cadence-scale="cadenceScale"
       />
 
+      <!-- Coach debrief + "how did it feel?" -->
+      <ActivityDebrief :external-id="externalId" />
+
       <!-- 2 · Canvas -->
       <div v-if="wantsStreams" ref="canvasEl" class="scroll-mt-4">
         <ClientOnly>

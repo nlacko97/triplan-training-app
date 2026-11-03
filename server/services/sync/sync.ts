@@ -14,6 +14,7 @@ import {
 import { normalizeActivity, normalizeWellness, type Activity, type Wellness } from './normalize'
 import { fetchFitSummary, isCurrentFitSummary, type FitSummary } from './fitSummary'
 import { retireGarminProjection } from '../garmin/project'
+import { afterActivitySync } from '../debrief/run'
 
 /**
  * Orchestrates a sync run for one user:
@@ -416,6 +417,9 @@ export async function runSync(userId: string, options: SyncOptions = {}): Promis
     } catch (err) {
       console.error('[sync] post-sync reconciliation failed:', err)
     }
+
+    // Queue and write post-activity debriefs in the background.
+    afterActivitySync(userId)
 
     return {
       jobId: job.id,

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lte } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm'
 import { getWorkoutSettings } from '../workouts/settings'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
@@ -8,10 +8,13 @@ import { userToday } from '../technique/load'
 import { loadCredentials, loadDurabilityCache } from '../durability/store'
 import { getActivityStreams, IntervalsIcuApiError, type IntervalsIcuCredentials } from '../sync/intervalsIcu'
 import { listNotes } from '../notes/service'
+import { fetchRawIntervals, parseIntervalLaps } from '../replay/routes'
+import { buildCoachContext } from '../coach/context'
+import type { PlanSlice } from '../coach/types'
 import type { Activity } from '../sync/normalize'
 import type { FitSummary } from '../sync/fitSummary'
 import type { GarminDay } from '~~/shared/types/garmin'
-import type { ActivityRecord, CoachData, MetricsPayload, PlanWindow } from './types'
+import type { ActivityFeedback, ActivityRecord, CoachData, MetricsPayload, PlanWindow } from './types'
 
 /**
  * The DB-backed `CoachData` for one athlete. Every query below filters on the
@@ -42,6 +45,7 @@ export async function createCoachData(userId: string, opts: { today?: string } =
   const W = schema.intervalsIcuWorkouts
   const workoutCols = { externalId: W.externalId, payload: W.payload, fitSummary: W.fitSummary, raw: W.raw }
   let creds: IntervalsIcuCredentials | null | undefined
+  let slice: Promise<PlanSlice | null> | undefined
 
   return {
     userId,
@@ -176,6 +180,7 @@ export async function createCoachData(userId: string, opts: { today?: string } =
           .filter((w) => weekNumbers.has(w.weekNumber))
           .map((w) => ({ weekNumber: w.weekNumber, phase: w.phase, focus: w.focus, targetMinutes: w.targetLoad })),
         sessions: merged.map((s) => ({
+          id: s.id,
           sessionKey: s.sessionKey,
           weekNumber: s.weekNumber,
           date: s.scheduledDate,
@@ -210,6 +215,38 @@ export async function createCoachData(userId: string, opts: { today?: string } =
 
     getWorkoutSettings() {
       return getWorkoutSettings(userId)
+    },
+
+    async getLaps(externalId) {
+      if (creds === undefined) creds = await loadCredentials(db, userId)
+      if (!creds || !/^i\d+$/.test(externalId)) return []
+      const [own] = await db
+        .select({ id: W.id })
+        .from(W)
+        .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId)))
+        .limit(1)
+      if (!own) return []
+      return parseIntervalLaps(await fetchRawIntervals(creds, externalId), 0)
+    },
+
+    getPlanSlice() {
+      slice ??= buildCoachContext(userId).then((c) => c?.slice ?? null)
+      return slice
+    },
+
+    async listFeedback(externalIds) {
+      const out = new Map<string, ActivityFeedback>()
+      if (!externalIds.length) return out
+      const D = schema.activityDebriefs
+      const rows = await db
+        .select({ externalId: D.externalId, rpe: D.feelRpe, note: D.feelNote, summary: D.summary })
+        .from(D)
+        .where(and(eq(D.userId, userId), inArray(D.externalId, externalIds)))
+      for (const r of rows) {
+        if (r.rpe === null && !r.note && !r.summary) continue
+        out.set(r.externalId, { rpe: r.rpe, note: r.note, debrief: r.summary })
+      }
+      return out
     },
   }
 }

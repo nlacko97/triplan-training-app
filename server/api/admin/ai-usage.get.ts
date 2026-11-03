@@ -1,41 +1,19 @@
-import { count, desc, eq, gte, sql, sum } from 'drizzle-orm'
+import { and, count, desc, eq, gte, sql, sum } from 'drizzle-orm'
 import { requireAdmin } from '../../utils/require-admin'
 import { useDb, schema } from '../../db/client'
+import { aiCostUsd } from '../../utils/ai-pricing'
+import { monthStart, monthlyBudgetUsd, chatModel, cheapModel } from '../../services/coachAgent/budget'
 
 /**
- * Admin endpoint — AI usage stats for a rolling time window.
+ * Admin endpoint — AI usage stats for a rolling time window, plus each
+ * athlete's spend this month against the coach budget.
  * Query param: ?days=30 (default 30, max 365)
+ *
+ * Cost is the list-price `cost_usd` stored per call (server/utils/ai-pricing.ts,
+ * prompt-cache discount included). Rows logged before that column existed were
+ * backfilled by migration 0014; any row still without a cost is priced here
+ * from its tokens.
  */
-
-// OpenAI list prices per 1M tokens, current as of early 2026.
-// Keep this in sync with the models we actually call; any model missing here
-// is silently costed at $0 on the admin dashboard, which makes us blind to
-// real spend (was happening for gpt-5 / gpt-5-mini until this table was filled).
-const PRICING: Record<string, { promptPerM: number; completionPerM: number }> = {
-  'gpt-4o': { promptPerM: 2.5, completionPerM: 10.0 },
-  'gpt-4o-mini': { promptPerM: 0.15, completionPerM: 0.6 },
-  'gpt-4.1': { promptPerM: 2.0, completionPerM: 8.0 },
-  'gpt-4.1-mini': { promptPerM: 0.4, completionPerM: 1.6 },
-  'gpt-4.1-nano': { promptPerM: 0.1, completionPerM: 0.4 },
-  'gpt-5': { promptPerM: 1.25, completionPerM: 10.0 },
-  'gpt-5-mini': { promptPerM: 0.25, completionPerM: 2.0 },
-  'gpt-5-nano': { promptPerM: 0.05, completionPerM: 0.4 },
-  o3: { promptPerM: 2.0, completionPerM: 8.0 },
-  'o3-mini': { promptPerM: 0.55, completionPerM: 2.2 },
-  'o4-mini': { promptPerM: 1.1, completionPerM: 4.4 },
-}
-
-function calcCost(model: string, promptTokens: number, completionTokens: number): number {
-  const p = PRICING[model]
-  if (!p) {
-    // Log once per unknown model so we notice when we add a model and forget
-    // to register pricing. Falling back to $0 is intentional — over-reporting
-    // by guessing would be worse than under-reporting transparently.
-    console.warn('[admin/ai-usage] no pricing for model "%s" — counting as $0', model)
-    return 0
-  }
-  return (promptTokens * p.promptPerM + completionTokens * p.completionPerM) / 1_000_000
-}
 
 function n(v: unknown): number {
   return Number(v) || 0
@@ -44,6 +22,7 @@ function n(v: unknown): number {
 export default defineEventHandler(async (event) => {
   requireAdmin(event)
   const db = useDb()
+  const L = schema.aiUsageLog
 
   const rawDays = Number(getQuery(event).days ?? 30)
   const days = Math.min(365, Math.max(1, Number.isFinite(rawDays) ? rawDays : 30))
@@ -51,216 +30,143 @@ export default defineEventHandler(async (event) => {
   const fromIso = since.toISOString().slice(0, 10)
   const toIso = new Date().toISOString().slice(0, 10)
 
-  // Run all queries in parallel
-  const [summaryRows, byModelRows, byFeatureRows, rawByDay, topUserRows, userModelRows] =
-    await Promise.all([
-    // Total aggregates
-    db
-      .select({
-        model: schema.aiUsageLog.model,
-        calls: count(),
-        promptTokens: sum(schema.aiUsageLog.promptTokens),
-        completionTokens: sum(schema.aiUsageLog.completionTokens),
-      })
-      .from(schema.aiUsageLog)
-      .where(gte(schema.aiUsageLog.createdAt, since))
-      .groupBy(schema.aiUsageLog.model),
+  const agg = {
+    calls: count(),
+    promptTokens: sum(L.promptTokens),
+    completionTokens: sum(L.completionTokens),
+    cachedTokens: sum(L.cachedTokens),
+    totalTokens: sum(L.totalTokens),
+    costUsd: sql<number>`coalesce(sum(${L.costUsd}), 0)::float8`,
+    // Tokens of rows with no stored cost, priced below.
+    unpricedPrompt: sql<number>`coalesce(sum(case when ${L.costUsd} is null then ${L.promptTokens} end), 0)::float8`,
+    unpricedCompletion: sql<number>`coalesce(sum(case when ${L.costUsd} is null then ${L.completionTokens} end), 0)::float8`,
+  }
+  const dayExpr = sql<string>`(${L.createdAt} AT TIME ZONE 'UTC')::date`
 
-    // By model
+  const [byModelRows, byFeatureRows, byDayRows, topUserRows, monthRows, turnRows] = await Promise.all([
+    db.select({ model: L.model, ...agg }).from(L).where(gte(L.createdAt, since)).groupBy(L.model),
+    db.select({ feature: L.feature, model: L.model, ...agg }).from(L).where(gte(L.createdAt, since)).groupBy(L.feature, L.model),
+    db.select({ date: dayExpr.as('date'), model: L.model, ...agg }).from(L).where(gte(L.createdAt, since)).groupBy(dayExpr, L.model).orderBy(dayExpr),
     db
-      .select({
-        model: schema.aiUsageLog.model,
-        calls: count(),
-        promptTokens: sum(schema.aiUsageLog.promptTokens),
-        completionTokens: sum(schema.aiUsageLog.completionTokens),
-      })
-      .from(schema.aiUsageLog)
-      .where(gte(schema.aiUsageLog.createdAt, since))
-      .groupBy(schema.aiUsageLog.model)
-      .orderBy(desc(sum(schema.aiUsageLog.promptTokens))),
-
-    // By feature + model (for cost breakdown)
+      .select({ userId: L.userId, email: schema.user.email, name: schema.user.name, model: L.model, ...agg })
+      .from(L)
+      .innerJoin(schema.user, eq(L.userId, schema.user.id))
+      .where(gte(L.createdAt, since))
+      .groupBy(L.userId, schema.user.email, schema.user.name, L.model),
     db
-      .select({
-        feature: schema.aiUsageLog.feature,
-        model: schema.aiUsageLog.model,
-        calls: count(),
-        promptTokens: sum(schema.aiUsageLog.promptTokens),
-        completionTokens: sum(schema.aiUsageLog.completionTokens),
-      })
-      .from(schema.aiUsageLog)
-      .where(gte(schema.aiUsageLog.createdAt, since))
-      .groupBy(schema.aiUsageLog.feature, schema.aiUsageLog.model)
-      .orderBy(schema.aiUsageLog.feature),
-
-    // By day + model (for chart, need model to compute cost)
+      .select({ userId: L.userId, email: schema.user.email, name: schema.user.name, role: schema.user.role, model: L.model, ...agg })
+      .from(L)
+      .innerJoin(schema.user, eq(L.userId, schema.user.id))
+      .where(gte(L.createdAt, monthStart()))
+      .groupBy(L.userId, schema.user.email, schema.user.name, schema.user.role, L.model),
+    // Coach chat turns (one row per turn) in the window, per model.
     db
-      .select({
-        date: sql<string>`(${schema.aiUsageLog.createdAt} AT TIME ZONE 'UTC')::date`.as('date'),
-        model: schema.aiUsageLog.model,
-        calls: count(),
-        promptTokens: sum(schema.aiUsageLog.promptTokens),
-        completionTokens: sum(schema.aiUsageLog.completionTokens),
-      })
-      .from(schema.aiUsageLog)
-      .where(gte(schema.aiUsageLog.createdAt, since))
-      .groupBy(
-        sql`(${schema.aiUsageLog.createdAt} AT TIME ZONE 'UTC')::date`,
-        schema.aiUsageLog.model,
-      )
-      .orderBy(sql`(${schema.aiUsageLog.createdAt} AT TIME ZONE 'UTC')::date`),
-
-    // Top users
-    db
-      .select({
-        userId: schema.aiUsageLog.userId,
-        email: schema.user.email,
-        name: schema.user.name,
-        calls: count(),
-        promptTokens: sum(schema.aiUsageLog.promptTokens),
-        completionTokens: sum(schema.aiUsageLog.completionTokens),
-        totalTokens: sum(schema.aiUsageLog.totalTokens),
-      })
-      .from(schema.aiUsageLog)
-      .innerJoin(schema.user, eq(schema.aiUsageLog.userId, schema.user.id))
-      .where(gte(schema.aiUsageLog.createdAt, since))
-      .groupBy(schema.aiUsageLog.userId, schema.user.email, schema.user.name)
-      .orderBy(desc(sum(schema.aiUsageLog.totalTokens)))
-      .limit(25),
-
-    // By user + model — so per-user cost uses each user's actual model mix
-    // instead of a blended rate.
-    db
-      .select({
-        userId: schema.aiUsageLog.userId,
-        model: schema.aiUsageLog.model,
-        promptTokens: sum(schema.aiUsageLog.promptTokens),
-        completionTokens: sum(schema.aiUsageLog.completionTokens),
-      })
-      .from(schema.aiUsageLog)
-      .where(gte(schema.aiUsageLog.createdAt, since))
-      .groupBy(schema.aiUsageLog.userId, schema.aiUsageLog.model),
+      .select({ model: L.model, ...agg })
+      .from(L)
+      .where(and(gte(L.createdAt, since), eq(L.feature, 'coach_chat')))
+      .groupBy(L.model)
+      .orderBy(desc(count())),
   ])
 
-  // ── Summary ──────────────────────────────────────────────────────────────
-  let totalPromptTokens = 0
-  let totalCompletionTokens = 0
-  let totalCalls = 0
-  let totalCostUsd = 0
-  for (const row of summaryRows) {
-    const pt = n(row.promptTokens)
-    const ct = n(row.completionTokens)
-    totalPromptTokens += pt
-    totalCompletionTokens += ct
-    totalCalls += n(row.calls)
-    totalCostUsd += calcCost(row.model, pt, ct)
+  type Agg = { model: string; calls: number; promptTokens: unknown; completionTokens: unknown; cachedTokens: unknown; costUsd: number; unpricedPrompt: number; unpricedCompletion: number }
+  const cost = (r: Agg) =>
+    n(r.costUsd) +
+    (n(r.unpricedPrompt) + n(r.unpricedCompletion) > 0
+      ? (aiCostUsd(r.model, { promptTokens: n(r.unpricedPrompt), completionTokens: n(r.unpricedCompletion), totalTokens: null }) ?? 0)
+      : 0)
+  const tally = () => ({ calls: 0, promptTokens: 0, completionTokens: 0, cachedTokens: 0, estimatedCostUsd: 0 })
+  const add = (acc: ReturnType<typeof tally>, r: Agg) => {
+    acc.calls += n(r.calls)
+    acc.promptTokens += n(r.promptTokens)
+    acc.completionTokens += n(r.completionTokens)
+    acc.cachedTokens += n(r.cachedTokens)
+    acc.estimatedCostUsd += cost(r)
+    return acc
   }
 
-  // ── By model ─────────────────────────────────────────────────────────────
-  const byModel = byModelRows.map((r) => {
-    const pt = n(r.promptTokens)
-    const ct = n(r.completionTokens)
-    return {
-      model: r.model,
-      calls: n(r.calls),
-      promptTokens: pt,
-      completionTokens: ct,
-      estimatedCostUsd: calcCost(r.model, pt, ct),
-    }
-  })
+  const byModel = byModelRows
+    .map((r) => ({ model: r.model, ...add(tally(), r) }))
+    .sort((a, b) => b.estimatedCostUsd - a.estimatedCostUsd)
 
-  // ── By feature ───────────────────────────────────────────────────────────
-  // Aggregate across models per feature
-  const featureMap = new Map<
-    string,
-    { calls: number; promptTokens: number; completionTokens: number; estimatedCostUsd: number }
-  >()
-  for (const r of byFeatureRows) {
-    const pt = n(r.promptTokens)
-    const ct = n(r.completionTokens)
-    const cost = calcCost(r.model, pt, ct)
-    const existing = featureMap.get(r.feature) ?? {
-      calls: 0,
-      promptTokens: 0,
-      completionTokens: 0,
-      estimatedCostUsd: 0,
-    }
-    featureMap.set(r.feature, {
-      calls: existing.calls + n(r.calls),
-      promptTokens: existing.promptTokens + pt,
-      completionTokens: existing.completionTokens + ct,
-      estimatedCostUsd: existing.estimatedCostUsd + cost,
-    })
-  }
+  const featureMap = new Map<string, ReturnType<typeof tally>>()
+  for (const r of byFeatureRows) featureMap.set(r.feature, add(featureMap.get(r.feature) ?? tally(), r))
   const byFeature = [...featureMap.entries()]
     .map(([feature, v]) => ({ feature, ...v }))
     .sort((a, b) => b.estimatedCostUsd - a.estimatedCostUsd)
 
-  // ── By day ───────────────────────────────────────────────────────────────
-  // Aggregate per-day across models, fill zeros for days with no activity
-  const dayMap = new Map<
-    string,
-    { calls: number; promptTokens: number; completionTokens: number; estimatedCostUsd: number }
-  >()
-  for (const r of rawByDay) {
-    const date = String(r.date)
-    const pt = n(r.promptTokens)
-    const ct = n(r.completionTokens)
-    const cost = calcCost(r.model, pt, ct)
-    const existing = dayMap.get(date) ?? {
-      calls: 0,
-      promptTokens: 0,
-      completionTokens: 0,
-      estimatedCostUsd: 0,
-    }
-    dayMap.set(date, {
-      calls: existing.calls + n(r.calls),
-      promptTokens: existing.promptTokens + pt,
-      completionTokens: existing.completionTokens + ct,
-      estimatedCostUsd: existing.estimatedCostUsd + cost,
-    })
-  }
+  const dayMap = new Map<string, ReturnType<typeof tally>>()
+  for (const r of byDayRows) dayMap.set(String(r.date), add(dayMap.get(String(r.date)) ?? tally(), r))
   const byDay = Array.from({ length: days }, (_, i) => {
-    const d = new Date(Date.now() - (days - 1 - i) * 86_400_000)
-    const date = d.toISOString().slice(0, 10)
-    return { date, ...(dayMap.get(date) ?? { calls: 0, promptTokens: 0, completionTokens: 0, estimatedCostUsd: 0 }) }
+    const date = new Date(Date.now() - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10)
+    return { date, ...(dayMap.get(date) ?? tally()) }
   })
 
-  // ── Top users ─────────────────────────────────────────────────────────────
-  const costByUser = new Map<string, number>()
-  for (const r of userModelRows) {
-    const cost = calcCost(r.model, n(r.promptTokens), n(r.completionTokens))
-    costByUser.set(r.userId, (costByUser.get(r.userId) ?? 0) + cost)
+  const userMap = new Map<string, { userId: string; email: string; name: string } & ReturnType<typeof tally>>()
+  for (const r of topUserRows) {
+    const u = userMap.get(r.userId) ?? { userId: r.userId, email: r.email, name: r.name, ...tally() }
+    userMap.set(r.userId, { ...u, ...add(u, r) })
   }
-  const topUsers = topUserRows.map((r) => {
-    const pt = n(r.promptTokens)
-    const ct = n(r.completionTokens)
-    const userTokens = n(r.totalTokens) || pt + ct
+  const topUsers = [...userMap.values()]
+    .map((u) => ({ ...u, totalTokens: u.promptTokens + u.completionTokens }))
+    .sort((a, b) => b.estimatedCostUsd - a.estimatedCostUsd)
+    .slice(0, 25)
+
+  const budgetUsd = monthlyBudgetUsd()
+  const monthMap = new Map<string, { userId: string; email: string; name: string; exempt: boolean } & ReturnType<typeof tally>>()
+  for (const r of monthRows) {
+    const u = monthMap.get(r.userId) ?? { userId: r.userId, email: r.email, name: r.name, exempt: r.role === 'admin', ...tally() }
+    monthMap.set(r.userId, { ...u, ...add(u, r) })
+  }
+  const month = [...monthMap.values()]
+    .map((u) => ({
+      userId: u.userId,
+      email: u.email,
+      name: u.name,
+      spentUsd: u.estimatedCostUsd,
+      calls: u.calls,
+      exempt: u.exempt,
+      overBudget: !u.exempt && u.estimatedCostUsd >= budgetUsd,
+    }))
+    .sort((a, b) => b.spentUsd - a.spentUsd)
+
+  const coachTurns = turnRows.map((r) => {
+    const t = add(tally(), r)
     return {
-      userId: r.userId,
-      email: r.email,
-      name: r.name,
-      calls: n(r.calls),
-      promptTokens: pt,
-      completionTokens: ct,
-      totalTokens: userTokens,
-      estimatedCostUsd: costByUser.get(r.userId) ?? 0,
+      model: r.model,
+      turns: t.calls,
+      avgPromptTokens: t.calls ? Math.round(t.promptTokens / t.calls) : 0,
+      avgCompletionTokens: t.calls ? Math.round(t.completionTokens / t.calls) : 0,
+      cacheHitPct: t.promptTokens ? Math.round((t.cachedTokens / t.promptTokens) * 100) : 0,
+      avgCostUsd: t.calls ? t.estimatedCostUsd / t.calls : 0,
     }
   })
+
+  const summary = byModel.reduce(
+    (acc, r) => {
+      acc.estimatedCostUsd += r.estimatedCostUsd
+      acc.totalPromptTokens += r.promptTokens
+      acc.totalCompletionTokens += r.completionTokens
+      acc.totalCalls += r.calls
+      return acc
+    },
+    { estimatedCostUsd: 0, totalPromptTokens: 0, totalCompletionTokens: 0, totalTokens: 0, totalCalls: 0, uniqueUsers: userMap.size },
+  )
+  summary.totalTokens = summary.totalPromptTokens + summary.totalCompletionTokens
 
   return {
     period: { days, from: fromIso, to: toIso },
-    summary: {
-      estimatedCostUsd: totalCostUsd,
-      totalPromptTokens,
-      totalCompletionTokens,
-      totalTokens: totalPromptTokens + totalCompletionTokens,
-      totalCalls,
-      uniqueUsers: topUsers.length,
-    },
+    summary,
     byModel,
     byFeature,
     byDay,
     topUsers,
+    budget: {
+      monthlyUsd: budgetUsd,
+      monthStart: monthStart().toISOString().slice(0, 10),
+      chatModel: chatModel(),
+      fallbackModel: cheapModel(),
+      users: month,
+    },
+    coachTurns,
   }
 })

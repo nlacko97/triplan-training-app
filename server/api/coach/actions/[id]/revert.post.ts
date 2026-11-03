@@ -3,6 +3,9 @@ import { requireAuth } from '../../../../utils/require-auth'
 import { useDb, schema } from '../../../../db/client'
 import { revertAction } from '../../../../services/coach/apply'
 import { hydrateAction } from '../../../../services/coach/hydrate'
+import { revertProposalCard } from '../../../../services/coachAgent/cards'
+import { userToday } from '../../../../services/technique/load'
+import { isProposalType } from '~~/shared/schemas/coach'
 import type {
   CoachAction,
   CoachActionDto,
@@ -45,6 +48,26 @@ export default defineEventHandler(async (event): Promise<{ action: CoachActionDt
       statusMessage: `Cannot revert an action with status '${hit.action.status}'.`,
     })
   }
+  if (isProposalType(hit.action.actionType)) {
+    try {
+      await revertProposalCard(
+        user.id,
+        hit.action.actionType,
+        hit.action.appliedChange,
+        hit.action.beforeSnapshot,
+        await userToday(user.id),
+      )
+    } catch (err) {
+      throw createError({ statusCode: 400, statusMessage: err instanceof Error ? err.message : 'Revert failed.' })
+    }
+    const [updated] = await db
+      .update(schema.coachActions)
+      .set({ status: 'reverted', revertedAt: new Date() })
+      .where(eq(schema.coachActions.id, actionId))
+      .returning()
+    return { action: hydrateAction(updated!) }
+  }
+
   if (!hit.action.planId) {
     throw createError({ statusCode: 400, statusMessage: 'Action has no plan target.' })
   }
