@@ -96,6 +96,12 @@ export const planGenerationInputSchema = z
     preferredRestDay: dayNameSchema,
     periodization: periodizationSchema,
     focusPrompt: z.string().max(2000).optional().nullable(),
+    /**
+     * 'full' fills every week up front. 'rolling' saves the outline (phases,
+     * hours, focus per week) and fills each week when it comes up, with that
+     * week's context (server/services/plan/weekFill.ts).
+     */
+    fillMode: z.enum(['full', 'rolling']).optional(),
   })
   .refine((v) => v.availableDays.includes(v.preferredLongRideDay), {
     message: 'Long ride day must be one of your training days.',
@@ -376,6 +382,8 @@ export type ApiPlan = {
   weeksCount: number
   status: 'active' | 'archived'
   generatedBy: 'ai' | 'manual'
+  /** 'rolling': only the outline is planned ahead; each week is drafted when it comes up. */
+  fillMode: 'full' | 'rolling'
   createdAt: string
   summary: string | null
   races: ApiPlanRace[]

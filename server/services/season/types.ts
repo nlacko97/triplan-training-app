@@ -20,6 +20,8 @@ export type SeasonRace = {
   /** From the active plan's plan_races; null when the race isn't in the plan. */
   priority: 'A' | 'B' | 'C' | null
   isTarget: boolean
+  /** The race the user picked on the page (`?race=`), if any. */
+  isSelected: boolean
 }
 
 /** Consecutive same-phase plan weeks collapsed into one band. */
@@ -114,8 +116,14 @@ export type SeasonResponse = {
   start: string
   end: string
   plan: { id: number; name: string; startDate: string; endDate: string } | null
+  /** Season target the projection runs to (earliest upcoming A race). */
   targetRace: SeasonRace | null
+  /** Race picked on the page; may be a past race. */
+  selectedRace: SeasonRace | null
+  /** Races inside the window (flags on the river). */
   races: SeasonRace[]
+  /** Every race the athlete has, for the picker (can reach outside the window). */
+  allRaces: SeasonRace[]
   phases: SeasonPhaseBand[]
   days: SeasonDay[]
   weeks: SeasonWeek[]
@@ -128,6 +136,9 @@ export type SeasonResponse = {
     tsbNow: number | null
     /** Projected CTL on the target race day (or window end). */
     projectedEndCtl: number | null
+    /** CTL / TSB on the selected race's day (actual when it is in the past). */
+    selectedRaceCtl: number | null
+    selectedRaceTsb: number | null
     /** Load per planned minute used for plannedLoad + projection. */
     loadPerMin: number
   }

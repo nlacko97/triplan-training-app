@@ -6,12 +6,13 @@
 
 import type { HrSpeedModel } from './hrPace'
 
-export type WorkoutSport = 'run' | 'bike'
+export type WorkoutSport = 'run' | 'bike' | 'swim'
 
 /** intervals.icu activity type for each builder sport. */
-export const INTERVALS_TYPE: Record<WorkoutSport, 'Run' | 'Ride'> = {
+export const INTERVALS_TYPE: Record<WorkoutSport, 'Run' | 'Ride' | 'Swim'> = {
   run: 'Run',
   bike: 'Ride',
+  swim: 'Swim',
 }
 
 export type PowerUnits = '%ftp' | 'w' | 'power_zone' | '%mmp'

@@ -101,6 +101,12 @@ export async function generatePlan(
       ? buildDiagnosticTests({ missing: missingMetrics, input, weekNumber: testWeek })
       : []
 
+  // Rolling plans keep only the outline; each week is filled when it comes up
+  // (./weekFill), which also places these tests in their week.
+  if (input.fillMode === 'rolling') {
+    return persistPlan(userId, input, ctx, skeleton, [], { fillMode: 'rolling', outline: skeleton, pendingTests: diagnosticTests })
+  }
+
   const llmSessions = await generateSessions(ctx, input, skeleton, diagnosticTests, onUsage)
 
   // Merge: tests + LLM output, defensively dropping any test-type session the
@@ -517,7 +523,7 @@ function pickFreeDay(
  *  Context loader
  * ──────────────────────────────────────────────────────────────────────── */
 
-async function loadContext(
+export async function loadContext(
   userId: string,
   input: PlanGenerationInput,
 ): Promise<{ ctx: GenerationContext; metrics: AthleteMetricsInput }> {
@@ -711,7 +717,7 @@ function formatRaceContextLines(ctx: WeekRaceContext): string[] {
   return lines
 }
 
-function formatWeekBrief(w: OutlineSkeletonWeek): string {
+export function formatWeekBrief(w: OutlineSkeletonWeek): string {
   const phaseLabel = PHASE_LABELS[w.phase]
   const flags: string[] = []
   if (w.isRaceWeek) flags.push('RACE WEEK')
@@ -971,6 +977,7 @@ async function persistPlan(
   ctx: GenerationContext,
   skeleton: OutlineSkeletonWeek[],
   sessions: PlanSessionAi[],
+  extraMeta: Record<string, unknown> = {},
 ): Promise<GeneratedPlanResult> {
   const db = useDb()
   const summary = renderPlanSummary({
@@ -1022,6 +1029,7 @@ async function persistPlan(
               }
             : null,
           createdAt: new Date().toISOString(),
+          ...extraMeta,
         },
       })
       .returning()
@@ -1214,7 +1222,7 @@ function isTransientOpenAiError(err: unknown): boolean {
  * 400/401/422 fails fast. Capped at 3 attempts so a real OpenAI outage surfaces
  * quickly instead of looping and stacking spend.
  */
-async function createChatWithRetry(
+export async function createChatWithRetry(
   openai: ReturnType<typeof useOpenAi>,
   params: OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,
   label: string,

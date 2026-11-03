@@ -1,16 +1,20 @@
 <script setup lang="ts">
 /**
- * /plan — hybrid lens.
+ * /plan — what matters, nothing else.
  *
- *   1. TodayHero — what to do right now (or recover and what's next).
- *   2. The arc — compact BlockJourney + multi-week LoadChart, the macro story.
- *   3. Week — switcher + 7-day strip + focused-day detail with structured sessions.
- *   4. Week check-in + coach notes (inline, not a side rail).
+ *   Header: the selected week's focus and note; sync + one ⋯ menu for the rest
+ *           (re-plan with AI, add session, check-in, new plan, archive).
+ *   1. PlanFocusDay — the focused day (today by default) beside readiness.
+ *   2. PlanWeekBoard — the week; drag to move. Done cards carry the review
+ *      engine's verdict, unplanned workouts show as dashed chips; tap a day to
+ *      focus it. Phones get one row per day.
+ *   3. PlanRibbonSeason (every week, tap to open) + PlanRibbonLastWeek.
  *
- * Plan generation/regen/archive lives in a banner above when no plan exists or
- * the user explicitly requests it.
+ * Plan generation shows in place of all this when there is no plan or the user
+ * starts a new one.
  */
 import {
+  PHASE_LABELS,
   sessionLogKey,
   type ApiPlan,
   type ApiPlanSession,
@@ -19,7 +23,8 @@ import {
   type ApiWeeklyCheckinEntry,
   type PlanGenerationInput,
 } from '~~/shared/schemas/plan'
-import { addDaysIso } from '~~/shared/planRules'
+import { addDaysIso, isHighIntensity, isoDayOfWeek } from '~~/shared/planRules'
+import { fallbackVerdict, outcomeVerdict, type Verdict } from '~/utils/plan-outcome'
 import type {
   CustomSessionCreateInput,
   CustomSessionPayload,
@@ -28,7 +33,9 @@ import type {
 } from '~~/shared/schemas/sessionLog'
 
 import type {
+  ExtraWorkout,
   ReflowProposal,
+  SessionOutcome,
   WeeklyReviewDto,
 } from '~~/server/services/review/types'
 
@@ -158,6 +165,14 @@ const activeWeek = computed(() =>
 const weekSessions = computed(() =>
   plan.value?.sessions.filter((s) => s.weekNumber === selectedWeek.value) ?? [],
 )
+/** The selected week isn't over: it can take drafts (AI fill, or Claude's drafts and changes). */
+const weekOpen = computed(() => !!activeWeek.value && addDaysIso(activeWeek.value.weekStartDate, 6) >= localTodayIso())
+/** Weeks can be drafted in the app when the plan has an outline (rolling or AI-generated). */
+const canFillWeek = computed(() => plan.value?.fillMode === 'rolling' || plan.value?.generatedBy === 'ai')
+async function onWeekFilled(message: string) {
+  notice.value = message
+  await load()
+}
 const focusedDayDate = computed(() => {
   if (!activeWeek.value) return ''
   const start = new Date(`${activeWeek.value.weekStartDate}T00:00:00Z`)
@@ -172,6 +187,118 @@ const focusedDaySessions = computed(() =>
 const activeCheckin = computed<ApiWeeklyCheckinEntry | null>(() =>
   plan.value?.checkins[String(selectedWeek.value)] ?? null,
 )
+
+/* ─────────────── selected week: outcomes from the review engine ─────────────── */
+
+/** The review engine's verdict on every session of the selected week (live for an open week). */
+const weekReview = ref<WeeklyReviewDto | null>(null)
+let weekReviewSeq = 0
+async function loadWeekReview() {
+  const week = activeWeek.value
+  const seq = ++weekReviewSeq
+  if (!plan.value || !week || week.weekStartDate > localTodayIso()) {
+    weekReview.value = null
+    return
+  }
+  try {
+    const res = await api<{ review: WeeklyReviewDto | null }>(`/api/plan/review/${week.weekNumber}`)
+    if (seq === weekReviewSeq) weekReview.value = res.review
+  } catch {
+    if (seq === weekReviewSeq) weekReview.value = null
+  }
+}
+onMounted(loadWeekReview)
+watch(selectedWeek, loadWeekReview)
+// Logs and matches change the verdicts (manual Done / Skip, accepted matches, reloads).
+watch(() => [plan.value?.logs, plan.value?.reconciliation], loadWeekReview)
+
+const weekOutcomes = computed<Record<number, SessionOutcome>>(() => {
+  const out: Record<number, SessionOutcome> = {}
+  if (weekReview.value?.weekNumber !== selectedWeek.value) return out
+  for (const o of weekReview.value.metrics.sessions) out[o.sessionId] = o
+  return out
+})
+const weekVerdicts = computed<Record<number, Verdict>>(() => {
+  const today = localTodayIso()
+  const out: Record<number, Verdict> = {}
+  for (const s of weekSessions.value) {
+    const log = plan.value?.logs[sessionLogKey(s.sessionKey, s.weekNumber)]
+    const o = weekOutcomes.value[s.id]
+    out[s.id] = o ? outcomeVerdict(o, log) : fallbackVerdict(s, mergedLogs.value[sessionLogKey(s.sessionKey, s.weekNumber)], today)
+  }
+  return out
+})
+const weekExtras = computed<ExtraWorkout[]>(() =>
+  weekReview.value?.weekNumber === selectedWeek.value ? weekReview.value.metrics.extras : [],
+)
+const focusedExtras = computed(() => weekExtras.value.filter((e) => e.date === focusedDayDate.value))
+const weekMetrics = computed(() => (weekReview.value?.weekNumber === selectedWeek.value ? weekReview.value.metrics : null))
+
+/* ─────────────── page chrome: menu, re-plan, check-in, pairing ─────────────── */
+
+const menuOpen = ref(false)
+const fillOpen = ref(false)
+watch(selectedWeek, () => {
+  fillOpen.value = false
+})
+
+/** One line above the board: time done, key sessions, adherence (review engine first). */
+const weekSummary = computed(() => {
+  const training = weekSessions.value.filter((s) => s.type !== 'rest')
+  let doneMin = weekExtras.value.reduce((a, e) => a + e.durationMin, 0)
+  let keyTotal = 0
+  let keyDone = 0
+  for (const s of training) {
+    const v = weekVerdicts.value[s.id] ?? 'pending'
+    const o = weekOutcomes.value[s.id]
+    const log = mergedLogs.value[sessionLogKey(s.sessionKey, s.weekNumber)]
+    doneMin += o?.actualMin ?? log?.actualDurationMin ?? (v === 'hit' || v === 'over' ? (s.durationMin ?? 0) : 0)
+    if (o?.isKey ?? isHighIntensity(s)) {
+      keyTotal++
+      if (v === 'hit' || v === 'over') keyDone++
+    }
+  }
+  return {
+    doneMin,
+    plannedMin: training.reduce((a, s) => a + (s.durationMin ?? 0), 0),
+    keyTotal,
+    keyDone,
+    pct: weekMetrics.value?.compliance.overall.pct ?? null,
+  }
+})
+
+/** Pair a synced workout with a session by hand, then re-read the plan (the review follows). */
+async function pairSession(session: ApiPlanSession, workoutId: string) {
+  error.value = null
+  try {
+    await api(`/api/plan/sessions/${session.id}/pair`, { method: 'POST', body: { workoutId } })
+    await load()
+    notice.value = `Paired with “${session.title}”.`
+  } catch (e) {
+    error.value = extractError(e)
+  }
+}
+
+const focusEl = ref<HTMLElement | null>(null)
+function focusDay(day: number) {
+  focusedDay.value = day
+  // On a phone the day card is above the fold's end: bring it back into view.
+  if (import.meta.client && window.innerWidth < 1024) {
+    nextTick(() => focusEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+}
+
+/** Ask for the check-in at the end of the current week (Sat–Sun) or on Monday for the week just gone. */
+const checkinPrompt = computed<number | null>(() => {
+  if (!plan.value || planFinished.value) return null
+  const dow = isoDayOfWeek(localTodayIso())
+  const wk = dow === 1 ? currentWeekNumber.value - 1 : dow >= 6 ? currentWeekNumber.value : null
+  if (wk == null || wk < 1 || selectedWeek.value !== currentWeekNumber.value) return null
+  return plan.value.checkins[String(wk)] ? null : wk
+})
+function openCheckinFor(weekNumber: number) {
+  checkinDialog.value = { open: true, weekNumber }
+}
 
 /* ─────────────── weekly review + reflow + board context ─────────────── */
 
@@ -199,8 +326,8 @@ async function loadExtras() {
 }
 onMounted(loadExtras)
 
-// Only a *completed* week gets the card, and only next to the current week.
-const reviewVisible = computed(
+// Only a *completed* week gets the one-liner, and only next to the current week.
+const lastWeekVisible = computed(
   () => !!review.value && review.value.metrics.complete && selectedWeek.value === currentWeekNumber.value,
 )
 const reflowVisible = computed(
@@ -712,59 +839,79 @@ const logDialogExisting = computed(() => {
 </script>
 
 <template>
-  <div class="pt-3 pb-2 text-[11px] font-mono uppercase tracking-mono flex items-center justify-between text-mute-2">
-    <span>TriPlan / Plan</span>
-    <span v-if="plan && planFinished" class="flex items-center gap-1.5">
-      <span class="w-1.5 h-1.5 rounded-full bg-mute-2" aria-hidden="true" />
-      Finished
-    </span>
-    <span v-else-if="plan" class="flex items-center gap-1.5">
-      <span class="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
-      Active
-    </span>
-  </div>
-
-  <header class="pt-3 pb-5 flex items-end justify-between gap-4 flex-wrap">
+  <!-- ─── Header: the week's focus, plus one menu for everything else ─── -->
+  <header class="pt-5 pb-4 flex items-start justify-between gap-4">
     <div class="min-w-0">
-      <h1 class="font-display font-extrabold text-[28px] md:text-[34px] leading-[1] tracking-tight">
-        Training plan
+      <p class="text-[11px] font-mono uppercase tracking-mono text-mute-2 flex items-center gap-2 flex-wrap">
+        <template v-if="plan && activeWeek && !showForm">
+          <span>Week {{ activeWeek.weekNumber }} of {{ plan.weeks.length }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ PHASE_LABELS[activeWeek.phase] }}</span>
+          <span v-if="selectedWeek === currentWeekNumber && !planFinished" class="inline-flex items-center gap-1 text-accent">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />This week
+          </span>
+          <button
+            v-else-if="!planFinished"
+            type="button"
+            class="text-mute hover:text-ink underline underline-offset-2 transition rounded focus-coral"
+            @click="selectWeek(currentWeekNumber)"
+          >
+            Back to this week
+          </button>
+        </template>
+        <template v-else>Plan</template>
+      </p>
+      <h1 class="font-display font-extrabold text-[24px] md:text-[32px] leading-[1.05] tracking-tight mt-1.5">
+        {{ plan && activeWeek && !showForm ? (activeWeek.focus || `Week ${activeWeek.weekNumber}`) : 'Training plan' }}
       </h1>
-      <p class="text-[13px] text-mute mt-1 leading-relaxed">
-        What to do today — set in the arc of your block.
+      <p v-if="plan && activeWeek?.notes && !showForm" class="text-[13px] text-mute mt-1.5 leading-relaxed max-w-3xl line-clamp-2">
+        {{ activeWeek.notes }}
       </p>
     </div>
-    <div v-if="plan && !showForm" class="flex items-center gap-1.5 shrink-0">
+
+    <div v-if="plan && !showForm" class="relative shrink-0 flex items-center gap-1">
       <button
         type="button"
-        class="text-[11px] font-mono uppercase tracking-mono text-mute hover:text-ink transition px-2 py-1 disabled:opacity-50 flex items-center gap-1"
+        class="w-9 h-9 rounded-full border border-line text-mute hover:text-ink hover:border-ink transition flex items-center justify-center focus-coral disabled:opacity-50"
         :disabled="refreshing"
+        :aria-label="refreshing ? 'Syncing' : 'Sync with your watch'"
+        :title="refreshing ? 'Syncing…' : 'Check for synced workouts'"
         @click="refreshMatches"
       >
-        <span :class="refreshing ? 'animate-spin inline-block' : ''">⟳</span>
-        {{ refreshing ? 'Syncing…' : 'Sync progress' }}
+        <span :class="refreshing ? 'animate-spin inline-block' : ''" aria-hidden="true">⟳</span>
       </button>
-      <span class="text-mute-2 text-[11px]">·</span>
       <button
         type="button"
-        class="text-[11px] font-mono uppercase tracking-mono text-mute hover:text-ink transition px-2 py-1"
-        @click="regenerate"
+        class="w-9 h-9 rounded-full border border-line text-mute hover:text-ink hover:border-ink transition flex items-center justify-center focus-coral"
+        aria-label="Plan actions"
+        aria-haspopup="menu"
+        :aria-expanded="menuOpen"
+        @click="menuOpen = !menuOpen"
+        @keydown.escape="menuOpen = false"
       >
-        Regenerate
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
       </button>
-      <span class="text-mute-2 text-[11px]">·</span>
-      <button
-        type="button"
-        class="text-[11px] font-mono uppercase tracking-mono text-mute hover:text-warn transition px-2 py-1"
-        @click="archivePlan"
+      <div
+        v-if="menuOpen"
+        role="menu"
+        class="absolute right-0 top-11 z-30 w-56 bg-card border border-line rounded-card-tight shadow-lg overflow-hidden py-1"
+        @click="menuOpen = false"
+        @keydown.escape="menuOpen = false"
       >
-        Archive
-      </button>
+        <button v-if="weekOpen && canFillWeek" type="button" role="menuitem" class="menu-item" @click="fillOpen = true">Re-plan week with AI</button>
+        <button type="button" role="menuitem" class="menu-item" @click="openAddDialog(focusedDay)">Add session</button>
+        <button type="button" role="menuitem" class="menu-item" @click="openCheckin">{{ activeCheckin ? 'Edit' : 'Add' }} week check-in</button>
+        <div class="my-1 border-t border-line" role="separator" />
+        <button type="button" role="menuitem" class="menu-item" @click="regenerate">Start a new plan</button>
+        <button type="button" role="menuitem" class="menu-item text-danger" @click="archivePlan">Archive plan</button>
+      </div>
     </div>
   </header>
 
   <p
     v-if="error"
     class="bg-card rounded-card-tight border border-warn/30 px-4 py-3 mb-4 text-[12.5px] font-mono text-warn"
+    role="alert"
   >
     {{ error }}
   </p>
@@ -774,7 +921,7 @@ const logDialogExisting = computed(() => {
     class="bg-card rounded-card-tight border border-positive/30 px-4 py-3 mb-4 text-[12.5px] font-mono text-positive flex items-start justify-between gap-3"
   >
     <span>{{ notice }}</span>
-    <button type="button" class="shrink-0 text-mute hover:text-ink" @click="notice = null">✕</button>
+    <button type="button" class="shrink-0 text-mute hover:text-ink" aria-label="Dismiss" @click="notice = null">✕</button>
   </p>
 
   <!-- ─── Generator form ─── -->
@@ -803,12 +950,11 @@ const logDialogExisting = computed(() => {
     />
   </UiCard>
 
-  <!-- ─── Active plan: hybrid view ─── -->
+  <!-- ─── Active plan ─── -->
   <template v-if="plan && !showForm">
-    <!-- Past the last week: say so plainly and offer the next step. -->
     <section
       v-if="planFinished"
-      class="card-raised p-5 md:p-6 mb-5 flex items-center justify-between gap-4 flex-wrap"
+      class="card-raised p-5 md:p-6 mb-4 flex items-center justify-between gap-4 flex-wrap"
       aria-labelledby="plan-finished-title"
     >
       <div class="min-w-0">
@@ -838,112 +984,107 @@ const logDialogExisting = computed(() => {
       @dismiss="decideReflow('dismiss')"
     />
 
-    <ReviewWeekReviewCard v-if="reviewVisible && review" :review="review" />
+    <!-- Drafts from Claude always show; the re-plan form only when asked for (or the week is empty). -->
+    <PlanWeekFill
+      v-if="weekOpen && activeWeek"
+      :key="`fill-${activeWeek.weekNumber}-${fillOpen}`"
+      class="mb-4"
+      :week="activeWeek"
+      :has-sessions="weekSessions.length > 0"
+      :can-fill="canFillWeek"
+      :quiet="!fillOpen && weekSessions.length > 0"
+      :open="fillOpen"
+      @accepted="onWeekFilled"
+      @close="fillOpen = false"
+    />
 
-    <!-- 1. WEEK HERO — planned overview of the selected week -->
-    <div v-if="activeWeek" class="mb-5">
-      <PlanWeekHero
-        :week="activeWeek"
-        :sessions="weekSessions"
-        :logs="mergedLogs"
-        :races="plan.races"
-        :is-current="!planFinished && selectedWeek === currentWeekNumber"
-      />
+    <!-- Week check-in, only around the end of the week -->
+    <div
+      v-if="checkinPrompt != null"
+      class="mb-4 rounded-card-tight border border-line bg-card px-4 py-3 flex items-center justify-between gap-3 flex-wrap"
+    >
+      <p class="text-[13px] text-ink-2">How did week {{ checkinPrompt }} feel? Thirty seconds helps the coach plan the next one.</p>
+      <button
+        type="button"
+        class="rounded-full border border-line px-3.5 py-1.5 text-[12px] font-semibold hover:border-ink transition focus-coral"
+        @click="openCheckinFor(checkinPrompt)"
+      >
+        Check in
+      </button>
     </div>
 
-    <!-- 2. THE ARC — block journey + load chart -->
-    <div class="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-3 mb-5">
-      <PlanWeekBlockJourney
-        :weeks="plan.weeks"
-        :races="plan.races"
-        :selected-week-number="selectedWeek"
-        :current-week-number="currentWeekNumber"
-        :finished="planFinished"
-        @select="selectWeek"
-      />
-      <PlanLoadChart
+    <template v-if="activeWeek">
+      <!-- 1. The focused day: today, unless another day is picked below -->
+      <div ref="focusEl" class="mb-4 scroll-mt-4">
+        <PlanFocusDay
+          :date-iso="focusedDayDate"
+          :sessions="focusedDaySessions"
+          :logs="plan.logs"
+          :matches="reconciliation"
+          :outcomes="weekOutcomes"
+          :verdicts="weekVerdicts"
+          :extras="focusedExtras"
+          :pushing-id="pushingId"
+          @open-log="openLogDialog"
+          @quick-mark="quickMark"
+          @clear-log="(s) => deleteLog(s)"
+          @open-edit="openEditDialog"
+          @delete-session="deleteSession"
+          @open-add-session="openAddDialog(focusedDay)"
+          @push-session="pushSession"
+          @accept-match="acceptMatch"
+          @reject-match="rejectMatch"
+          @readiness-changed="load"
+          @pair="pairSession"
+          @unpair="rejectMatch"
+        />
+      </div>
+
+      <!-- 2. The week: drag a session to move it -->
+      <section class="card-raised p-3 md:p-5 mb-4" aria-labelledby="week-h">
+        <div class="flex items-baseline justify-between gap-3 mb-3 px-1 md:px-0 flex-wrap">
+          <h2 id="week-h" class="text-[11px] font-mono uppercase tracking-mono text-mute">This week</h2>
+          <p class="text-[12px] font-mono text-mute tnum">
+            {{ fmtMinutes(weekSummary.doneMin) }} of {{ fmtMinutes(weekSummary.plannedMin) }}
+            · {{ weekSummary.keyDone }}/{{ weekSummary.keyTotal }} key
+            <template v-if="weekSummary.pct != null">
+              · <span :style="{ color: weekSummary.pct >= 85 ? 'var(--positive)' : weekSummary.pct >= 65 ? 'var(--warn)' : 'var(--danger)' }">{{ weekSummary.pct }}% adherence</span>
+            </template>
+          </p>
+        </div>
+        <PlanWeekBoard
+          :week-start-date="activeWeek.weekStartDate"
+          :sessions="weekSessions"
+          :logs="mergedLogs"
+          :focused-day="focusedDay"
+          :start-ctl="form?.ctl"
+          :start-atl="form?.atl"
+          :neighbor-sessions="neighborSessions"
+          :plan-start-date="plan.startDate"
+          :plan-end-date="plan.endDate"
+          :is-race-week="isRaceWeek"
+          :verdicts="weekVerdicts"
+          :extras="weekExtras"
+          @focus="focusDay"
+          @move="moveSession"
+          @move-across-week="moveAcrossWeek"
+        />
+      </section>
+    </template>
+
+    <!-- 3. The season, and how last week went -->
+    <div class="grid grid-cols-1 gap-4 mb-8" :class="lastWeekVisible ? 'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : ''">
+      <PlanRibbonSeason
         :weeks="plan.weeks"
         :sessions="plan.sessions"
         :logs="mergedLogs"
         :races="plan.races"
         :selected-week-number="selectedWeek"
         :current-week-number="currentWeekNumber"
+        :finished="planFinished"
         @select="selectWeek"
       />
-    </div>
-
-    <!-- 3. WEEK — switcher, strip, day detail -->
-    <PlanWeekSwitcher
-      class="mb-3"
-      :weeks="plan.weeks"
-      :selected-week-number="selectedWeek"
-      :current-week-number="currentWeekNumber"
-      :finished="planFinished"
-      @select="selectWeek"
-    />
-
-    <div v-if="activeWeek" class="space-y-3 mb-5">
-      <div class="flex items-center justify-between gap-3 mb-0.5">
-        <UiMonoLabel>Week at a glance</UiMonoLabel>
-        <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2 hidden sm:inline">Tap a day to focus it below</span>
-      </div>
-      <PlanWeekBoard
-        :week-start-date="activeWeek.weekStartDate"
-        :sessions="weekSessions"
-        :logs="mergedLogs"
-        :focused-day="focusedDay"
-        :start-ctl="form?.ctl"
-        :start-atl="form?.atl"
-        :neighbor-sessions="neighborSessions"
-        :plan-start-date="plan.startDate"
-        :plan-end-date="plan.endDate"
-        :is-race-week="isRaceWeek"
-        @focus="(d) => (focusedDay = d)"
-        @move="moveSession"
-        @move-across-week="moveAcrossWeek"
-      />
-      <PlanWeekDayDetail
-        :day-of-week="focusedDay"
-        :date-iso="focusedDayDate"
-        :sessions="focusedDaySessions"
-        :logs="plan.logs"
-        :matches="reconciliation"
-        :pushing-id="pushingId"
-        @open-log="openLogDialog"
-        @quick-mark="quickMark"
-        @clear-log="(s) => deleteLog(s)"
-        @open-edit="openEditDialog"
-        @delete-session="deleteSession"
-        @open-add-session="openAddDialog"
-        @push-session="pushSession"
-        @accept-match="acceptMatch"
-        @reject-match="rejectMatch"
-      />
-    </div>
-
-    <!-- 4. END-OF-WEEK — check-in + coach notes side by side -->
-    <div v-if="activeWeek" class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
-      <PlanWeekWeeklyCheckinCard
-        :week-number="selectedWeek"
-        :checkin="activeCheckin"
-        @open="openCheckin"
-      />
-      <div
-        v-if="activeWeek.notes"
-        class="bg-card border border-line rounded-card-tight p-5"
-      >
-        <UiMonoLabel class="mb-2">Coach notes</UiMonoLabel>
-        <p class="text-[12.5px] text-ink-2 leading-relaxed italic">{{ activeWeek.notes }}</p>
-      </div>
-      <div
-        v-else
-        class="bg-card border border-line border-dashed rounded-card-tight p-5"
-      >
-        <UiMonoLabel class="mb-2">Coach notes</UiMonoLabel>
-        <p class="text-[12.5px] text-mute leading-relaxed">
-          No specific notes for this week — focus on the session structure above.
-        </p>
-      </div>
+      <PlanRibbonLastWeek v-if="lastWeekVisible && review" :review="review" />
     </div>
   </template>
 
@@ -978,3 +1119,9 @@ const logDialogExisting = computed(() => {
     @clear-override="clearOverride"
   />
 </template>
+
+<style scoped>
+.menu-item {
+  @apply w-full text-left px-3.5 py-2 text-[13px] hover:bg-bg transition;
+}
+</style>

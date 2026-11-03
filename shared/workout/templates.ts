@@ -121,5 +121,5 @@ const BIKE: WorkoutTemplate[] = [
 ]
 
 export function workoutTemplates(sport: WorkoutSport): WorkoutTemplate[] {
-  return sport === 'run' ? RUN : BIKE
+  return sport === 'run' ? RUN : sport === 'bike' ? BIKE : []
 }

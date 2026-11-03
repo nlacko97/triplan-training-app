@@ -10,6 +10,18 @@ import {
 import type { PlannedSessionInput } from './engine'
 
 /**
+ * The sport a test session is done in, from its words ("FTP test" → bike,
+ * "5k TT" → run, "CSS 400/200" → swim). Tests are typed `test`, which the
+ * engine can't pair with any activity.
+ */
+export function testSport(text: string): 'run' | 'bike' | 'swim' | null {
+  if (/\b(css|swim|pool|open water)\b/i.test(text)) return 'swim'
+  if (/\b(ftp|ride|bike|trainer|ramp|cycl\w*|watts?)\b/i.test(text)) return 'bike'
+  if (/\b(\d+\s?k|run|track|critical speed|cs|mile|parkrun|vdot)\b/i.test(text)) return 'run'
+  return null
+}
+
+/**
  * Pure step between the DB rows and the engine: applies custom-workout
  * overrides (type/duration/target, soft-deletes) and schedule moves, then keeps
  * only sessions whose *effective* date falls in [windowStart, windowEnd].
@@ -50,7 +62,7 @@ export function buildReconcilePlanned(
       sessionId: s.sessionKey,
       weekNumber: s.weekNumber,
       sessionDate: s.scheduledDate,
-      type: s.type,
+      type: s.type === 'test' ? (testSport(`${s.title} ${s.description ?? ''}`) ?? s.type) : s.type,
       title: s.title,
       plannedDurationMin: s.durationMin,
       plannedDistanceKm: distanceKm,

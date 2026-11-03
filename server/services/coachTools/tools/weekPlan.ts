@@ -52,6 +52,7 @@ export const getWeekPlan = defineTool({
             weeks: plan.weeks,
             plannedMinutes: plannedMin,
             sessions: plan.sessions.map((s) => ({
+              key: s.sessionKey,
               date: s.date,
               type: s.type,
               title: s.title,

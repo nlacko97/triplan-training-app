@@ -1,5 +1,5 @@
 {
- "note": "Golden corpus: intervals.icu workout_doc for each description, captured 2026-10-15 by creating temporary library workouts (athlete settings in intervals-athlete.json). Regenerate with scripts/intervals-parse-corpus.mjs.",
+ "note": "Golden corpus: intervals.icu workout_doc for each description, captured 2026-11-02 by creating temporary library workouts (athlete settings in intervals-athlete.json). Regenerate with scripts/intervals-parse-corpus.mjs.",
  "cases": [
   {
    "type": "Ride",
@@ -3157,7 +3157,7 @@
    "description": "- 30m Z2 HR",
    "moving_time": 1800,
    "distance": 0,
-   "load": 27,
+   "load": 28,
    "steps": [
     {
      "hr": {
@@ -3173,7 +3173,7 @@
    "description": "- 30m 80% LTHR",
    "moving_time": 1800,
    "distance": 0,
-   "load": 22,
+   "load": 23,
    "steps": [
     {
      "hr": {
@@ -3189,7 +3189,7 @@
    "description": "- 30m 70% HR",
    "moving_time": 1800,
    "distance": 0,
-   "load": 20,
+   "load": 21,
    "steps": [
     {
      "hr": {
@@ -3358,7 +3358,7 @@
    "description": "- 60m Z2 HR",
    "moving_time": 3600,
    "distance": 0,
-   "load": 54,
+   "load": 55,
    "steps": [
     {
      "hr": {
@@ -4766,7 +4766,7 @@
    "description": "- 20m Z2 HR",
    "moving_time": 1200,
    "distance": 0,
-   "load": 18,
+   "load": 19,
    "steps": [
     {
      "hr": {
@@ -4782,7 +4782,7 @@
    "description": "- 20m 80-85% LTHR",
    "moving_time": 1200,
    "distance": 0,
-   "load": 16,
+   "load": 17,
    "steps": [
     {
      "hr": {
@@ -5072,7 +5072,7 @@
    "description": "- 30m Z2 HR",
    "moving_time": 1800,
    "distance": 0,
-   "load": 27,
+   "load": 28,
    "steps": [
     {
      "hr": {
@@ -5290,7 +5290,7 @@
    "description": "Warmup\n- 15m 70-80% LTHR\n\n3x\n- 8m 95-100% LTHR\n- 2m Z1 HR\n\nCooldown\n- 10m Z1 HR",
    "moving_time": 3300,
    "distance": 0,
-   "load": 53,
+   "load": 54,
    "steps": [
     {
      "hr": {
@@ -5548,7 +5548,7 @@
    "description": "Warmup\n- 20m Z1-Z2 HR\n\nStrides 6x\n- Stride 20s Z5 Pace\n- Walk back 40s Z1 HR\n\nCooldown\n- 10m Z1-Z2 HR",
    "moving_time": 2160,
    "distance": 426.7133,
-   "load": 24,
+   "load": 25,
    "steps": [
     {
      "hr": {
@@ -5599,7 +5599,7 @@
    "description": "Warmup\n- 15m Z1-Z2 HR\n\nThreshold 4x\n- 8m 97-100% Pace\n- Jog 2m Z1 HR\n\nCooldown\n- 10m Z1 HR",
    "moving_time": 3900,
    "distance": 6612.5874,
-   "load": 71,
+   "load": 72,
    "steps": [
     {
      "hr": {
@@ -5649,7 +5649,7 @@
    "description": "Warmup\n- 15m Z1-Z2 HR\n\nVO2 5x\n- 3m 105-108% Pace\n- Jog 2m30s Z1 HR\n\nCooldown\n- 10m Z1 HR",
    "moving_time": 3150,
    "distance": 3351.3987,
-   "load": 49,
+   "load": 50,
    "steps": [
     {
      "hr": {
@@ -5699,7 +5699,7 @@
    "description": "Warmup\n- 2km Z1-Z2 HR\n\nTrack 6x\n- 800mtr 103-106% Pace\n- Jog 400mtr Z1 HR\n\nCooldown\n- 1.5km Z1 HR",
    "moving_time": 3353,
    "distance": 10700,
-   "load": 59,
+   "load": 60,
    "steps": [
     {
      "hr": {
@@ -5753,7 +5753,7 @@
    "description": "- Long run 75m Z1-Z2 HR\n- Fast finish 15m 90-95% Pace\n- Cooldown 5m Z1 HR",
    "moving_time": 5700,
    "distance": 2910.8394,
-   "load": 71,
+   "load": 73,
    "steps": [
     {
      "hr": {
@@ -5822,7 +5822,7 @@
    "description": "Warmup\n- 15m Z1-Z2 HR\n\nStrides 3x\n- Stride 20s Z5 Pace\n- 40s Z1 HR\n\n- Easy 3m Z1 HR\n- Time trial 30m 98-102% Pace press lap\n- Cooldown 10m Z1 HR",
    "moving_time": 3660,
    "distance": 6507.063,
-   "load": 69,
+   "load": 70,
    "steps": [
     {
      "hr": {
@@ -6290,6 +6290,586 @@
      },
      "cooldown": true,
      "duration": 600
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 400mtr Z2 Pace",
+   "moving_time": 144,
+   "distance": 400,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 400,
+     "duration": 144
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 400mtr\n- 200mtr Z1 Pace\n- 100y Z2 Pace\n- 1.5km Z2 Pace",
+   "moving_time": 789,
+   "distance": 2191.44,
+   "load": null,
+   "steps": [
+    {
+     "distance": 400,
+     "duration": 144
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "distance": 200,
+     "duration": 72
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 91.44,
+     "duration": 33
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 1500,
+     "duration": 540
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 400m Z2 Pace",
+   "moving_time": 24000,
+   "distance": 66666.664,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 24000
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 100mtr 1:50/100m Pace\n- 100mtr 1:45-1:55/100m Pace\n- 100mtr 1:50 Pace\n- 100y 1:40/100y Pace",
+   "moving_time": 430,
+   "distance": 391.44,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/100m",
+      "value": 110
+     },
+     "distance": 100,
+     "duration": 110
+    },
+    {
+     "pace": {
+      "end": 115,
+      "start": 105,
+      "units": "secs/100m"
+     },
+     "distance": 100,
+     "duration": 110
+    },
+    {
+     "pace": {
+      "units": "secs",
+      "value": 110
+     },
+     "distance": 100,
+     "duration": 110
+    },
+    {
+     "pace": {
+      "units": "secs/100y",
+      "value": 100
+     },
+     "distance": 91.44,
+     "duration": 100
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 100mtr 95% Pace\n- 100mtr 90-95% Pace\n- 100mtr Z3 Pace\n- 100mtr Z2-Z3 Pace",
+   "moving_time": 328,
+   "distance": 400,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "%pace",
+      "value": 95
+     },
+     "distance": 100,
+     "duration": 126
+    },
+    {
+     "pace": {
+      "end": 95,
+      "start": 90,
+      "units": "%pace"
+     },
+     "distance": 100,
+     "duration": 130
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 3
+     },
+     "distance": 100,
+     "duration": 36
+    },
+    {
+     "pace": {
+      "end": 3,
+      "start": 2,
+      "units": "pace_zone"
+     },
+     "distance": 100,
+     "duration": 36
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 100mtr Z2\n- 100mtr 80%",
+   "moving_time": 72,
+   "distance": 200,
+   "load": null,
+   "steps": [
+    {
+     "power": {
+      "units": "power_zone",
+      "value": 2
+     },
+     "distance": 100,
+     "duration": 36
+    },
+    {
+     "power": {
+      "units": "%ftp",
+      "value": 80
+     },
+     "distance": 100,
+     "duration": 36
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 200mtr Z2 HR\n- 200mtr 80% LTHR",
+   "moving_time": 144,
+   "distance": 400,
+   "load": 2,
+   "steps": [
+    {
+     "hr": {
+      "units": "hr_zone",
+      "value": 2
+     },
+     "distance": 200,
+     "duration": 72
+    },
+    {
+     "hr": {
+      "units": "%lthr",
+      "value": 80
+     },
+     "distance": 200,
+     "duration": 72
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "Warmup\n- 400mtr Z1 Pace\n\nMain set 8x\n- 100mtr Z4 Pace\n- 20s\n\nCooldown\n- 200mtr Z1 Pace",
+   "moving_time": 664,
+   "distance": 1400,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "warmup": true,
+     "distance": 400,
+     "duration": 144
+    },
+    {
+     "reps": 8,
+     "text": "Main set 8x",
+     "steps": [
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 4
+       },
+       "distance": 100,
+       "duration": 36
+      },
+      {
+       "duration": 20
+      }
+     ],
+     "distance": 800,
+     "duration": 448
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "cooldown": true,
+     "distance": 200,
+     "duration": 72
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "10x\n- 100mtr 1:52/100m Pace\n- 15s",
+   "moving_time": 1270,
+   "distance": 1000,
+   "load": null,
+   "steps": [
+    {
+     "reps": 10,
+     "text": "10x",
+     "steps": [
+      {
+       "pace": {
+        "units": "secs/100m",
+        "value": 112
+       },
+       "distance": 100,
+       "duration": 112
+      },
+      {
+       "duration": 15
+      }
+     ],
+     "distance": 1000,
+     "duration": 1270
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "4x\n- 50mtr maxeffort\n- 30s",
+   "moving_time": 192,
+   "distance": 200,
+   "load": null,
+   "steps": [
+    {
+     "reps": 4,
+     "text": "4x",
+     "steps": [
+      {
+       "distance": 50,
+       "duration": 18,
+       "maxeffort": true
+      },
+      {
+       "duration": 30
+      }
+     ],
+     "distance": 200,
+     "duration": 192
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- Drill 200mtr Z1 Pace\n- Kick 200mtr Z2 Pace\n- Pull 400mtr Z2 Pace",
+   "moving_time": 288,
+   "distance": 800,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "text": "Drill",
+     "distance": 200,
+     "duration": 72
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "text": "Kick",
+     "distance": 200,
+     "duration": 72
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "text": "Pull",
+     "distance": 400,
+     "duration": 144
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 400mtr Z2 Pace press lap\n- 10s",
+   "moving_time": 154,
+   "distance": 400,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 400,
+     "duration": 144,
+     "until_lap_press": true
+    },
+    {
+     "duration": 10
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 15m Z2 Pace\n- 5m Z1 Pace",
+   "moving_time": 1200,
+   "distance": 3333.3333,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "duration": 900
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "duration": 300
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "3x\n- 300mtr 95-100% Pace\n- 1m\n\n- 200mtr Z1 Pace",
+   "moving_time": 1359,
+   "distance": 1100,
+   "load": null,
+   "steps": [
+    {
+     "reps": 3,
+     "text": "3x",
+     "steps": [
+      {
+       "pace": {
+        "end": 100,
+        "start": 95,
+        "units": "%pace"
+       },
+       "distance": 300,
+       "duration": 369
+      },
+      {
+       "duration": 60
+      }
+     ],
+     "distance": 900,
+     "duration": 1287
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 1
+     },
+     "distance": 200,
+     "duration": 72
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 100mtr Z2 Pace intensity=warmup\n- 100mtr Z2 Pace intensity=recovery\n- 100mtr Z2 Pace intensity=rest",
+   "moving_time": 108,
+   "distance": 300,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "warmup": true,
+     "distance": 100,
+     "duration": 36,
+     "intensity": "warmup"
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 100,
+     "duration": 36,
+     "intensity": "recovery"
+    },
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 100,
+     "duration": 36,
+     "intensity": "rest"
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 2000mtr Z2 Pace",
+   "moving_time": 720,
+   "distance": 2000,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 2
+     },
+     "distance": 2000,
+     "duration": 720
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 25mtr Z5 Pace\n- 25mtr freeride",
+   "moving_time": 18,
+   "distance": 50,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "pace_zone",
+      "value": 5
+     },
+     "distance": 25,
+     "duration": 9
+    },
+    {
+     "distance": 25,
+     "duration": 9,
+     "freeride": true
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- 400mtr 1:55/100m Pace 30rpm",
+   "moving_time": 460,
+   "distance": 400,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "units": "secs/100m",
+      "value": 115
+     },
+     "cadence": {
+      "units": "rpm",
+      "value": 30
+     },
+     "distance": 400,
+     "duration": 460
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "- Easy 300mtr\n- 4x100 mixed",
+   "moving_time": 108,
+   "distance": 300,
+   "load": null,
+   "steps": [
+    {
+     "text": "Easy",
+     "distance": 300,
+     "duration": 108
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "5x\n- 200mtr 1:55-2:00/100m Pace\n- 20s\n\n4x\n- 50mtr Z5 Pace\n- 30s",
+   "moving_time": 1467,
+   "distance": 1200,
+   "load": null,
+   "steps": [
+    {
+     "reps": 5,
+     "text": "5x",
+     "steps": [
+      {
+       "pace": {
+        "end": 120,
+        "start": 115,
+        "units": "secs/100m"
+       },
+       "distance": 200,
+       "duration": 235
+      },
+      {
+       "duration": 20
+      }
+     ],
+     "distance": 1000,
+     "duration": 1275
+    },
+    {
+     "reps": 4,
+     "text": "4x",
+     "steps": [
+      {
+       "pace": {
+        "units": "pace_zone",
+        "value": 5
+       },
+       "distance": 50,
+       "duration": 18
+      },
+      {
+       "duration": 30
+      }
+     ],
+     "distance": 200,
+     "duration": 192
     }
    ]
   }

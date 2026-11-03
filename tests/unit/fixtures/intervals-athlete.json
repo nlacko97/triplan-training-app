@@ -1,6 +1,6 @@
 {
  "note": "Sport settings used when intervals-parse.json was captured (numbers only).",
- "icu_resting_hr": 52,
+ "icu_resting_hr": 48,
  "ride": {
   "ftp": 237,
   "lthr": 174,
@@ -49,7 +49,7 @@
    "type": "FFT_CURVES",
    "criticalPower": 232,
    "wPrime": 16320,
-   "pMax": 994,
+   "pMax": 1059,
    "inputPointIndexes": [
     95,
     108
@@ -101,6 +101,36 @@
    "Zone 5b",
    "Zone 5c"
   ],
+  "mmp_model": null
+ },
+ "swim": {
+  "ftp": null,
+  "lthr": 174,
+  "max_hr": 192,
+  "threshold_pace": 0.8333333,
+  "pace_units": "SECS_100M",
+  "power_zones": null,
+  "hr_zones": [
+   146,
+   155,
+   164,
+   173,
+   178,
+   183,
+   192
+  ],
+  "pace_zones": null,
+  "power_zone_names": null,
+  "hr_zone_names": [
+   "Recovery",
+   "Aerobic",
+   "Tempo",
+   "SubThreshold",
+   "SuperThreshold",
+   "Aerobic Capacity",
+   "Anaerobic"
+  ],
+  "pace_zone_names": null,
   "mmp_model": null
  }
 }

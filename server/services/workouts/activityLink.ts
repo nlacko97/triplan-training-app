@@ -38,12 +38,15 @@ import type { WorkoutSport } from '~~/shared/workout/types'
 
 type LinkRow = ActivityWorkoutLinkRow
 
+/** Sports whose planned workouts can be linked to an activity's laps. */
+type LinkSport = Exclude<WorkoutSport, 'swim'>
+
 /** A planned workout, before it is attached to an activity. */
 export type PlannedDraft = {
   plannedExternalId: string
   intervalsEventId: number | null
   plannedDate: string | null
-  sport: WorkoutSport
+  sport: LinkSport
   title: string
   workoutText: string
   libraryWorkoutId: number | null
@@ -69,7 +72,7 @@ export function parsePlannedExternalId(
 }
 
 /** intervals event `type` → builder sport. */
-export function sportFromEventType(type: unknown): WorkoutSport | null {
+export function sportFromEventType(type: unknown): LinkSport | null {
   if (typeof type !== 'string') return null
   if (/run/i.test(type)) return 'run'
   if (/ride|bike|cycl/i.test(type)) return 'bike'
@@ -139,7 +142,8 @@ export async function draftFromPlanSession(userId: string, sessionId: number): P
   const s = await loadEffectiveSession(userId, sessionId)
   if (!s) return null
   const sport = workoutSportFor(s.type)
-  if (!sport) return null
+  // Lap alignment is run/bike only: pool laps are lengths, not workout steps.
+  if (!sport || sport === 'swim') return null
   const text = s.target?.workoutText?.trim() ? s.target.workoutText : buildDescription(s)
   return {
     plannedExternalId: pushExternalId(s.planId, s.weekNumber, s.sessionKey),
@@ -327,7 +331,7 @@ export async function listCandidates(userId: string, date: string | null): Promi
       for (const s of mergePlanSessions(rows, overrides, moves)) {
         if (s.scheduledDate !== date) continue
         const sport = workoutSportFor(s.type as PlanSessionType)
-        if (!sport) continue
+        if (!sport || sport === 'swim') continue
         const ext = pushExternalId(planId, s.weekNumber, s.sessionKey)
         if (seen.has(ext)) continue
         const t = s.target as SessionTarget

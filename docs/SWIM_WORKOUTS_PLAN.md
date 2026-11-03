@@ -1,6 +1,6 @@
 # Swim workouts in the builder: plan
 
-Status: plan only. Findings below were checked against intervals.icu's own parser on 2026-10-15 (temp-folder method, see `scripts/intervals-parse-corpus.mjs`).
+Status: step 2 done (2026-11-02): `swim` is a `WorkoutSport`, 20 swim cases are in the corpus, and the workout spec/checker (`shared/workout/spec.ts`, `check.ts`) writes swim rests as `intensity=rest`. Builder UI, send-offs and own swim load are still open. Findings below were checked against intervals.icu's own parser on 2026-10-15 (temp-folder method, see `scripts/intervals-parse-corpus.mjs`).
 
 ## What intervals does with swim text (verified)
 

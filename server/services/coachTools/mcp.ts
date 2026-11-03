@@ -5,9 +5,10 @@ import type { ToolContext } from './types'
 
 /**
  * Minimal MCP server (Streamable HTTP, JSON responses, no sessions) exposing
- * the READ coach tools, so an athlete can use their own Claude subscription
- * against their TriPlan data. Proposal tools are not exposed: their apply
- * path needs the app's confirmation UI.
+ * the READ and DRAFT coach tools, so an athlete can use their own Claude
+ * subscription against their TriPlan data. Draft tools save week drafts and
+ * session changes that the athlete accepts in the app. Proposal tools are not
+ * exposed: their apply path needs the in-app coach's confirmation UI.
  *
  * Auth v1: personal bearer tokens from `COACH_MCP_TOKENS`
  * ("token:userId,token2:userId2"). OAuth (needed for claude.ai custom
@@ -38,7 +39,9 @@ type JsonRpcResponse = { jsonrpc: '2.0'; id: string | number | null; result?: un
 
 const INSTRUCTIONS =
   "TriPlan coaching data for one triathlete. Start with get_notes (facts the athlete confirmed) and get_activities; " +
-  'drill into sessions with get_activity_detail / get_swim_sets. All tools are read-only.'
+  'drill into sessions with get_activity_detail / get_swim_sets. To plan, write structured workouts (never workout text): ' +
+  'check_workout validates one; draft_week saves a whole week and draft_session_edit a change to one session, both as drafts ' +
+  'the athlete accepts in the app (Plan page) before anything changes. Every other tool is read-only.'
 
 /**
  * Handle one JSON-RPC message. Returns null for notifications (no reply).
@@ -52,7 +55,7 @@ export async function handleMcpMessage(
   const ok = (result: unknown): JsonRpcResponse => ({ jsonrpc: '2.0', id, result })
   const fail = (code: number, message: string): JsonRpcResponse => ({ jsonrpc: '2.0', id, error: { code, message } })
   if (msg.id === undefined) return null
-  const tools = toolsOfKind('read')
+  const tools = toolsOfKind('read', 'draft')
 
   switch (msg.method) {
     case 'initialize': {
@@ -72,7 +75,7 @@ export async function handleMcpMessage(
           name: t.name,
           description: t.description,
           inputSchema: inputJsonSchema(t),
-          annotations: { readOnlyHint: true, openWorldHint: false },
+          annotations: { readOnlyHint: t.kind === 'read', destructiveHint: false, openWorldHint: false },
         })),
       })
     case 'tools/call': {

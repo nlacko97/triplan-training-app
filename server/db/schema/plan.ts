@@ -185,7 +185,45 @@ export const customWorkouts = pgTable(
   }),
 )
 
+/**
+ * A drafted week for a rolling plan (or any plan): sessions with checked
+ * workout text, waiting for the athlete to accept. Accepting writes them to
+ * plan_sessions (server/services/plan/weekDraft.ts). `source` says who drafted
+ * it: the in-app fill or a coach (Claude over MCP).
+ */
+export const planWeekDrafts = pgTable(
+  'plan_week_drafts',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    planId: integer('plan_id')
+      .notNull()
+      .references(() => trainingPlans.id, { onDelete: 'cascade' }),
+    weekNumber: integer('week_number').notNull(),
+    status: text('status', { enum: ['draft', 'accepted', 'discarded'] })
+      .notNull()
+      .default('draft'),
+    source: text('source', { enum: ['app', 'coach'] })
+      .notNull()
+      .default('app'),
+    /** What the athlete told the fill about this week (free text). */
+    context: text('context'),
+    rationale: text('rationale'),
+    sessions: jsonb('sessions').$type<Record<string, unknown>[]>().notNull().default([]),
+    summary: jsonb('summary').$type<Record<string, unknown>>().notNull().default({}),
+    model: text('model'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+  },
+  (table) => ({
+    draftLookup: index('plan_week_drafts_plan_week_idx').on(table.planId, table.weekNumber),
+  }),
+)
+
 export type Race = typeof races.$inferSelect
 export type TrainingPlan = typeof trainingPlans.$inferSelect
 export type PlanWeek = typeof planWeeks.$inferSelect
 export type PlanSession = typeof planSessions.$inferSelect
+export type PlanWeekDraft = typeof planWeekDrafts.$inferSelect

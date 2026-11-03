@@ -11,15 +11,28 @@ import { fmtDate } from '~/components/season/scale'
 definePageMeta({ middleware: 'auth' })
 
 const api = useApi()
+const river = ref<{ goLevel: (l: 'season') => void; focusRange: (from: string, to: string) => void } | null>(null)
 const data = ref<SeasonResponse | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
+
+const HISTORY_CHIPS = [
+  { label: '12w', days: 84 },
+  { label: '6m', days: 183 },
+  { label: '1y', days: 365 },
+  { label: '2y', days: 730 },
+  { label: '3y', days: 1095 },
+]
+const historyDays = ref(84)
+const raceId = ref<number | null>(null)
 
 async function load() {
   loading.value = true
   error.value = null
   try {
-    data.value = await api<SeasonResponse>('/api/season')
+    data.value = await api<SeasonResponse>('/api/season', {
+      query: { history: historyDays.value, race: raceId.value ?? undefined },
+    })
   } catch (e) {
     error.value = e instanceof Error && e.message ? e.message : 'Failed to load the season.'
   } finally {
@@ -27,6 +40,31 @@ async function load() {
   }
 }
 await load()
+
+const RACE_LEAD_DAYS = 84
+function frameRace() {
+  const r = data.value?.selectedRace
+  if (!r || !river.value) return
+  const from = new Date(Date.parse(`${r.date}T00:00:00Z`) - RACE_LEAD_DAYS * 86_400_000).toISOString().slice(0, 10)
+  const to = new Date(Date.parse(`${r.date}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)
+  river.value.focusRange(from, to)
+}
+async function pickRace(id: number | null) {
+  raceId.value = raceId.value === id ? null : id
+  selected.value = null
+  await load()
+  await nextTick()
+  if (raceId.value === null) river.value?.goLevel('season')
+  else frameRace()
+}
+async function pickHistory(days: number) {
+  if (historyDays.value === days) return
+  historyDays.value = days
+  selected.value = null
+  await load()
+  await nextTick()
+  frameRace()
+}
 
 const layers = ref<SeasonLayers>({
   phases: true,
@@ -53,10 +91,17 @@ const LAYER_CHIPS: Array<{ key: keyof SeasonLayers; label: string }> = [
 const metric = ref<SeasonMetric>('load')
 const selected = ref<SeasonSelection | null>(null)
 
+/** The race the header talks about: the picked one, else the season target. */
+const shownRace = computed(() => data.value?.selectedRace ?? data.value?.targetRace ?? null)
 const daysToRace = computed(() => {
-  const r = data.value?.targetRace
+  const r = shownRace.value
   if (!r || !data.value) return null
   return Math.round((Date.parse(`${r.date}T00:00:00Z`) - Date.parse(`${data.value.today}T00:00:00Z`)) / 86_400_000)
+})
+const raceCountdown = computed(() => {
+  const n = daysToRace.value
+  if (n === null) return ''
+  return n > 0 ? `${n} days out` : n === 0 ? 'race day' : `${-n} days ago`
 })
 const fit = computed(() => data.value?.fitness)
 const num = (v: number | null | undefined) => (v === null || v === undefined ? '—' : Math.round(v).toString())
@@ -77,15 +122,19 @@ const num = (v: number | null | undefined) => (v === null || v === undefined ? '
       <h1 class="font-display font-extrabold text-[32px] md:text-[44px] leading-[0.92] tracking-tight">
         The road to race day.
       </h1>
-      <p v-if="data?.targetRace" class="mt-2 text-[12.5px] text-mute font-mono">
-        {{ data.targetRace.name }} · {{ fmtDate(data.targetRace.date, { day: 'numeric', month: 'short', year: 'numeric' }) }}
-        <template v-if="daysToRace !== null && daysToRace >= 0"> · {{ daysToRace }} days out</template>
+      <p v-if="shownRace" class="mt-2 text-[12.5px] text-mute font-mono">
+        {{ shownRace.name }} · {{ fmtDate(shownRace.date, { day: 'numeric', month: 'short', year: 'numeric' }) }}
+        · {{ raceCountdown }}
       </p>
     </div>
     <div v-if="fit" class="flex gap-4 font-mono text-[11px] text-mute tnum">
       <div>CTL <span class="text-ink text-[16px]">{{ num(fit.ctlNow) }}</span></div>
       <div>TSB <span class="text-ink text-[16px]">{{ num(fit.tsbNow) }}</span></div>
-      <div v-if="fit.projectedEndCtl !== null">Race CTL <span class="text-accent text-[16px]">{{ num(fit.projectedEndCtl) }}</span></div>
+      <template v-if="data?.selectedRace">
+        <div v-if="fit.selectedRaceCtl !== null">Race-day CTL <span class="text-accent text-[16px]">{{ num(fit.selectedRaceCtl) }}</span></div>
+        <div v-if="fit.selectedRaceTsb !== null">TSB <span class="text-ink text-[16px]">{{ num(fit.selectedRaceTsb) }}</span></div>
+      </template>
+      <div v-else-if="fit.projectedEndCtl !== null">Race CTL <span class="text-accent text-[16px]">{{ num(fit.projectedEndCtl) }}</span></div>
     </div>
   </header>
 
@@ -98,6 +147,42 @@ const num = (v: number | null | undefined) => (v === null || v === undefined ? '
   </UiCard>
 
   <template v-else-if="data">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Races">
+        <button
+          v-for="r in data.allRaces"
+          :key="r.id"
+          type="button"
+          class="px-2.5 py-1 rounded-full border text-[11px] font-mono tracking-mono transition"
+          :class="[
+            r.isSelected ? 'bg-ink text-bg border-ink' : 'border-line hover:text-ink',
+            !r.isSelected && r.date < data.today ? 'text-mute-2' : '',
+            !r.isSelected && r.date >= data.today ? 'text-mute' : '',
+          ]"
+          :aria-pressed="r.isSelected"
+          :title="r.isSelected ? 'Show the whole season again' : 'Frame this race'"
+          @click="pickRace(r.id)"
+        >
+          <span v-if="r.priority" class="font-bold">{{ r.priority }}</span>
+          {{ r.name }} · {{ fmtDate(r.date, { day: 'numeric', month: 'short', year: '2-digit' }) }}
+        </button>
+      </div>
+      <div class="card-tight inline-flex p-0.5 shadow-soft" role="group" aria-label="History">
+        <button
+          v-for="h in HISTORY_CHIPS"
+          :key="h.days"
+          type="button"
+          class="px-2.5 py-1 rounded-card-tight text-[11px] font-mono uppercase tracking-mono transition"
+          :class="historyDays === h.days ? 'bg-ink text-bg' : 'text-mute hover:text-ink'"
+          :aria-pressed="historyDays === h.days"
+          :disabled="loading"
+          :title="`Show the last ${h.label}`"
+          @click="pickHistory(h.days)"
+        >
+          {{ h.label }}
+        </button>
+      </div>
+    </div>
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
       <div class="flex flex-wrap gap-1.5" role="group" aria-label="Layers">
         <button
@@ -131,7 +216,7 @@ const num = (v: number | null | undefined) => (v === null || v === undefined ? '
     <!-- Single column until a day is selected, so the river uses the full width. -->
     <div class="grid gap-4 items-start" :class="selected ? 'lg:grid-cols-[minmax(0,1fr)_320px]' : ''">
       <UiCard padding="p-3 md:p-4" class="min-w-0">
-        <SeasonRiver :data="data" :layers="layers" :metric="metric" :selected="selected" @select="selected = $event" />
+        <SeasonRiver ref="river" :data="data" :layers="layers" :metric="metric" :selected="selected" @select="selected = $event" />
         <p class="mt-2 text-[11px] font-mono text-mute-2">
           Scroll or pinch to zoom, drag to pan, ← → to move, + − to zoom. Click a day for its sessions.
         </p>

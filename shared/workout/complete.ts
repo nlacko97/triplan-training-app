@@ -43,7 +43,8 @@ export function complete(line: string, caret: number, ctx: CompleteContext): Com
   const isStep = /^\s{0,3}(?:[-*+]|\d+\.\s)/.test(line)
   const s = ctx.settings ?? {}
   const counts = ctx.zoneCounts ?? { power: 7, hr: 7, pace: 7 }
-  const run = ctx.sport === 'run'
+  // Swims use the run vocabulary: pace and HR need their suffix.
+  const run = ctx.sport !== 'bike'
   const items: Completion[] = []
   const desc = (kind: 'power' | 'hr' | 'pace', spec: TargetSpec) => describeTarget(kind, spec, s)
 

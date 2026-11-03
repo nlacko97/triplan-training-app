@@ -1,17 +1,9 @@
 import { z } from 'zod/v4'
 import { defineTool } from '../types'
 import { isoDate } from '../inputs'
-import { addDays, compact, mondayOf, pacePer100, pacePerKm, round, weekday } from '../format'
+import { addDays, compact, mondayOf, pacePer100, pacePerKm, round } from '../format'
 import { NOTE_KINDS } from '~~/shared/schemas/notes'
-import {
-  classifyIntensity,
-  detectStacking,
-  durationCapViolation,
-  MAX_HARD_DAYS_PER_WEEK,
-  MAX_SESSIONS_PER_DAY,
-  sessionLoad,
-  type RuleSession,
-} from '~~/shared/planRules'
+import { evaluateWeek } from '../../plan/weekRules'
 import { isWorseDirection, materialDelta, type ThresholdMetric } from '../../thresholds/math'
 
 /**
@@ -68,8 +60,6 @@ const UNITS: Record<ThresholdMetric, { unit: string; fmt: (v: number) => string 
   run_threshold_pace: { unit: 's/km', fmt: pacePerKm, min: 180, max: 900 },
   lthr: { unit: 'bpm', fmt: (v) => `${Math.round(v)} bpm`, min: 100, max: 220 },
 }
-
-const INTENSITY_WORD = { rest: '', easy: '', moderate: 'steady', hard: 'hard' } as const
 
 const pending = (summary: string) => ({
   status: 'pending_confirmation' as const,
@@ -176,29 +166,7 @@ export const proposeWeek = defineTool({
     const outside = input.sessions.filter((s) => s.date < from || s.date > to).map((s) => s.date)
     if (outside.length) return { error: `Sessions outside ${from}..${to}: ${outside.join(', ')}` }
 
-    const rules: RuleSession[] = input.sessions.map((s, i) => ({
-      id: i + 1,
-      type: s.type,
-      title: s.title,
-      // The rules classify from text; the model's own intensity label must win.
-      description: [INTENSITY_WORD[s.intensity], s.description, s.workoutText].filter(Boolean).join('\n'),
-      durationMin: s.durationMin,
-      scheduledDate: s.date,
-    }))
-    const hardDates = rules.filter((s) => classifyIntensity(s) === 'hard').map((s) => s.scheduledDate)
-    const issues: { severity: 'hard' | 'soft'; message: string }[] = detectStacking([], hardDates).map((i) => ({
-      severity: 'hard' as const,
-      message: i.message,
-    }))
-    const hardDays = new Set(hardDates).size
-    if (hardDays > MAX_HARD_DAYS_PER_WEEK) issues.push({ severity: 'hard', message: `${hardDays} hard days (max ${MAX_HARD_DAYS_PER_WEEK}).` })
-    const perDay = new Map<string, number>()
-    for (const s of rules) if (s.type !== 'rest') perDay.set(s.scheduledDate, (perDay.get(s.scheduledDate) ?? 0) + 1)
-    for (const [d, c] of perDay) if (c > MAX_SESSIONS_PER_DAY) issues.push({ severity: 'soft', message: `${c} sessions on ${d}.` })
-    for (const s of rules) {
-      const cap = durationCapViolation(s.type, s.durationMin ?? 0)
-      if (cap) issues.push({ severity: 'soft', message: `${s.scheduledDate}: ${cap}` })
-    }
+    const week = evaluateWeek(from, input.sessions)
     const past = input.sessions.filter((s) => s.date < data.today).length
 
     const proposal: Proposal = {
@@ -209,17 +177,8 @@ export const proposeWeek = defineTool({
     }
     return compact({
       proposal,
-      summary: {
-        minutes: rules.reduce((a, s) => a + (s.durationMin ?? 0), 0),
-        estLoad: rules.reduce((a, s) => a + sessionLoad(s), 0),
-        hardDays,
-        byDay: Array.from({ length: 7 }, (_, i) => {
-          const d = addDays(from, i)
-          const ss = rules.filter((s) => s.scheduledDate === d)
-          return `${weekday(d)} ${ss.map((s) => `${s.type} ${s.durationMin}'${classifyIntensity(s) === 'hard' ? ' HARD' : ''}`).join(' + ') || 'rest'}`
-        }),
-      },
-      issues,
+      summary: { minutes: week.minutes, estLoad: week.estLoad, hardDays: week.hardDays, byDay: week.byDay },
+      issues: week.issues,
       note: past ? `${past} session(s) are dated before today (${data.today}).` : null,
       ...pending(`week of ${from}`),
     })

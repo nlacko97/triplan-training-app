@@ -8,6 +8,8 @@ import {
   loadPerMinute,
   mondayOf,
   phaseBands,
+  planSegments,
+  plannedKey,
   plannedMarker,
   resolveRaces,
   seasonWindow,
@@ -108,7 +110,7 @@ describe('races + window', () => {
   })
 
   it('ends at the target race (padded), else plan end / 4 weeks ahead', () => {
-    const target = { id: 3, name: 'IM', date: '2027-07-11', distance: 'full', priority: 'A' as const, isTarget: true }
+    const target = { id: 3, name: 'IM', date: '2027-07-11', distance: 'full', priority: 'A' as const, isTarget: true, isSelected: false }
     expect(seasonWindow({ today: TODAY, plan, target }).end).toBe('2027-07-14')
     expect(seasonWindow({ today: TODAY, plan, target: null }).end).toBe(plan.endDate)
     expect(seasonWindow({ today: TODAY, plan: null, target: null }).end).toBe(addIso(TODAY, 28))
@@ -251,5 +253,84 @@ describe('buildSeason', () => {
   it('weeks outside the plan have no phase', () => {
     const w = aggregateWeeks(res.days.slice(0, 7), plan, baseInput().planWeeks)
     expect(w[0]!.phase).toBeNull()
+  })
+})
+
+describe('past plans + history + selected race', () => {
+  const ms = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
+  const mk = (id: number, startDate: string, endDate: string, created: string) => ({
+    id,
+    startDate,
+    endDate,
+    createdAt: ms(created),
+  })
+
+  it('clips archived plans to where the next plan took over, newest wins', () => {
+    // Mirrors the real data: a long plan re-planned several times.
+    const all = [
+      mk(1, '2026-01-26', '2026-08-30', '2026-05-20'),
+      mk(2, '2026-05-25', '2026-08-30', '2026-05-22'),
+      mk(3, '2026-06-01', '2026-08-30', '2026-05-26'),
+      mk(4, '2026-06-08', '2026-08-30', '2026-06-01'),
+      mk(5, '2026-06-01', '2026-08-30', '2026-06-02'),
+      mk(6, '2026-10-26', '2027-07-11', '2026-10-28'),
+    ]
+    const segs = planSegments(all.slice(0, 5), all)
+    expect(segs.map((s) => [s.id, s.startDate, s.endDate])).toEqual([
+      [1, '2026-01-26', '2026-05-24'],
+      [2, '2026-05-25', '2026-05-31'],
+      [5, '2026-06-01', '2026-08-30'],
+    ])
+  })
+
+  it('namespaces archived session keys', () => {
+    expect(plannedKey({ sessionKey: 'mon_swim', weekNumber: 5 })).toBe('mon_swim:5')
+    expect(plannedKey({ planId: 9, sessionKey: 'mon_swim', weekNumber: 5 })).toBe('p9:mon_swim:5')
+  })
+
+  it('widens the window for more history and for a picked past race', () => {
+    const none = { today: TODAY, plan: null, target: null }
+    expect(seasonWindow({ ...none, historyDays: 365 }).start).toBe(addIso(TODAY, -365))
+    expect(seasonWindow({ ...none, historyDays: 5000 }).start).toBe(addIso(TODAY, -1095))
+    const sel = { id: 9, name: 'Old', date: '2026-01-10', distance: 'olympic', priority: null, isTarget: false, isSelected: true }
+    expect(seasonWindow({ ...none, selected: sel }).start).toBe(addIso('2026-01-10', -84))
+  })
+
+  it('labels past races from archived plans without making them the target', () => {
+    const races = [
+      { id: 1, name: 'Past A', raceDate: '2026-08-30', distance: '70.3' },
+      { id: 2, name: 'Next', raceDate: '2027-03-01', distance: 'olympic' },
+    ]
+    const r = resolveRaces(races, [], TODAY, { pastPriorities: [{ raceId: 1, priority: 'A' }, { raceId: 2, priority: 'A' }], selectedId: 1 })
+    expect(r.races.find((x) => x.id === 1)?.priority).toBe('A')
+    expect(r.target?.id).toBe(2) // last upcoming; archived "A" doesn't promote it
+    expect(r.selected?.id).toBe(1)
+  })
+
+  it('builds phases, week numbers, planned sessions and race-day fitness from a past plan', () => {
+    const past = {
+      plan: { id: 7, name: 'Old block', startDate: '2026-06-01', endDate: '2026-06-28' },
+      weeks: [
+        { weekNumber: 1, phase: 'build', targetLoad: 500 },
+        { weekNumber: 2, phase: 'taper', targetLoad: 300 },
+      ],
+    }
+    const res = buildSeason(
+      baseInput({
+        historyDays: 200,
+        selectedRaceId: 1,
+        races: [{ id: 1, name: 'June race', raceDate: '2026-06-20', distance: 'olympic' }],
+        pastPlans: [past],
+        planned: [{ planId: 7, sessionKey: 'mon_run', weekNumber: 1, scheduledDate: '2026-06-01', type: 'run', title: 'Run', durationMin: 45 }],
+        logs: new Map([['p7:mon_run:1', 'completed' as const]]),
+        activities: [{ externalId: 'x1', date: '2026-06-20', sport: 'run', title: 'Race', durationSec: 3000, trainingLoad: 80, ctl: 60, atl: 70 }],
+      }),
+    )
+    expect(res.phases.some((p) => p.phase === 'build' && p.start === '2026-06-01')).toBe(true)
+    expect(res.weeks.find((w) => w.weekStart === '2026-06-01')).toMatchObject({ weekNumber: 1, phase: 'build', targetMin: 500 })
+    expect(res.planned.find((p) => p.key === 'p7:mon_run:1')).toMatchObject({ status: 'completed' })
+    expect(res.selectedRace?.id).toBe(1)
+    expect(res.fitness.selectedRaceCtl).toBe(60)
+    expect(res.allRaces).toHaveLength(1)
   })
 })

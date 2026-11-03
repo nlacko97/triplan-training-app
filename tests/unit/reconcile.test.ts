@@ -233,4 +233,44 @@ describe('reconciliation engine', () => {
     expect(index.byType['run']).toHaveLength(2)
     expect(index.byDate['2025-05-14']).toHaveLength(1)
   })
+
+  it('attaches the best free activity to a session ticked done before anything was paired', () => {
+    const result = reconcilePlanSessions({
+      plannedSessions: [plannedRun('2025-05-14')],
+      workouts: [runWorkout('w1', '2025-05-14')],
+      manualLogs: [{ sessionKey: 'run_2025-05-14_1', weekNumber: 1, completed: true }],
+      todayIso: TODAY,
+    })
+    const match = result.matches['run_2025-05-14_1']
+    expect(match?.status).toBe('manual_locked')
+    expect(match?.primaryWorkoutId).toBe('w1')
+    expect(match?.reasonCodes).toContain('attached_to_log')
+  })
+
+  it("never gives a locked session's activity to another session", () => {
+    const result = reconcilePlanSessions({
+      plannedSessions: [plannedRun('2025-05-14', { sessionId: 'a' }), plannedRun('2025-05-14', { sessionId: 'b' })],
+      workouts: [runWorkout('w1', '2025-05-14')],
+      manualLogs: [{ sessionKey: 'a_1', weekNumber: 1, completed: true, rpe: 6 }],
+      existingMatches: {
+        a_1: {
+          sessionKey: 'a_1', sessionId: 'a', weekNumber: 1, status: 'manual_locked', confidence: 0.9,
+          primaryWorkoutId: 'w1', secondaryWorkoutId: null, candidateWorkoutIds: ['w1'], reasonCodes: [],
+          algorithmVersion: 'x', matchedAt: null, updatedAt: TODAY,
+        },
+      },
+      todayIso: TODAY,
+    })
+    expect(result.matches['a_1']?.primaryWorkoutId).toBe('w1')
+    expect(result.matches['b_1']?.primaryWorkoutId).toBeNull()
+  })
+
+  it('ignores a much shorter activity on another day', () => {
+    const result = reconcilePlanSessions({
+      plannedSessions: [plannedRun('2025-05-12', { plannedDurationMin: 40, type: 'strength', title: 'Gym A' })],
+      workouts: [runWorkout('w1', '2025-05-14', { type: 'strength', durationMin: 14, distanceKm: null })],
+      todayIso: TODAY,
+    })
+    expect(result.matches['run_2025-05-12_1']?.status).toBe('unmatched')
+  })
 })

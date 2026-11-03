@@ -37,8 +37,12 @@ import {
  */
 
 export const SEASON_HISTORY_DAYS = 84
-/** Hard cap on how far back the river reaches. */
+/** Default cap on how far back the river reaches (an explicit `history` may go further). */
 export const SEASON_MAX_HISTORY_DAYS = 365
+/** Absolute cap, however much history the user asks for. */
+export const SEASON_HARD_MAX_HISTORY_DAYS = 1095
+/** Lead-up shown before a selected race that falls outside the window. */
+export const SEASON_RACE_LEAD_DAYS = 84
 /** Look-ahead when no future race anchors the end of the season. */
 export const SEASON_DEFAULT_LOOKAHEAD_DAYS = 28
 /** Padding after the target race so its flag isn't glued to the edge. */
@@ -48,7 +52,11 @@ export const DEFAULT_LOAD_PER_MIN = 1
 
 export type SeasonPlanInput = { id: number; name: string; startDate: string; endDate: string }
 export type SeasonPlanWeekInput = { weekNumber: number; phase: string; targetLoad: number | null }
+/** An archived plan, with `plan.endDate` already clipped to where a newer plan took over (see planSegments). */
+export type SeasonPastPlanInput = { plan: SeasonPlanInput; weeks: SeasonPlanWeekInput[] }
 export type SeasonPlannedInput = {
+  /** Archived plans only — the active plan's sessions leave it unset. */
+  planId?: number
   sessionKey: string
   weekNumber: number
   scheduledDate: string
@@ -82,6 +90,14 @@ export type BuildSeasonInput = {
   races: SeasonRaceInput[]
   /** Priorities from the active plan's plan_races. */
   planRaces: Array<{ raceId: number; priority: string }>
+  /** Priorities from archived plans, used only to label races the active plan doesn't list. */
+  pastPlanRaces?: Array<{ raceId: number; priority: string }>
+  /** Archived plans whose weeks fall in the window (phases, planned sessions, week numbers). */
+  pastPlans?: SeasonPastPlanInput[]
+  /** Race picked on the page. */
+  selectedRaceId?: number | null
+  /** How far back the user asked to see (days). */
+  historyDays?: number
   /** Activities from at least `start − 42d` (fitness seed) to today. */
   activities: SeasonActivityInput[]
   /** Wellness rows from at least `start − READINESS_HISTORY_DAYS` to today. */
@@ -102,6 +118,12 @@ function num(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return v
   if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) return Number(v)
   return null
+}
+
+/** Key a planned session is matched on in `logs` / `matches`; archived plans are namespaced so keys can't collide. */
+export function plannedKey(s: { planId?: number; sessionKey: string; weekNumber: number }): string {
+  const k = `${s.sessionKey}:${s.weekNumber}`
+  return s.planId === undefined ? k : `p${s.planId}:${k}`
 }
 
 export function emptySports(): SportNumbers {
@@ -129,45 +151,87 @@ const asPhase = (p: string): SeasonPhase | null =>
 /**
  * Races with plan priority, sorted by date, plus the season's target: the
  * earliest upcoming A race of the active plan, else the last upcoming race
- * of any kind.
+ * of any kind. `pastPriorities` (archived plans) only label races the active
+ * plan doesn't list, so a past A race shows its flag but never becomes the target.
  */
 export function resolveRaces(
   races: SeasonRaceInput[],
   planRaces: BuildSeasonInput['planRaces'],
   today: string,
-): { races: SeasonRace[]; target: SeasonRace | null } {
+  opts: { selectedId?: number | null; pastPriorities?: BuildSeasonInput['planRaces'] } = {},
+): { races: SeasonRace[]; target: SeasonRace | null; selected: SeasonRace | null } {
   const prio = new Map(planRaces.map((p) => [p.raceId, p.priority]))
+  const past = new Map((opts.pastPriorities ?? []).map((p) => [p.raceId, p.priority]))
+  const asPriority = (p: string | undefined) => (p === 'A' || p === 'B' || p === 'C' ? p : null)
   const out: SeasonRace[] = races
-    .map((r): SeasonRace => {
-      const p = prio.get(r.id)
-      return {
-        id: r.id,
-        name: r.name,
-        date: r.raceDate,
-        distance: r.distance,
-        priority: p === 'A' || p === 'B' || p === 'C' ? p : null,
-        isTarget: false,
-      }
-    })
+    .map((r): SeasonRace => ({
+      id: r.id,
+      name: r.name,
+      date: r.raceDate,
+      distance: r.distance,
+      priority: asPriority(prio.get(r.id)) ?? asPriority(past.get(r.id)),
+      isTarget: false,
+      isSelected: r.id === opts.selectedId,
+    }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
   const upcoming = out.filter((r) => r.date >= today)
-  const target = upcoming.find((r) => r.priority === 'A') ?? upcoming[upcoming.length - 1] ?? null
+  const target =
+    upcoming.find((r) => prio.get(r.id) === 'A') ?? upcoming[upcoming.length - 1] ?? null
   if (target) target.isTarget = true
-  return { races: out, target }
+  return { races: out, target, selected: out.find((r) => r.isSelected) ?? null }
+}
+
+/**
+ * Archived plans are iterations of the same season (regenerated, replaced),
+ * so they overlap. A plan is only trusted until a later-created plan that
+ * overlaps it starts; its `endDate` is clipped to the day before. Plans fully
+ * replaced from their own start day drop out. Newest plans win.
+ */
+export function planSegments<
+  T extends { id: number; startDate: string; endDate: string; createdAt: number },
+>(archived: T[], all: Array<{ id: number; startDate: string; endDate: string; createdAt: number }>): T[] {
+  const out: T[] = []
+  for (const p of archived) {
+    let until = p.endDate
+    let cut = false
+    for (const q of all) {
+      if (q.id === p.id || q.createdAt <= p.createdAt) continue
+      if (q.endDate < p.startDate || q.startDate > p.endDate) continue
+      if (q.startDate <= p.startDate) {
+        cut = true
+        until = isoAdd(p.startDate, -1)
+        break
+      }
+      const dayBefore = isoAdd(q.startDate, -1)
+      if (dayBefore < until) until = dayBefore
+    }
+    if (cut || until < p.startDate) continue
+    out.push({ ...p, endDate: until })
+  }
+  return out
 }
 
 export function seasonWindow(args: {
   today: string
   plan: SeasonPlanInput | null
   target: SeasonRace | null
+  /** History the user asked for (days back); defaults to 12 weeks. */
+  historyDays?: number
+  /** Picked race: always inside the window, with its lead-up. */
+  selected?: SeasonRace | null
 }): { start: string; end: string } {
-  const { today, plan, target } = args
-  const floor = isoAdd(today, -SEASON_MAX_HISTORY_DAYS)
-  const back = isoAdd(today, -SEASON_HISTORY_DAYS)
-  const start = maxIso(floor, plan ? minIso(plan.startDate, back) : back)
+  const { today, plan, target, selected } = args
+  const history = Math.min(args.historyDays ?? SEASON_HISTORY_DAYS, SEASON_HARD_MAX_HISTORY_DAYS)
+  const floor = isoAdd(today, -Math.max(SEASON_MAX_HISTORY_DAYS, history))
+  const back = isoAdd(today, -history)
+  let start = maxIso(floor, plan ? minIso(plan.startDate, back) : back)
   let end = isoAdd(today, SEASON_DEFAULT_LOOKAHEAD_DAYS)
   if (plan && plan.endDate > end) end = plan.endDate
   if (target) end = maxIso(isoAdd(target.date, SEASON_RACE_PAD_DAYS), plan?.endDate ?? target.date)
+  if (selected) {
+    start = minIso(start, maxIso(isoAdd(today, -SEASON_HARD_MAX_HISTORY_DAYS), isoAdd(selected.date, -SEASON_RACE_LEAD_DAYS)))
+    end = maxIso(end, isoAdd(selected.date, SEASON_RACE_PAD_DAYS))
+  }
   return { start, end }
 }
 
@@ -198,7 +262,8 @@ export function phaseBands(plan: SeasonPlanInput | null, weeks: SeasonPlanWeekIn
     const phase = asPhase(w.phase)
     if (!phase) continue
     const start = isoAdd(plan.startDate, (w.weekNumber - 1) * 7)
-    const end = isoAdd(start, 6)
+    if (start > plan.endDate) continue
+    const end = minIso(isoAdd(start, 6), plan.endDate)
     const last = out[out.length - 1]
     if (last && last.phase === phase && last.toWeek === w.weekNumber - 1) {
       last.end = end
@@ -277,8 +342,11 @@ export function hrvStatusByDay(
 
 export function buildSeason(input: BuildSeasonInput): SeasonResponse {
   const { today, plan } = input
-  const { races, target } = resolveRaces(input.races, input.planRaces, today)
-  const { start, end } = seasonWindow({ today, plan, target })
+  const { races, target, selected } = resolveRaces(input.races, input.planRaces, today, {
+    selectedId: input.selectedRaceId,
+    pastPriorities: input.pastPlanRaces,
+  })
+  const { start, end } = seasonWindow({ today, plan, target, historyDays: input.historyDays, selected })
   const lpm = loadPerMinute(input.activities, today)
 
   /* planned per day */
@@ -287,7 +355,7 @@ export function buildSeason(input: BuildSeasonInput): SeasonResponse {
   const markers: SeasonMarker[] = []
   for (const s of input.planned) {
     if (s.scheduledDate < start || s.scheduledDate > end) continue
-    const key = `${s.sessionKey}:${s.weekNumber}`
+    const key = plannedKey(s)
     planned.push({
       key,
       date: s.scheduledDate,
@@ -372,7 +440,7 @@ export function buildSeason(input: BuildSeasonInput): SeasonResponse {
 
   /* days */
   const days: SeasonDay[] = []
-  for (let d = start, i = 0; d <= end && i < 3 * 366; d = isoAdd(d, 1), i++) {
+  for (let d = start, i = 0; d <= end && i < 5 * 366; d = isoAdd(d, 1), i++) {
     const lbs = loadByDay.get(d) ?? emptySports()
     const mbs = minByDay.get(d) ?? emptySports()
     for (const k of SEASON_SPORTS) {
@@ -399,11 +467,16 @@ export function buildSeason(input: BuildSeasonInput): SeasonResponse {
     })
   }
 
-  const phases = phaseBands(plan, input.planWeeks)
-  const weeks = aggregateWeeks(days, plan, input.planWeeks)
+  const pastPlans = input.pastPlans ?? []
+  const phases = [
+    ...pastPlans.flatMap((p) => phaseBands(p.plan, p.weeks)),
+    ...phaseBands(plan, input.planWeeks),
+  ].sort((a, b) => a.start.localeCompare(b.start))
+  const weeks = aggregateWeeks(days, plan, input.planWeeks, pastPlans)
 
   const nowPoint = fitnessByDay.get(today) ?? last
   const endPoint = fitnessByDay.get(target?.date ?? end)
+  const selectedPoint = selected ? fitnessByDay.get(selected.date) : undefined
 
   return {
     today,
@@ -411,7 +484,9 @@ export function buildSeason(input: BuildSeasonInput): SeasonResponse {
     end,
     plan: plan ? { id: plan.id, name: plan.name, startDate: plan.startDate, endDate: plan.endDate } : null,
     targetRace: target,
+    selectedRace: selected,
     races: races.filter((r) => r.date >= start && r.date <= end),
+    allRaces: races,
     phases: phases.filter((p) => p.end >= start && p.start <= end),
     days,
     weeks,
@@ -423,6 +498,8 @@ export function buildSeason(input: BuildSeasonInput): SeasonResponse {
       atlNow: nowPoint?.atl ?? null,
       tsbNow: nowPoint?.tsb ?? null,
       projectedEndCtl: endPoint?.ctl ?? null,
+      selectedRaceCtl: selectedPoint?.ctl ?? null,
+      selectedRaceTsb: selectedPoint?.tsb ?? null,
       loadPerMin: lpm,
     },
   }
@@ -433,8 +510,10 @@ export function aggregateWeeks(
   days: SeasonDay[],
   plan: SeasonPlanInput | null,
   planWeeks: SeasonPlanWeekInput[],
+  pastPlans: SeasonPastPlanInput[] = [],
 ): SeasonWeek[] {
   const byNumber = new Map(planWeeks.map((w) => [w.weekNumber, w]))
+  const pastByNumber = pastPlans.map((p) => ({ ...p, byNumber: new Map(p.weeks.map((w) => [w.weekNumber, w])) }))
   const out: SeasonWeek[] = []
   let cur: SeasonWeek | null = null
   for (const d of days) {
@@ -451,6 +530,20 @@ export function aggregateWeeks(
           weekNumber = n
           phase = asPhase(w.phase)
           targetMin = w.targetLoad
+        }
+      }
+      if (weekNumber === null) {
+        // Not in the active plan: look for the archived plan that covered this week.
+        const mid = isoAdd(ws, 3)
+        for (const p of pastByNumber) {
+          if (mid < p.plan.startDate || mid > p.plan.endDate) continue
+          const n = Math.floor(daysBetween(p.plan.startDate, mid) / 7) + 1
+          const w = p.byNumber.get(n)
+          if (!w) continue
+          weekNumber = n
+          phase = asPhase(w.phase)
+          targetMin = w.targetLoad
+          break
         }
       }
       cur = {

@@ -26,7 +26,7 @@ export type WorkoutSettingsResult = {
 const TTL_MS = 5 * 60 * 1000
 const cache = new Map<string, { at: number; value: WorkoutSettingsResult }>()
 
-const SPORT_TYPE: Record<WorkoutSport, string> = { bike: 'Ride', run: 'Run' }
+const SPORT_TYPE: Record<WorkoutSport, string> = { bike: 'Ride', run: 'Run', swim: 'Swim' }
 
 function fromAthlete(
   athlete: Record<string, unknown> | null | undefined,
@@ -40,13 +40,14 @@ function fromAthlete(
   const settings = {
     bike: sportSettingsFromIntervals(pick('bike'), resting),
     run: sportSettingsFromIntervals(pick('run'), resting),
+    swim: sportSettingsFromIntervals(pick('swim'), resting),
   }
   const counts = (sport: WorkoutSport): ZoneCounts => ({
     power: settings[sport].powerZones?.length || 7,
     hr: settings[sport].hrZones?.length || 7,
     pace: settings[sport].paceZones?.length || 7,
   })
-  return { settings, zoneCounts: { bike: counts('bike'), run: counts('run') }, source, fetchedAt }
+  return { settings, zoneCounts: { bike: counts('bike'), run: counts('run'), swim: counts('swim') }, source, fetchedAt }
 }
 
 export async function loadIntervalsCreds(userId: string): Promise<IntervalsIcuCredentials | null> {

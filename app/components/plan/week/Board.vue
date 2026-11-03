@@ -28,6 +28,10 @@
 import { sessionLogKey, type ApiPlanSession, type ApiSessionLogEntry } from '~~/shared/schemas/plan'
 import { isHighIntensity, type RuleIssue } from '~~/shared/planRules'
 import { useDragSession, type DropTarget } from '~/composables/useDragSession'
+import { VERDICT, type Verdict } from '~/utils/plan-outcome'
+
+/** A synced workout no session claimed (the weekly review's extras). */
+type BoardExtra = { workoutId: string; date: string; sport: string; title: string; durationMin: number }
 
 const props = withDefaults(
   defineProps<{
@@ -51,6 +55,10 @@ const props = withDefaults(
     isRaceWeek?: boolean
     /** Show the cross-week edge zones while dragging. */
     allowCrossWeek?: boolean
+    /** How each session went (by session id); colours the done marker. */
+    verdicts?: Record<number, Verdict>
+    /** Unplanned workouts, shown as dashed chips on their day. */
+    extras?: BoardExtra[]
   }>(),
   {
     seedLoad: null,
@@ -61,6 +69,8 @@ const props = withDefaults(
     planEndDate: undefined,
     isRaceWeek: false,
     allowCrossWeek: true,
+    verdicts: () => ({}),
+    extras: () => [],
   },
 )
 const emit = defineEmits<{
@@ -134,10 +144,13 @@ const days = computed(() => {
       .sort((a, b) => a.sessionKey.localeCompare(b.sessionKey))
       .map((s) => {
         const log = props.logs[sessionLogKey(s.sessionKey, s.weekNumber)]
+        const verdict = props.verdicts[s.id] ?? (log?.status === 'completed' ? 'hit' : log?.status === 'skipped' ? 'skipped' : 'pending')
         return {
           ...s,
-          done: log?.status === 'completed',
-          skipped: log?.status === 'skipped',
+          verdict,
+          done: verdict === 'hit' || verdict === 'over' || verdict === 'under',
+          skipped: verdict === 'skipped',
+          missed: verdict === 'missed',
           color: sportColor(s.type),
           hard: isHighIntensity(s),
           movedTo: inWeek.has(s.scheduledDate) ? null : s.scheduledDate,
@@ -153,6 +166,7 @@ const days = computed(() => {
       iso,
       dateNum: Number(iso.slice(8, 10)),
       sessions,
+      extras: props.extras.filter((e) => e.date === iso),
       minutes: p.minutes,
       load: p.load,
       loadDelta: p.load - b.load,
@@ -530,8 +544,9 @@ function onCancelPending() {
       </button>
     </div>
 
-    <div class="overflow-x-auto -mx-1 px-1 pb-1" @dragleave="onDragLeave">
-      <div class="grid grid-cols-7 gap-2 min-w-[680px] md:min-w-0">
+    <div class="pb-1" @dragleave="onDragLeave">
+      <!-- Phones: one row per day. From md: seven columns. -->
+      <div class="grid grid-cols-1 md:grid-cols-7 gap-1.5 md:gap-2">
         <div
           v-for="d in days"
           :key="d.day"
@@ -539,7 +554,7 @@ function onCancelPending() {
           tabindex="0"
           :data-drop="d.day"
           :aria-label="`${d.label} ${d.dateNum}, ${d.sessions.length} session${d.sessions.length === 1 ? '' : 's'}`"
-          class="rounded-card-tight border p-2 flex flex-col gap-1.5 min-h-[150px] cursor-pointer transition focus-coral"
+          class="rounded-card-tight border p-2 flex flex-row flex-wrap md:flex-col md:flex-nowrap gap-2 md:gap-1.5 min-h-[52px] md:min-h-[150px] cursor-pointer transition focus-coral"
           :class="columnClass(d)"
           @click="emit('focus', d.day)"
           @keydown.enter="emit('focus', d.day)"
@@ -548,13 +563,14 @@ function onCancelPending() {
           @drop="onDrop({ kind: 'day', day: d.day }, $event)"
         >
           <!-- Header -->
-          <div class="flex items-baseline justify-between">
+          <div class="w-10 md:w-auto shrink-0 flex flex-col md:flex-row items-start md:items-baseline md:justify-between gap-0.5">
             <span class="text-[11px] font-mono uppercase tracking-mono" :class="d.isToday ? 'text-accent font-bold' : 'text-mute'">{{ d.label }}</span>
             <span class="font-display font-extrabold text-[15px] leading-none" :class="d.isToday ? 'text-accent' : ''">{{ d.dateNum }}</span>
+            <span v-if="d.minutes" class="md:hidden text-[10.5px] font-mono text-mute-2 tnum mt-0.5">{{ fmtMin(d.minutes) }}</span>
           </div>
 
           <!-- Inline rule warnings for the hovered target -->
-          <ul v-if="d.issues.length" class="flex flex-col gap-1">
+          <ul v-if="d.issues.length" class="flex flex-col gap-1 basis-full md:basis-auto order-last md:order-none">
             <li
               v-for="i in d.issues"
               :key="i.code + i.message"
@@ -567,7 +583,7 @@ function onCancelPending() {
           </ul>
 
           <!-- Session cards -->
-          <div class="flex flex-col gap-1.5 flex-1">
+          <div class="flex flex-row flex-wrap md:flex-col md:flex-nowrap gap-1.5 flex-1 min-w-0">
             <div
               v-for="s in d.sessions"
               :key="s.id"
@@ -577,9 +593,9 @@ function onCancelPending() {
               aria-roledescription="draggable session"
               :aria-grabbed="drag.draggingId.value === s.id"
               :aria-label="`${s.type} ${s.title}${s.durationMin ? `, ${fmtMin(s.durationMin)}` : ''}${s.hard ? ', hard' : ''}. Press M to move.`"
-              class="tp-card rounded-md border border-line bg-bg/70 pl-2 pr-1.5 py-1.5 relative overflow-hidden cursor-grab active:cursor-grabbing transition-opacity focus-coral"
+              class="tp-card rounded-md border border-line bg-bg/70 pl-2 pr-1.5 py-1.5 relative overflow-hidden cursor-grab active:cursor-grabbing transition-opacity focus-coral flex-1 basis-[calc(50%-3px)] min-w-0 md:basis-auto md:flex-none"
               :class="[
-                s.skipped ? 'opacity-55' : '',
+                s.skipped || s.missed ? 'opacity-60' : '',
                 drag.draggingId.value === s.id ? 'opacity-40 ring-1 ring-ink' : '',
                 drag.snapBackId.value === s.id ? 'tp-snapback ring-1 ring-danger' : '',
               ]"
@@ -598,13 +614,14 @@ function onCancelPending() {
                 <span class="flex items-center gap-1 shrink-0">
                   <span class="text-[11px] font-mono text-mute-2 tnum">{{ fmtMin(s.durationMin) }}</span>
                   <span
-                    v-if="s.done"
-                    class="w-3.5 h-3.5 rounded-full bg-positive text-white flex items-center justify-center text-[9px] leading-none"
-                    title="Completed"
-                  ><span aria-hidden="true">✓</span><span class="sr-only">Completed</span></span>
+                    v-if="s.verdict !== 'pending'"
+                    class="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] leading-none text-white"
+                    :style="{ background: VERDICT[s.verdict].color }"
+                    :title="VERDICT[s.verdict].label"
+                  ><span aria-hidden="true">{{ s.verdict === 'hit' ? '✓' : s.verdict === 'under' ? '½' : s.verdict === 'over' ? '!' : '✕' }}</span><span class="sr-only">{{ VERDICT[s.verdict].label }}</span></span>
                 </span>
               </div>
-              <div class="text-[11px] leading-tight font-medium truncate" :class="s.skipped ? 'line-through text-mute' : 'text-ink-2'">
+              <div class="text-[11px] leading-tight font-medium truncate" :class="s.skipped || s.missed ? 'line-through text-mute' : 'text-ink-2'">
                 {{ s.title }}
               </div>
               <div v-if="s.movedTo" class="text-[11px] font-mono text-mute mt-0.5">→ {{ fmtDate(s.movedTo) }}</div>
@@ -625,14 +642,31 @@ function onCancelPending() {
               <div class="text-[11px] leading-tight font-medium truncate text-ink-2">{{ d.ghost.title }}</div>
             </div>
 
+            <!-- Unplanned workouts (not draggable: they're done, not planned) -->
+            <NuxtLink
+              v-for="e in d.extras"
+              :key="e.workoutId"
+              :to="`/activities/${e.workoutId}`"
+              class="rounded-md border border-dashed pl-2 pr-1.5 py-1.5 relative overflow-hidden flex-1 basis-[calc(50%-3px)] min-w-0 md:basis-auto md:flex-none hover:bg-bg transition focus-coral"
+              :style="{ borderColor: `color-mix(in srgb, ${sportColor(e.sport)} 60%, transparent)` }"
+              :title="`Unplanned: ${e.title}`"
+              @click.stop
+            >
+              <div class="flex items-center justify-between gap-1 mb-0.5">
+                <span class="text-[11px] font-mono uppercase tracking-mono font-bold" :style="{ color: sportColor(e.sport) }">+ {{ e.sport }}</span>
+                <span class="text-[11px] font-mono text-mute-2 tnum shrink-0">{{ fmtMin(e.durationMin) }}</span>
+              </div>
+              <div class="text-[11px] leading-tight font-medium truncate text-ink-2">{{ e.title }}</div>
+            </NuxtLink>
+
             <!-- Rest day -->
-            <div v-if="d.sessions.length === 0 && !d.ghost" class="flex-1 flex items-center justify-center">
+            <div v-if="d.sessions.length === 0 && d.extras.length === 0 && !d.ghost" class="flex-1 flex items-center md:justify-center">
               <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2">rest</span>
             </div>
           </div>
 
           <!-- Footer: minutes + intensity-weighted load bar (live while dragging) -->
-          <div v-if="d.minutes > 0 || dragging" class="pt-1 border-t border-line/60">
+          <div v-if="d.minutes > 0 || dragging" class="hidden md:block pt-1 border-t border-line/60">
             <div class="flex items-baseline justify-between text-[11px] font-mono tnum">
               <span class="text-mute">
                 {{ d.minutes ? fmtMin(d.minutes) : '—' }}

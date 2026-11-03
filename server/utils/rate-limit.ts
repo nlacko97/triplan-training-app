@@ -27,6 +27,7 @@ export const RATE_LIMITS = {
   planGenerationDaily: { key: 'plan_generation', limit: 2, windowSeconds: DAY_SECONDS },
   planGenerationWeekly: { key: 'plan_generation_weekly', limit: 5, windowSeconds: 7 * DAY_SECONDS },
   syncManual: { key: 'manual_sync', limit: 10, windowSeconds: 3600 },
+  weekFillDaily: { key: 'week_fill', limit: 6, windowSeconds: DAY_SECONDS },
 } as const satisfies Record<string, RateLimitOptions>
 
 /**

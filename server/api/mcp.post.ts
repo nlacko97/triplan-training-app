@@ -1,9 +1,10 @@
 import { createCoachData } from '../services/coachTools/data'
 import { handleMcpMessage, userForToken } from '../services/coachTools/mcp'
+import { createDraftWriter } from '../services/plan/weekDraft'
 import type { ToolContext } from '../services/coachTools/types'
 
 /**
- * POST /api/mcp: read-only MCP endpoint over the coach tools
+ * POST /api/mcp: MCP endpoint over the read + draft coach tools
  * (services/coachTools/mcp.ts). Auth: `Authorization: Bearer <token>` matched
  * against COACH_MCP_TOKENS; the token decides whose data the tools read.
  *
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
     return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request (batches are not supported)' } }
   }
   let ctx: ToolContext | null = null
-  const reply = await handleMcpMessage(body, async () => (ctx ??= { data: await createCoachData(userId) }))
+  const reply = await handleMcpMessage(body, async () => (ctx ??= { data: await createCoachData(userId), drafts: createDraftWriter(userId) }))
   if (!reply) {
     setResponseStatus(event, 202)
     return null

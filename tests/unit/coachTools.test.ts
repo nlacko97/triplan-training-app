@@ -47,6 +47,8 @@ describe('registry + runTool', () => {
       find_similar_sessions: { id: 'i100' },
       get_activities: { days: 60 },
       get_wellness_trend: { days: 90 },
+      get_planned_workout: { date: '2026-10-24' },
+      check_workout: { sport: 'run', text: '5x\n- 1km 4:40/km Pace\n- 2m Z1 HR', minutes: 60 },
     }
     for (const t of toolsOfKind('read')) {
       const out = await call(t.name, args[t.name] ?? {}, fx)
@@ -316,5 +318,96 @@ describe('resolveWindow', () => {
   it('caps the window and defaults to today', () => {
     expect(resolveWindow({}, TODAY, 7, 30)).toEqual({ from: '2026-10-16', to: TODAY, days: 7 })
     expect(resolveWindow({ from: '2025-01-01' }, TODAY, 7, 30).from).toBe('2026-09-23')
+  })
+})
+
+describe('structured workout tools', () => {
+  const easyRide = {
+    warmup: [],
+    main: [{ kind: 'step', cue: null, seconds: 3600, metres: null, target: { unit: 'pct_ftp', low: 60, high: 70 }, cadence_rpm: null, ramp: false, max_effort: false, lap_button: false, rest: false }],
+    cooldown: [],
+  }
+  const hardRide = { ...easyRide, main: [{ ...easyRide.main[0], target: { unit: 'pct_ftp', low: 95, high: 100 } }] }
+
+  function withDrafts() {
+    const fx = buildFixture()
+    const saved: Any[] = []
+    const drafts = {
+      async weekContext(date: string) {
+        if (date < '2026-10-19') return { error: 'outside' }
+        return {
+          planId: 9,
+          weekNumber: 2,
+          weekOf: '2026-10-26',
+          targetMinutes: 240,
+          fixed: [],
+          existing: [{ sessionKey: 'tue_pm_bike', date: '2026-10-27', type: 'bike', title: 'Easy ride', durationMin: 60, workoutText: '- 1h 60-70%' }],
+        }
+      },
+      async save(d: Any) {
+        saved.push(d)
+        return { id: 77 }
+      },
+    }
+    return { fx: { ...fx, ctx: { ...fx.ctx, drafts } }, saved }
+  }
+
+  it('check_workout reads existing text back as a spec and reports what it fixed', async () => {
+    const out = await call('check_workout', { sport: 'run', text: '5x\n- 1km 4:40/km Pace\n- 2m Z1 HR', minutes: 60 })
+    expect(out.spec.main[0].kind).toBe('repeat')
+    expect(out.text).toContain('5x')
+    expect(out.fixes.join()).toMatch(/warmup/)
+  })
+
+  it('check_workout returns problems for the model to fix', async () => {
+    const out = await call('check_workout', { sport: 'run', workout: easyRide })
+    expect(out.ok).toBe(false)
+    expect(out.problems.join()).toMatch(/% FTP targets don't work for a run/)
+  })
+
+  it('get_planned_workout gives the session key and an editable spec', async () => {
+    const out = await call('get_planned_workout', { date: '2026-10-24' })
+    expect(out.sessions[0].key).toBe('sat_track')
+    expect(out.sessions[0].spec.main[0]).toMatchObject({ kind: 'repeat', reps: 5 })
+  })
+
+  it('draft_week saves a checked draft and reports week-level problems', async () => {
+    const { fx, saved } = withDrafts()
+    const out = await call(
+      'draft_week',
+      {
+        week_of: '2026-10-28',
+        rationale: 'test',
+        sessions: [
+          { date: '2026-10-27', slot: 'pm', type: 'bike', title: 'Threshold', description: null, minutes: 60, intent: 'hard', workout: hardRide },
+          { date: '2026-10-28', slot: 'pm', type: 'bike', title: 'Threshold 2', description: null, minutes: 60, intent: 'hard', workout: hardRide },
+        ],
+      },
+      fx,
+    )
+    expect(out).toMatchObject({ status: 'saved_as_draft', draft_id: 77, week: 2 })
+    expect(out.problems.join()).toMatch(/consecutive days.*outline asks for 216–264/)
+    expect(saved[0].summary.kind).toBe('week')
+    expect(saved[0].sessions).toHaveLength(2)
+  })
+
+  it('draft_session_edit keeps the session key and checks against the rest of the week', async () => {
+    const { fx, saved } = withDrafts()
+    const bad = await runTool('draft_session_edit', { key: 'nope', date: '2026-10-27', reason: 'x', session: { slot: 'pm', type: 'bike', title: 'x', description: null, minutes: 60, intent: 'easy', workout: easyRide } }, fx.ctx)
+    expect(bad.ok).toBe(false)
+    const out = await call(
+      'draft_session_edit',
+      { key: 'tue_pm_bike', date: '2026-10-28', reason: 'moved', session: { slot: 'pm', type: 'bike', title: 'Easy ride (Wed)', description: null, minutes: 60, intent: 'easy', workout: easyRide } },
+      fx,
+    )
+    expect(out.status).toBe('saved_as_draft')
+    expect(saved[0].summary.kind).toBe('edit')
+    expect(saved[0].sessions[0]).toMatchObject({ sessionKey: 'tue_pm_bike', replacesKey: 'tue_pm_bike', date: '2026-10-28' })
+  })
+
+  it('accepts the compacted spec from get_planned_workout straight back', async () => {
+    const planned = await call('get_planned_workout', { date: '2026-10-24' })
+    const out = await call('check_workout', { sport: 'run', workout: planned.sessions[0].spec })
+    expect(out.text).toContain('5x\n- 1km 4:40/km Pace')
   })
 })

@@ -21,7 +21,7 @@ const error = ref<string | null>(null)
 const queryRange = computed(() => {
   const [y, m] = monthAnchor.value.split('-').map(Number)
   const from = new Date(y!, m! - 1, 1)
-  from.setDate(from.getDate() - 7)
+  from.setDate(from.getDate() - 14) // covers the previous week of the first grid row
   const to = new Date(y!, m!, 0)
   to.setDate(to.getDate() + 14)
   return { from: localIsoDate(from), to: localIsoDate(to) }
@@ -118,7 +118,15 @@ const plannedData = computed(() => {
   return { byCell, bySessions }
 })
 const plannedByDate = computed(() => plannedData.value.byCell)
+const plannedSessionsByDate = computed(() => plannedData.value.bySessions)
 const plannedForSelected = computed(() => plannedData.value.bySessions[selectedDate.value] ?? [])
+
+/** Hop to another week from the week card; pull the month view along if needed. */
+function selectWeekDay(d: string) {
+  selectedDate.value = d
+  const anchor = `${d.slice(0, 7)}-01`
+  if (anchor !== monthAnchor.value) monthAnchor.value = anchor
+}
 
 const selectedActivities = computed(() =>
   activities.value
@@ -227,6 +235,14 @@ const sportRows = computed(() => {
         :planned="plannedByDate"
         @select="(d) => (selectedDate = d)"
         @change-month="(m) => (monthAnchor = m)"
+      />
+
+      <!-- Selected week: per-discipline progress -->
+      <CalendarWeekFocus
+        :activities="activities"
+        :selected-date="selectedDate"
+        :planned="plannedSessionsByDate"
+        @select="(d) => selectWeekDay(d)"
       />
 
       <!-- Month highlights — standout sessions -->

@@ -9,6 +9,8 @@ import type { FitnessPoint } from '../../../server/services/insights/fitness'
 import type { ActivityRecord, CoachData, MetricsPayload, PlanWindow, WellnessDay } from '../../../server/services/coachTools/types'
 import type { GarminDay } from '../../../shared/types/garmin'
 import type { ApiNote } from '../../../shared/schemas/notes'
+import { sportSettingsFromIntervals } from '../../../shared/workout/resolve'
+import intervalsAthlete from './intervals-athlete.json'
 
 export const TODAY = '2026-10-22'
 
@@ -373,6 +375,16 @@ export function buildFixture(overrides: { notes?: ApiNote[]; wellnessUpTo?: stri
     },
     async getDurability() {
       return new Map()
+    },
+    async getWorkoutSettings() {
+      const sport = (raw: unknown) => sportSettingsFromIntervals(raw as Record<string, unknown>, intervalsAthlete.icu_resting_hr)
+      const counts = { power: 7, hr: 7, pace: 7 }
+      return {
+        settings: { bike: sport(intervalsAthlete.ride), run: sport(intervalsAthlete.run), swim: sport(intervalsAthlete.swim) },
+        zoneCounts: { bike: counts, run: counts, swim: counts },
+        source: 'cached' as const,
+        fetchedAt: null,
+      }
     },
   }
   return { data, ctx: { data }, records, calls }

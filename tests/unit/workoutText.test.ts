@@ -16,7 +16,7 @@ import type { WorkoutStep } from '~~/shared/workout/types'
  */
 
 type Case = {
-  type: 'Run' | 'Ride'
+  type: 'Run' | 'Ride' | 'Swim'
   description: string
   moving_time: number | null
   distance: number | null
@@ -24,10 +24,23 @@ type Case = {
   steps: WorkoutStep[]
 }
 const cases = (corpus as { cases: Case[] }).cases
-const sportOf = (c: Case): 'run' | 'bike' => (c.type === 'Run' ? 'run' : 'bike')
+const sportOf = (c: Case): 'run' | 'bike' | 'swim' => (c.type === 'Run' ? 'run' : c.type === 'Swim' ? 'swim' : 'bike')
 const settings = {
   bike: sportSettingsFromIntervals(athlete.ride as Record<string, unknown>, athlete.icu_resting_hr),
   run: sportSettingsFromIntervals(athlete.run as Record<string, unknown>, athlete.icu_resting_hr),
+  swim: sportSettingsFromIntervals(athlete.swim as Record<string, unknown>, athlete.icu_resting_hr),
+}
+
+/**
+ * Swim settings on intervals have no pace zones, and for a swim step it can't
+ * pace (pace zone, HR or no target) intervals assumes 10 km/h. We estimate
+ * from the athlete's threshold pace instead, so only swims paced by % or
+ * absolute pace are held to intervals' estimates.
+ */
+const estimable = (c: Case): boolean => {
+  if (c.type !== 'Swim') return true
+  const flat = c.steps.flatMap((s) => s.steps ?? [s])
+  return flat.every((s) => s.pace?.units !== 'pace_zone' && (s.distance === undefined || s.pace !== undefined))
 }
 
 /**
@@ -55,6 +68,7 @@ describe('resolveWorkout matches intervals.icu estimates', () => {
   const parsedOk = cases.filter(
     (c) =>
       !KNOWN_DIVERGENT.has(c.description) &&
+      estimable(c) &&
       compareDocs(parseWorkout(c.description, { sport: sportOf(c) }).doc, { steps: c.steps }).length === 0,
   )
 

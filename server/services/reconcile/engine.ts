@@ -538,6 +538,9 @@ function listSingleCandidates(
 
     const typeScore = compatibilityScore(session.sessionType, workout.type, false)
     if (typeScore <= 0) continue
+    // On another day the length has to roughly agree: a 14′ core session two
+    // days later is not the planned 40′ gym session.
+    if (dayDiff !== 0 && durationScore(session.plannedDurationMin, workout.durationMin) < 0.5) continue
 
     const plannedMidday = (toDateMs(session.sessionDate) ?? 0) + 12 * 60 * 60 * 1000
     const startMs = workout.startMs ?? null
@@ -668,12 +671,21 @@ function assignMatches(
   const assigned = new Set<string>()
   const usedWorkouts = new Set<string>()
 
+  // Sessions ticked done before any activity was paired: still locked, but
+  // they take the best free activity instead of staying empty forever.
+  const lockedEmpty = new Set<string>()
+
   for (const session of planned) {
     const existing = args.existingMatches[session.sessionKey] ?? null
     const manualLog = args.manualLogsByKey[session.sessionKey] ?? null
     const existingReasons = existing?.reasonCodes ?? []
 
-    if (hasManualOverride(manualLog)) {
+    if (hasManualOverride(manualLog) && manualLog?.completed === true && !existing?.primaryWorkoutId) {
+      lockedEmpty.add(session.sessionKey)
+    } else if (hasManualOverride(manualLog)) {
+      // A locked session keeps its activity, so nothing else may take it.
+      if (existing?.primaryWorkoutId) usedWorkouts.add(existing.primaryWorkoutId)
+      if (existing?.secondaryWorkoutId) usedWorkouts.add(existing.secondaryWorkoutId)
       matches[session.sessionKey] = {
         sessionKey: session.sessionKey,
         sessionId: session.sessionId,
@@ -693,6 +705,7 @@ function assignMatches(
     }
 
     if (
+      !lockedEmpty.has(session.sessionKey) &&
       existing?.status === 'matched_auto' &&
       existing.primaryWorkoutId &&
       existingReasons.includes('accepted_review')
@@ -716,7 +729,7 @@ function assignMatches(
       }
     }
 
-    if (existing?.status === 'unmatched' && existingReasons.includes('rejected_review')) {
+    if (!lockedEmpty.has(session.sessionKey) && existing?.status === 'unmatched' && existingReasons.includes('rejected_review')) {
       matches[session.sessionKey] = {
         sessionKey: session.sessionKey,
         sessionId: session.sessionId,
@@ -779,6 +792,26 @@ function assignMatches(
     if (matches[session.sessionKey]) continue
     const candidates = candidateMap[session.sessionKey] ?? []
     const choice = chosen[session.sessionKey] ?? null
+
+    if (lockedEmpty.has(session.sessionKey)) {
+      const existing = args.existingMatches[session.sessionKey] ?? null
+      matches[session.sessionKey] = {
+        sessionKey: session.sessionKey,
+        sessionId: session.sessionId,
+        weekNumber: session.weekNumber,
+        status: 'manual_locked',
+        confidence: choice?.score ?? existing?.confidence ?? null,
+        primaryWorkoutId: choice?.primaryWorkoutId ?? null,
+        secondaryWorkoutId: choice?.secondaryWorkoutId ?? null,
+        candidateWorkoutIds: choice?.workoutIds ?? [],
+        reasonCodes: choice ? ['manual_override_locked', 'attached_to_log'] : ['manual_override_locked'],
+        algorithmVersion: RECONCILIATION_ALGORITHM_VERSION,
+        matchedAt: choice ? new Date().toISOString() : (existing?.matchedAt ?? null),
+        updatedAt: new Date().toISOString(),
+      }
+      summary.manualLocked += 1
+      continue
+    }
 
     if (!choice) {
       const best = candidates[0] ?? null

@@ -7,6 +7,7 @@ import type { GarminDay } from '~~/shared/types/garmin'
 import type { ApiNote, NoteKind } from '~~/shared/schemas/notes'
 import type { ZoneBand } from '~~/shared/schemas/zones'
 import type { ThresholdValues } from '../../db/schema/athlete'
+import type { WorkoutSettingsResult } from '../workouts/settings'
 
 /**
  * Coaching tool layer: typed, user-scoped, provider-agnostic.
@@ -17,9 +18,12 @@ import type { ThresholdValues } from '../../db/schema/athlete'
  * athlete (see data.ts), so a tool cannot reach another user's rows and the
  * model never writes SQL. Write tools (`kind: 'propose'`) only return a
  * proposal; the UI applies it after the athlete confirms (proposals.ts).
+ * Draft tools (`kind: 'draft'`) save a week draft or a session change through
+ * `ToolContext.drafts`; it reaches the plan only when the athlete accepts it in
+ * the app (Plan page).
  */
 
-export type ToolKind = 'read' | 'propose'
+export type ToolKind = 'read' | 'propose' | 'draft'
 
 export type CoachTool<I extends z.ZodType = z.ZodType, O = unknown> = {
   name: string
@@ -34,7 +38,34 @@ export function defineTool<I extends z.ZodType, O>(tool: CoachTool<I, O>): Coach
   return tool
 }
 
-export type ToolContext = { data: CoachData }
+export type ToolContext = { data: CoachData; drafts?: DraftWriter }
+
+/** The plan week a draft is for, as the draft tools need it. */
+export type DraftWeekContext = {
+  planId: number
+  weekNumber: number
+  /** Monday of the week. */
+  weekOf: string
+  /** Outline minutes for the week (null when the plan has no outline). */
+  targetMinutes: number | null
+  /** Pre-placed sessions for the week that the draft must plan around (tests). */
+  fixed: import('~~/shared/schemas/plan').PlanSessionAi[]
+  /** The week's effective sessions now in the plan. */
+  existing: Array<{ sessionKey: string; date: string; type: string; title: string; durationMin: number | null; workoutText: string | null }>
+}
+
+/** Saves drafts for one athlete's active plan (server/services/plan/weekDraft.ts). */
+export interface DraftWriter {
+  weekContext(date: string): Promise<DraftWeekContext | { error: string }>
+  save(draft: {
+    planId: number
+    weekNumber: number
+    rationale: string | null
+    context: string | null
+    sessions: import('~~/shared/schemas/weekDraft').WeekDraftSession[]
+    summary: import('~~/shared/schemas/weekDraft').WeekDraftSummary
+  }): Promise<{ id: number }>
+}
 
 export type ActivityRecord = {
   externalId: string
@@ -86,6 +117,8 @@ export type PlanSessionLite = {
   description: string | null
   /** intervals.icu workout text when the session has one (pushed verbatim). */
   workoutText: string | null
+  /** The session's target (zone, rpe, power, pace, HR, notes), overrides applied. */
+  target?: Record<string, unknown>
   moved: boolean
 }
 
@@ -118,4 +151,6 @@ export interface CoachData {
   listRaces(fromIso: string): Promise<RaceLite[]>
   listNotes(filter: { kinds?: NoteKind[]; includeArchived?: boolean }): Promise<ApiNote[]>
   getDurability(externalIds: string[]): Promise<Map<string, DurabilityRecord>>
+  /** The athlete's intervals.icu sport settings: workout targets resolve against these. */
+  getWorkoutSettings(): Promise<WorkoutSettingsResult>
 }

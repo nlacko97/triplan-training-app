@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mergePlanSessions, type MergeableSessionRow } from '../../server/utils/plan-merge'
-import { buildReconcilePlanned } from '../../server/services/reconcile/planned'
+import { buildReconcilePlanned, testSport } from '../../server/services/reconcile/planned'
 import { fromDbTaskId, toDbTaskId, dbTaskIdFor } from '../../server/services/reconcile/ids'
 import { reconcilePlanSessions, type WorkoutInput } from '../../server/services/reconcile/engine'
 
@@ -211,5 +211,15 @@ describe('reconcile task ids', () => {
     expect(fromDbTaskId(id)).toBe('task_review_match_sat_long_run_2')
     expect(fromDbTaskId('task_confirm_skip_x_1')).toBe('task_confirm_skip_x_1')
     expect(toDbTaskId(1, 'a')).not.toBe(toDbTaskId(2, 'a'))
+  })
+})
+
+describe('testSport', () => {
+  it('reads the sport of a test session from its words', () => {
+    expect(testSport('FTP test — 20′ TT on the trainer')).toBe('bike')
+    expect(testSport('5k TT — Cluj Arena 9:00')).toBe('run')
+    expect(testSport('CSS test 400 + 200')).toBe('swim')
+    expect(testSport('Critical speed 3k + 800')).toBe('run')
+    expect(testSport('Benchmark')).toBeNull()
   })
 })

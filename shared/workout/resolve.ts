@@ -352,6 +352,7 @@ function resolvePace(spec: TargetSpec, s: SportSettings): Resolved {
 const PRIMARY_ORDER: Record<WorkoutSport, TargetKind[]> = {
   bike: ['power', 'hr', 'pace'],
   run: ['pace', 'hr', 'power'],
+  swim: ['pace', 'hr', 'power'],
 }
 
 type StepInfo = {
@@ -385,7 +386,7 @@ function resolveStep(step: WorkoutStep, sport: WorkoutSport, s: SportSettings): 
       else {
         const zones = s.paceZones?.length ? s.paceZones : DEFAULT_PACE_ZONES
         const z2 = zoneBounds(zones, 2, true)
-        v = s.thresholdPace && z2 ? (mid(z2) / 100) * s.thresholdPace : 1000 / 360
+        v = s.thresholdPace && z2 ? (mid(z2) / 100) * s.thresholdPace : sport === 'swim' ? 100 / 150 : 1000 / 360
       }
     }
     duration = Math.round(step.distance / v)

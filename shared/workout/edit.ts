@@ -35,7 +35,8 @@ function range(spec: TargetSpec, f: (v: number | string) => string): string {
 /** A target back to canonical syntax (`88-94%`, `Z2 Pace`, `4:30-4:45/km Pace`, …). */
 export function formatTarget(kind: 'power' | 'hr' | 'pace' | 'cadence', spec: TargetSpec, powerZoneCount = 7): string {
   const zone = (z: number | string, suffix = '') => {
-    if (typeof z === 'string') return `C${z.toUpperCase()}`
+    // Custom power zones are stored as "c1" and written CZ1.
+    if (typeof z === 'string') return `CZ${z.replace(/^c/i, '')}`
     return kind === 'power' && z === powerZoneCount + 2 ? 'SS' : `Z${z}${suffix}`
   }
   switch (spec.units) {

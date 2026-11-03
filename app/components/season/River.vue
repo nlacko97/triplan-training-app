@@ -21,6 +21,7 @@ import {
   HRV_FILL,
   HRV_LABEL,
   LEVEL_SPAN,
+  MIN_SPAN,
   PHASE_FILL,
   PHASE_TEXT,
   centerOn,
@@ -121,12 +122,19 @@ function goLevel(l: ZoomLevel) {
   animateTo(centerOn(view.value, centre, LEVEL_SPAN[l], total.value))
 }
 
+/** Frame [from, to] (ISO dates) — used when a race is picked. */
+function focusRange(from: string, to: string) {
+  const a = Math.max(0, dayIndex(from, props.data.start))
+  const b = Math.min(total.value - 1, dayIndex(to, props.data.start))
+  animateTo(clampView({ start: a, span: Math.max(MIN_SPAN, b - a + 1) }, total.value))
+}
+
 function resetView() {
   view.value = { start: 0, span: total.value }
 }
 watch(() => [props.data.start, props.data.end], resetView, { immediate: true })
 
-defineExpose({ goLevel, view })
+defineExpose({ goLevel, focusRange, view })
 
 /* ───────────── lanes ───────────── */
 const lanes = computed(() => {
@@ -364,7 +372,7 @@ const ctlArea = computed(() => {
 
 /* target race CTL end label */
 const raceCtl = computed(() => {
-  const t = props.data.targetRace
+  const t = props.data.selectedRace ?? props.data.targetRace
   const ln = lanes.value.fit
   if (!t || !ln || !props.layers.ctl) return null
   const i = dayIndex(t.date, props.data.start)
@@ -417,7 +425,7 @@ const phaseRects = computed(() => {
       const weeks = p.fromWeek === p.toWeek ? `wk ${p.fromWeek}` : `wk ${p.fromWeek}–${p.toWeek}`
       const full = `${label} · ${weeks}`
       const text = full.length * 5.6 + 10 < w ? full : label.length * 5.6 + 8 < w ? label : ''
-      return { key: `${p.phase}-${p.fromWeek}`, x: x0, w, fill: PHASE_FILL[p.phase], color: PHASE_TEXT[p.phase], text, boundary: xOf(a) }
+      return { key: `${p.start}-${p.phase}`, x: x0, w, fill: PHASE_FILL[p.phase], color: PHASE_TEXT[p.phase], text, boundary: xOf(a) }
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
 })
@@ -981,7 +989,7 @@ const ariaLabel = computed(
                 y1="21"
                 :y2="lanes.bottom"
                 :stroke="f.color"
-                :stroke-width="f.r.isTarget ? 2 : 1.25"
+                :stroke-width="f.r.isTarget || f.r.isSelected ? 2 : 1.25"
                 :stroke-dasharray="f.r.priority === 'A' ? undefined : '3 3'"
               />
               <path :d="`M${f.x},21 h9 l-3,4 l3,4 h-9 Z`" :fill="f.color" />
@@ -989,7 +997,7 @@ const ariaLabel = computed(
                 :x="f.x + 12"
                 y="29"
                 fill="var(--ink)"
-                :style="`font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: ${f.r.isTarget ? 700 : 500}`"
+                :style="`font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: ${f.r.isTarget || f.r.isSelected ? 700 : 500}`"
               >{{ f.label }}</text>
             </g>
           </g>

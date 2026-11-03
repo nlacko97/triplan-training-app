@@ -221,6 +221,7 @@ function blockCue(block: Block): string | undefined {
 export function workoutSportFor(type: PlanSessionType): WorkoutSport | null {
   if (type === 'run') return 'run'
   if (type === 'bike' || type === 'brick') return 'bike'
+  if (type === 'swim') return 'swim'
   return null
 }
 

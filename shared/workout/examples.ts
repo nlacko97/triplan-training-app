@@ -8,7 +8,7 @@ export type SyntaxItem = { code: string; note: string }
 export type SyntaxSection = { title: string; items: SyntaxItem[] }
 
 export function syntaxExamples(sport: WorkoutSport): SyntaxSection[] {
-  const run = sport === 'run'
+  const run = sport !== 'bike'
   const common: SyntaxSection[] = [
     {
       title: 'Steps',

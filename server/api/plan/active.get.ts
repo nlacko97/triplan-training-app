@@ -315,6 +315,7 @@ export default defineEventHandler(async (event): Promise<{ plan: ApiPlan | null 
       weeksCount: plan.weeksCount,
       status: plan.status as 'active' | 'archived',
       generatedBy: plan.generatedBy as 'ai' | 'manual',
+      fillMode: plan.generationMeta?.fillMode === 'rolling' ? 'rolling' : 'full',
       createdAt: plan.createdAt.toISOString(),
       summary,
       races,

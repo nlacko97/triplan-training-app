@@ -54,7 +54,10 @@ const pick = (s) =>
   Object.fromEntries(
     ['ftp', 'lthr', 'max_hr', 'threshold_pace', 'pace_units', 'power_zones', 'hr_zones', 'pace_zones', 'power_zone_names', 'hr_zone_names', 'pace_zone_names', 'mmp_model'].map((k) => [k, s[k]]),
   )
-const sport = (t) => pick(athlete.sportSettings.find((s) => s.types.includes(t)))
+const sport = (t) => {
+  const s = athlete.sportSettings.find((x) => x.types.includes(t))
+  return s ? pick(s) : null
+}
 
 const fr = await fetch(`${base}/folders`, {
   method: 'POST',
@@ -110,6 +113,7 @@ fs.writeFileSync(
       icu_resting_hr: athlete.icu_resting_hr,
       ride: sport('Ride'),
       run: sport('Run'),
+      swim: sport('Swim'),
     },
     null,
     1,

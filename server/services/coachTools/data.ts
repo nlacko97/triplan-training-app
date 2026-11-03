@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, lte } from 'drizzle-orm'
+import { getWorkoutSettings } from '../workouts/settings'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
 import { mergePlanSessions } from '../../utils/plan-merge'
@@ -183,6 +184,7 @@ export async function createCoachData(userId: string, opts: { today?: string } =
           durationMin: s.durationMin,
           description: s.description,
           workoutText: typeof s.target.workoutText === 'string' ? s.target.workoutText : null,
+          target: s.target,
           moved: s.moved,
         })),
       }
@@ -204,6 +206,10 @@ export async function createCoachData(userId: string, opts: { today?: string } =
 
     async getDurability(externalIds) {
       return (await loadDurabilityCache(db, userId, externalIds)).records
+    },
+
+    getWorkoutSettings() {
+      return getWorkoutSettings(userId)
     },
   }
 }

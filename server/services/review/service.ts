@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { useDb, schema } from '../../db/client'
 import { localTodayIso } from '../../utils/date-tz'
 import { mergePlanSessions } from '../../utils/plan-merge'
@@ -327,6 +328,63 @@ export async function getStoredReview(userId: string, planId: number, weekNumber
     // Table not migrated yet — behave as "nothing stored".
     return undefined
   }
+}
+
+/**
+ * When anything a week's review reads last changed: its reconciliation
+ * matches and session logs, the plan's overrides and moves, and the workouts
+ * in the week (synced or tombstoned). A stored review older than this is stale
+ * — e.g. the Sunday pass ran before the long ride synced, or a session was
+ * paired with an activity afterwards.
+ */
+export async function reviewInputsChangedAt(
+  userId: string,
+  planId: number,
+  weekNumber: number,
+  weekStartDate: string,
+  weekEndDate: string,
+): Promise<Date | null> {
+  const db = useDb()
+  const latest = (col: AnyPgColumn) => sql<string | null>`max(${col})`
+  const [m, l, o, c, w] = await Promise.all([
+    db
+      .select({ t: latest(schema.reconciliationMatches.updatedAt) })
+      .from(schema.reconciliationMatches)
+      .where(and(
+        eq(schema.reconciliationMatches.userId, userId),
+        eq(schema.reconciliationMatches.planId, planId),
+        eq(schema.reconciliationMatches.weekNumber, weekNumber),
+      )),
+    db
+      .select({ t: latest(schema.sessionLogs.updatedAt) })
+      .from(schema.sessionLogs)
+      .where(and(
+        eq(schema.sessionLogs.userId, userId),
+        eq(schema.sessionLogs.planId, planId),
+        eq(schema.sessionLogs.weekNumber, weekNumber),
+      )),
+    db
+      .select({ t: latest(schema.sessionScheduleOverrides.updatedAt) })
+      .from(schema.sessionScheduleOverrides)
+      .where(eq(schema.sessionScheduleOverrides.planId, planId)),
+    db
+      .select({ t: latest(schema.customWorkouts.updatedAt) })
+      .from(schema.customWorkouts)
+      .where(eq(schema.customWorkouts.planId, planId)),
+    db
+      .select({ t: sql<string | null>`greatest(max(${schema.intervalsIcuWorkouts.syncedAt}), max(${schema.intervalsIcuWorkouts.deletedAt}))` })
+      .from(schema.intervalsIcuWorkouts)
+      .where(and(
+        eq(schema.intervalsIcuWorkouts.userId, userId),
+        gte(schema.intervalsIcuWorkouts.workoutDate, weekStartDate),
+        lte(schema.intervalsIcuWorkouts.workoutDate, weekEndDate),
+      )),
+  ])
+  const times = [m, l, o, c, w]
+    .map((r) => r[0]?.t)
+    .filter((t): t is string => !!t)
+    .map((t) => new Date(t).getTime())
+  return times.length ? new Date(Math.max(...times)) : null
 }
 
 export async function persistReview(
