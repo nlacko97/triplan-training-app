@@ -16,9 +16,13 @@
  *   npx tsx server/scripts/garmin-sync.ts --user <id> --project
  *     Only re-projects stored Garmin rows into intervals_icu_workouts /
  *     _wellness (Garmin-only users; no Garmin API call).
+ *
+ *   npx tsx server/scripts/garmin-sync.ts --user <id> --recompute-local
+ *     Recomputes load + best efforts for every stored activity from the stored
+ *     FIT files, re-marks duplicates and re-projects (no Garmin API call).
  */
 import 'dotenv/config'
-import { connectGarminPersonal, syncGarminUser } from '../services/garmin/sync'
+import { connectGarminPersonal, recomputeGarminActivities, syncGarminUser } from '../services/garmin/sync'
 import { seedThresholdsFromIntervals } from '../services/load/thresholds'
 import { projectGarmin } from '../services/garmin/project'
 
@@ -36,6 +40,12 @@ async function main() {
   if (has('--project')) {
     const t0 = Date.now()
     log(`projection: ${JSON.stringify(await projectGarmin(user))} in ${Math.round((Date.now() - t0) / 1000)} s`)
+    process.exit(0)
+  }
+  if (has('--recompute-local')) {
+    const t0 = Date.now()
+    const res = await recomputeGarminActivities(user, log)
+    log(`recomputed in ${Math.round((Date.now() - t0) / 1000)} s: ${JSON.stringify(res)}`)
     process.exit(0)
   }
   if (has('--connect-env')) {

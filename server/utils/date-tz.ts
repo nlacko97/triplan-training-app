@@ -2,11 +2,11 @@
  * Timezone-aware calendar-date helpers. Server clocks run in UTC, but an
  * athlete in UTC+3 who trains at 01:00 lives on a different "today" than
  * `new Date().toISOString().slice(0, 10)`. These resolve dates in the
- * athlete's IANA zone (intervals_icu_config.timezone) and fall back to UTC
+ * athlete's IANA zone (`loadAthleteTimezone` in athlete-tz.ts) and fall back to UTC
  * when the zone is missing or invalid.
  */
 
-function isValidTimeZone(tz: string): boolean {
+export function isValidTimeZone(tz: string): boolean {
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: tz })
     return true

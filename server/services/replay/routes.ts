@@ -1,8 +1,9 @@
 /**
  * Server-side route geometry + lap fetching for replay/ghost. Talks to
- * intervals.icu (read-only GETs) and keeps a small in-memory cache of route
- * signatures — an activity's GPS track never changes, so a signature computed
- * once is good for the life of the process.
+ * intervals.icu (read-only GETs), or reads the stored FIT file for Garmin
+ * rows, and keeps a small in-memory cache of route signatures — an
+ * activity's GPS track never changes, so a signature computed once is good
+ * for the life of the process.
  */
 import {
   getActivityMap,
@@ -10,6 +11,7 @@ import {
   type IntervalsIcuCredentials,
   type RawActivityMap,
 } from '../sync/intervalsIcu'
+import { loadGarminStreamFields } from '../garmin/activityStreams'
 import { buildSignature, type LatLng, type RouteSignature } from './similarity'
 import type { LapStats, ReplayLap, Split } from './types'
 
@@ -74,6 +76,26 @@ export async function getRouteSignature(
     else throw err
   }
   const sig = buildSignature(latlngsFromMap(map), distanceM)
+  cacheSet(key, sig)
+  return sig
+}
+
+/**
+ * Route signature of a Garmin-direct activity (source 'garmin') from its
+ * stored FIT file — cached. Not cached while the file isn't downloaded yet.
+ */
+export async function getGarminRouteSignature(
+  userId: string,
+  externalId: string,
+  distanceM: number | null,
+): Promise<RouteSignature | null> {
+  const key = `${userId}:${externalId}`
+  const hit = cacheGet(key)
+  if (hit !== undefined) return hit
+  const fields = await loadGarminStreamFields(userId, externalId, ['latlng'])
+  if (!fields) return null
+  const raw = Array.isArray(fields.latlng) ? (fields.latlng as unknown[]) : []
+  const sig = buildSignature(raw.map(normPair).filter((p): p is LatLng => p !== null), distanceM)
   cacheSet(key, sig)
   return sig
 }

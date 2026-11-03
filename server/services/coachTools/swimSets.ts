@@ -44,11 +44,10 @@ export type SwimRep = {
   dpsM?: number
 }
 
-export function buildSwimSets(lengths: FitSwimLength[], poolLengthM: number | null, rests: Map<number, number>) {
-  const pool = poolLengthM && poolLengthM > 0 ? poolLengthM : 50
-  const implausible = lengths.filter((l) => (l.sec / pool) * 100 < 60).length
-  const hasStrokes = (l: FitSwimLength) => (l.strokes ?? 0) > 0
+const hasStrokes = (l: FitSwimLength) => (l.strokes ?? 0) > 0
 
+/** Lengths → reps: split at wall rests, or at drill ↔ swim changes without a stream. */
+export function groupLengths(lengths: FitSwimLength[], rests: Map<number, number>): { lengths: FitSwimLength[]; rest: number }[] {
   const groups: { lengths: FitSwimLength[]; rest: number }[] = []
   let cur: FitSwimLength[] = []
   lengths.forEach((l, k) => {
@@ -61,6 +60,13 @@ export function buildSwimSets(lengths: FitSwimLength[], poolLengthM: number | nu
       cur = []
     }
   })
+  return groups
+}
+
+export function buildSwimSets(lengths: FitSwimLength[], poolLengthM: number | null, rests: Map<number, number>) {
+  const pool = poolLengthM && poolLengthM > 0 ? poolLengthM : 50
+  const implausible = lengths.filter((l) => (l.sec / pool) * 100 < 60).length
+  const groups = groupLengths(lengths, rests)
 
   const reps: SwimRep[] = groups.map(({ lengths: ls, rest }) => {
     const secs = ls.reduce((a, l) => a + l.sec, 0)

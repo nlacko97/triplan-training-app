@@ -1,7 +1,8 @@
-import { and, asc, eq, gte } from 'drizzle-orm'
+import { and, asc, gte } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
-import { addDaysIso, localTodayIso } from '../../utils/date-tz'
+import { addDaysIso } from '../../utils/date-tz'
+import { loadAthleteToday } from '../../utils/athlete-tz'
 import type { Activity } from '../sync/normalize'
 import type { FitSummary } from '../sync/fitSummary'
 import type { ActivityFormResponse, FormMetricKey, TechniqueResponse } from '../../../shared/technique'
@@ -23,11 +24,7 @@ import {
 import { median, nums } from './stats'
 
 export async function userToday(userId: string): Promise<string> {
-  const cfg = await useDb().query.intervalsIcuConfig.findFirst({
-    where: eq(schema.intervalsIcuConfig.userId, userId),
-    columns: { timezone: true },
-  })
-  return localTodayIso(cfg?.timezone)
+  return loadAthleteToday(userId)
 }
 
 export async function loadActivities(userId: string, fromIso: string): Promise<ActivityInput[]> {

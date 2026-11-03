@@ -35,7 +35,7 @@ async function detect() {
     })
     suggestions.value = res.suggestions
     checked.value = true
-    if (!res.connected) error.value = 'Connect intervals.icu to detect thresholds from your training.'
+    if (!res.connected) error.value = 'Connect Garmin or intervals.icu to detect thresholds from your training.'
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'Detection failed.'
   } finally {

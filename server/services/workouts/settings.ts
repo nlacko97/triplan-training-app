@@ -2,7 +2,11 @@ import { eq } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { decryptSecret } from '../../utils/crypto'
 import { getAthlete, type IntervalsIcuCredentials } from '../sync/intervalsIcu'
-import { sportSettingsFromIntervals } from '~~/shared/workout/resolve'
+import { loadAthleteTimezone } from '../../utils/athlete-tz'
+import { localTodayIso } from '../../utils/date-tz'
+import { loadThresholdTimeline, thresholdsAt } from '../load/thresholds'
+import { sportSettingsFromIntervals, sportSettingsFromThresholds, type AppZoneBand } from '~~/shared/workout/resolve'
+import { deriveHrZones } from '~~/shared/schemas/zones'
 import { computeHrSpeedModel } from './hrPace'
 import type { AthleteWorkoutSettings, WorkoutSport } from '~~/shared/workout/types'
 
@@ -11,7 +15,8 @@ import type { AthleteWorkoutSettings, WorkoutSport } from '~~/shared/workout/typ
  * zones) for the workout builder. intervals resolves the device targets from
  * ITS settings, not ours, so the preview must use the same numbers. Fetched
  * live (cached for a few minutes), falling back to the athlete snapshot stored
- * at connect/sync time.
+ * at connect/sync time. Athletes without intervals.icu (Garmin-only) get the
+ * app's own thresholds and zones instead (source 'app').
  */
 
 export type ZoneCounts = { power: number; hr: number; pace: number }
@@ -19,7 +24,7 @@ export type ZoneCounts = { power: number; hr: number; pace: number }
 export type WorkoutSettingsResult = {
   settings: AthleteWorkoutSettings
   zoneCounts: Record<WorkoutSport, ZoneCounts>
-  source: 'live' | 'cached' | 'none'
+  source: 'live' | 'cached' | 'app' | 'none'
   fetchedAt: string | null
 }
 
@@ -42,12 +47,61 @@ function fromAthlete(
     run: sportSettingsFromIntervals(pick('run'), resting),
     swim: sportSettingsFromIntervals(pick('swim'), resting),
   }
+  return withCounts(settings, source, fetchedAt)
+}
+
+function withCounts(
+  settings: AthleteWorkoutSettings,
+  source: WorkoutSettingsResult['source'],
+  fetchedAt: string | null,
+): WorkoutSettingsResult {
   const counts = (sport: WorkoutSport): ZoneCounts => ({
     power: settings[sport].powerZones?.length || 7,
     hr: settings[sport].hrZones?.length || 7,
     pace: settings[sport].paceZones?.length || 7,
   })
   return { settings, zoneCounts: { bike: counts('bike'), run: counts('run'), swim: counts('swim') }, source, fetchedAt }
+}
+
+const isBands = (v: unknown): v is AppZoneBand[] => Array.isArray(v) && v.length > 0
+
+/**
+ * Settings from the app's own thresholds: today's values from the threshold
+ * timeline (the load engine's view: history, then Settings → Metrics, then
+ * Garmin's profile) and the zones from Settings → Metrics. Null when the
+ * athlete has none at all.
+ */
+async function loadAppSettings(userId: string): Promise<WorkoutSettingsResult | null> {
+  const db = useDb()
+  const [tl, tz, metricsRow] = await Promise.all([
+    loadThresholdTimeline(userId),
+    loadAthleteTimezone(userId, db),
+    db.query.athleteMetrics.findFirst({ where: eq(schema.athleteMetrics.userId, userId) }),
+  ])
+  const today = localTodayIso(tz)
+  const m = (metricsRow?.payload ?? {}) as Record<string, unknown>
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+  const build = (sport: WorkoutSport) => {
+    const t = thresholdsAt(tl, today, sport)
+    const hrZones = isBands(m.hrZones)
+      ? m.hrZones
+      : deriveHrZones(t.maxHr, m as Parameters<typeof deriveHrZones>[1])
+    return sportSettingsFromThresholds(sport, {
+      ftp: t.ftpWatts,
+      lthr: t.lthr,
+      maxHr: t.maxHr,
+      restingHr: t.restingHr,
+      thresholdSecs: sport === 'run' ? t.runThresholdSecPerKm : sport === 'swim' ? t.swimCssSecPer100m : null,
+      hrZones,
+      powerZones: isBands(m.powerZones) ? m.powerZones : null,
+      paceZones: isBands(m.paceZones) ? m.paceZones : null,
+      paceZonesThresholdSecs: num(m.thresholdPacePerKmSeconds),
+    })
+  }
+  const settings = { bike: build('bike'), run: build('run'), swim: build('swim') }
+  const any = Object.values(settings).some((s) => s.ftp || s.thresholdPace || s.lthr || s.hrZones)
+  return any ? withCounts(settings, 'app', new Date().toISOString()) : null
 }
 
 export async function loadIntervalsCreds(userId: string): Promise<IntervalsIcuCredentials | null> {
@@ -64,12 +118,10 @@ export async function getWorkoutSettings(
 ): Promise<WorkoutSettingsResult> {
   const hit = cache.get(userId)
   if (hit && !opts.fresh && Date.now() - hit.at < TTL_MS) return hit.value
-  const value = await loadSettings(userId)
+  let value = await loadSettings(userId)
+  if (value.source === 'none') value = (await loadAppSettings(userId)) ?? value
   try {
-    const tz = (await useDb().query.intervalsIcuConfig.findFirst({
-      where: eq(schema.intervalsIcuConfig.userId, userId),
-      columns: { timezone: true },
-    }))?.timezone ?? null
+    const tz = await loadAthleteTimezone(userId)
     value.settings.run.hrSpeedModel = await computeHrSpeedModel(userId, tz)
   } catch (err) {
     console.warn(`[workouts] user=${userId} HR→pace fit failed:`, err)

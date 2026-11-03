@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { useDb, schema } from '../../db/client'
 import { localTodayIso } from '../../utils/date-tz'
+import { loadAthleteTimezone } from '../../utils/athlete-tz'
 import { mergePlanSessions } from '../../utils/plan-merge'
 import { userLiveWorkouts } from '../../utils/workouts'
 import { loadFitnessSeries } from '../insights/fitness'
@@ -58,14 +59,7 @@ export function weekNumberOf(planStart: string, weeksCount: number, iso: string)
 }
 
 export async function loadTimezone(db: Db, userId: string): Promise<string> {
-  const [cfg, u] = await Promise.all([
-    db.query.intervalsIcuConfig.findFirst({
-      where: eq(schema.intervalsIcuConfig.userId, userId),
-      columns: { timezone: true },
-    }),
-    db.query.user.findFirst({ where: eq(schema.user.id, userId), columns: { timezone: true } }),
-  ])
-  return cfg?.timezone || u?.timezone || 'UTC'
+  return loadAthleteTimezone(userId, db)
 }
 
 export async function loadActivePlan(db: Db, userId: string) {

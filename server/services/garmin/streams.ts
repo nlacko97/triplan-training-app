@@ -31,6 +31,8 @@ export type FitStreams = LoadStreams & {
   lng: Array<number | null>
   /** Active pool lengths, [start, end] seconds. */
   activeLengths: Array<[number, number]>
+  /** Pool length (m) of a pool swim, from the FIT session. */
+  poolLengthM: number | null
   /** Timer-running windows from FIT timer events, [start, end] seconds. */
   timerWindows: Array<[number, number]>
 }
@@ -59,6 +61,7 @@ export async function parseFitStreams(fit: Buffer): Promise<FitStreams> {
     lng: [],
     activeLengths: [],
     timerWindows: [],
+    poolLengthM: null,
   }
   for (const r of records) {
     const ts = ms(r.timestamp)
@@ -75,6 +78,9 @@ export async function parseFitStreams(fit: Buffer): Promise<FitStreams> {
     out.lng.push(num(r.position_long))
   }
   const rel = (v: unknown) => (ms(v) - out.startMs) / 1000
+
+  const sessions = (Array.isArray(data.sessions) ? data.sessions : []) as Record<string, unknown>[]
+  out.poolLengthM = num(sessions[0]?.pool_length)
 
   const lengths = (Array.isArray(data.lengths) ? data.lengths : []) as Record<string, unknown>[]
   out.activeLengths = lengths
@@ -125,7 +131,28 @@ export function sliceStreams(s: FitStreams, fromSec: number, toSec: number): Fit
     lng: pick(s.lng),
     activeLengths: shift(s.activeLengths),
     timerWindows: shift(s.timerWindows),
+    poolLengthM: s.poolLengthM,
   }
+}
+
+/**
+ * Distance stream of a pool swim. Pool-swim records carry no distance, only
+ * the FIT length messages do: distance grows linearly through each active
+ * length and holds still between them, so wall rests show as a flat line (as
+ * in intervals.icu's stream). Null when the samples have their own distance
+ * or it's not a pool swim.
+ */
+export function poolDistance(s: FitStreams): Array<number | null> | null {
+  const pool = s.poolLengthM
+  if (!pool || !s.activeLengths.length || s.distance.some((v) => v !== null)) return null
+  const lengths = [...s.activeLengths].sort((a, b) => a[0] - b[0])
+  let k = 0
+  return s.time.map((t) => {
+    while (k < lengths.length && lengths[k]![1] <= t) k++
+    const cur = lengths[k]
+    const frac = cur && t > cur[0] && cur[1] > cur[0] ? (t - cur[0]) / (cur[1] - cur[0]) : 0
+    return Math.round((k + frac) * pool * 100) / 100
+  })
 }
 
 const inside = (w: Array<[number, number]>) => {

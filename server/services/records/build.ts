@@ -2,16 +2,20 @@
  * Assembles the PR wall for one user: DB activities + intervals.icu best-effort
  * curves + the fitness series → RecordsResponse. Cached 10 min per user.
  *
- * Curve fetches are best-effort: if intervals.icu is unreachable (or creds are
- * missing) the bike/run/swim cards fall back to activity-level estimates
+ * Athletes without intervals.icu (Garmin-only) get the same curves built from
+ * the per-activity bests the Garmin load pass stores (garmin/bests.ts).
+ *
+ * Curve fetches are best-effort: if intervals.icu is unreachable (or there
+ * are no bests) the bike/run/swim cards fall back to activity-level estimates
  * (eFTP / weighted power, whole-activity times) and `curves.*` reports
  * 'unavailable'.
  */
-import { and, eq, isNotNull } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { decryptSecret } from '../../utils/crypto'
 import { userLiveWorkouts } from '../../utils/workouts'
-import { addDaysIso, localTodayIso } from '../../utils/date-tz'
+import { addDaysIso } from '../../utils/date-tz'
+import { loadAthleteToday } from '../../utils/athlete-tz'
 import type { Activity } from '../sync/normalize'
 import { loadFitnessSeries } from '../insights/fitness'
 import type { IntervalsIcuCredentials } from '../sync/intervalsIcu'
@@ -46,6 +50,9 @@ import {
   type RecordsContext,
   type WorkoutLite,
 } from './compute'
+import { paceCurvesFromBests, powerCurvesFromBests, type ActivityBests } from './streamCurves'
+import { garminExternalId } from '../garmin/normalize'
+import type { GarminBests } from '../garmin/bests'
 import type { RecordCard, RecordsResponse } from './types'
 
 const CACHE_TTL_MS = 10 * 60_000
@@ -118,6 +125,30 @@ async function settle<T>(p: Promise<T>): Promise<T | null> {
   }
 }
 
+/**
+ * Per-activity bests of the athlete's live Garmin rows (device duplicates
+ * skipped), implausible values dropped up front so the next-best effort wins.
+ */
+async function loadStreamBests(userId: string, byExternal: Map<string, WorkoutLite>, cssSecPer100: number | null) {
+  const A = schema.garminActivities
+  const rows = await useDb()
+    .select({ gid: A.garminActivityId, bests: sql<GarminBests | null>`${A.computed}->'bests'`, dup: sql<string | null>`${A.computed}->>'duplicateOf'` })
+    .from(A)
+    .where(and(eq(A.userId, userId), isNull(A.deletedAt)))
+  const out = { power: [] as ActivityBests[], run: [] as ActivityBests[], swim: [] as ActivityBests[] }
+  const keep = (values: Record<string, number> | undefined, ok: (x: number, v: number) => boolean) =>
+    Object.fromEntries(Object.entries(values ?? {}).filter(([x, v]) => ok(Number(x), v)))
+  for (const r of rows) {
+    const w = byExternal.get(garminExternalId(r.gid))
+    if (!w || r.dup || !r.bests) continue
+    const base = { externalId: w.externalId, date: w.date, name: w.title }
+    if (w.sport === 'bike' && r.bests.power) out.power.push({ ...base, values: keep(r.bests.power, (_, v) => plausiblePower(v)) })
+    if (w.sport === 'run' && r.bests.pace) out.run.push({ ...base, values: keep(r.bests.pace, (m, v) => plausibleRun(m)(v)) })
+    if (w.sport === 'swim' && r.bests.pace) out.swim.push({ ...base, values: keep(r.bests.pace, (m, v) => plausibleSwim(m, cssSecPer100)(v)) })
+  }
+  return out
+}
+
 /** loadFitnessSeries caps its window, so fetch ~3 years in ≤300-day chunks. */
 async function loadFitnessHistory(userId: string, today: string) {
   const chunks: Array<[string, string]> = []
@@ -137,11 +168,7 @@ export async function buildRecords(userId: string, opts: { fresh?: boolean } = {
   if (!opts.fresh && hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value
 
   const db = useDb()
-  const cfg = await db.query.intervalsIcuConfig.findFirst({
-    where: eq(schema.intervalsIcuConfig.userId, userId),
-    columns: { timezone: true },
-  })
-  const ctx: RecordsContext = buildContext(localTodayIso(cfg?.timezone))
+  const ctx: RecordsContext = buildContext(await loadAthleteToday(userId, db))
 
   const [rows, tombRows, creds, metricsRow] = await Promise.all([
     db.query.intervalsIcuWorkouts.findMany({ where: userLiveWorkouts(userId) }),
@@ -182,16 +209,24 @@ export async function buildRecords(userId: string, opts: { fresh?: boolean } = {
   }
 
   const ids = curveIdsFor(ctx)
+  const workoutByExternal = new Map(workouts.map((w) => [w.externalId, w]))
+  const streamBests = creds ? null : await loadStreamBests(userId, workoutByExternal, cssSecPer100)
   const [power, run, swim, fitness] = await Promise.all([
-    creds ? settle(getPowerCurves(creds, ids, 'Ride')) : Promise.resolve(null),
-    creds ? settle(getPaceCurves(creds, ids, 'Run')) : Promise.resolve(null),
-    creds ? settle(getPaceCurves(creds, ids, 'Swim')) : Promise.resolve(null),
+    creds
+      ? settle(getPowerCurves(creds, ids, 'Ride'))
+      : powerCurvesFromBests(streamBests!.power, ids, POWER_DURATIONS.map(([s]) => s)),
+    creds
+      ? settle(getPaceCurves(creds, ids, 'Run'))
+      : paceCurvesFromBests(streamBests!.run, ids, RUN_DISTANCES.map(([m]) => m)),
+    creds
+      ? settle(getPaceCurves(creds, ids, 'Swim'))
+      : paceCurvesFromBests(streamBests!.swim, ids, SWIM_DISTANCES.map(([m]) => m)),
     loadFitnessHistory(userId, ctx.today),
   ])
+  const curveSource = creds ? ('intervals-curve' as const) : ('stream-curve' as const)
 
   const cards: RecordCard[] = []
   const bike = workouts.filter((w) => w.sport === 'bike')
-  const workoutByExternal = new Map(workouts.map((w) => [w.externalId, w]))
 
   // ── Bike power ──
   // Candidates for exact refinement: every curve window's winner plus recent
@@ -220,7 +255,9 @@ export async function buildRecords(userId: string, opts: { fresh?: boolean } = {
       }
       cards.push(
         finalizeCard(
-          { ...base, source: 'intervals-curve', note: 'Best effort from the intervals.icu power curve, refined from the power stream' },
+          creds
+            ? { ...base, source: curveSource, note: 'Best effort from the intervals.icu power curve, refined from the power stream' }
+            : { ...base, source: curveSource, note: 'Best effort from your power streams' },
           refineWithExact(curve, efforts, ctx),
           ctx,
         ),
@@ -248,7 +285,7 @@ export async function buildRecords(userId: string, opts: { fresh?: boolean } = {
     if (run && run.list.length) {
       cards.push(
         finalizeCard(
-          { ...base, source: 'intervals-curve', note: 'Fastest segment of any run (intervals.icu pace curve)' },
+          { ...base, source: curveSource, note: creds ? 'Fastest segment of any run (intervals.icu pace curve)' : 'Fastest segment of any run (from your watch files)' },
           curveRecord(run as CurveResponse<PaceCurve>, m, 'lower', ctx, lookup, plausibleRun(m)),
           ctx,
         ),
@@ -270,7 +307,7 @@ export async function buildRecords(userId: string, opts: { fresh?: boolean } = {
     if (swim && swim.list.length) {
       cards.push(
         finalizeCard(
-          { ...base, source: 'intervals-curve', note: 'Fastest segment of any swim (intervals.icu pace curve)' },
+          { ...base, source: curveSource, note: creds ? 'Fastest segment of any swim (intervals.icu pace curve)' : 'Fastest segment of any swim (from your watch files)' },
           curveRecord(swim as CurveResponse<PaceCurve>, m, 'lower', ctx, lookup, plausibleSwim(m, cssSecPer100)),
           ctx,
         ),

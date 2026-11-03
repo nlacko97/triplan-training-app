@@ -10,6 +10,7 @@ import { getActivityStreams, IntervalsIcuApiError, type IntervalsIcuCredentials 
 import { listNotes } from '../notes/service'
 import { fetchRawIntervals, parseIntervalLaps } from '../replay/routes'
 import { buildCoachContext } from '../coach/context'
+import { loadGarminStreamFields } from '../garmin/activityStreams'
 import type { PlanSlice } from '../coach/types'
 import type { Activity } from '../sync/normalize'
 import type { FitSummary } from '../sync/fitSummary'
@@ -72,15 +73,17 @@ export async function createCoachData(userId: string, opts: { today?: string } =
     },
 
     async getStreams(externalId, types) {
-      if (creds === undefined) creds = await loadCredentials(db, userId)
-      if (!creds) return null
       // Only activities this athlete owns: never fetch an arbitrary id upstream.
       const [own] = await db
-        .select({ id: W.id })
+        .select({ source: W.source })
         .from(W)
         .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId)))
         .limit(1)
       if (!own) return null
+      // Garmin direct: the stored FIT file is the stream source.
+      if (own.source === 'garmin') return loadGarminStreamFields(userId, externalId, types)
+      if (creds === undefined) creds = await loadCredentials(db, userId)
+      if (!creds) return null
       try {
         const raw = await getActivityStreams(creds, externalId)
         if (!types?.length || !Array.isArray(raw)) return raw

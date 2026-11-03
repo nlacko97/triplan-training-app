@@ -43,7 +43,7 @@ export type ApiLibraryWorkout = {
 export type ApiWorkoutSettings = {
   settings: AthleteWorkoutSettings
   zoneCounts: Record<WorkoutSport, { power: number; hr: number; pace: number }>
-  source: 'live' | 'cached' | 'none'
+  source: 'live' | 'cached' | 'app' | 'none'
   fetchedAt: string | null
 }
 

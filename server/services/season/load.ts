@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
-import { localTodayIso } from '../../utils/date-tz'
+import { loadAthleteToday } from '../../utils/athlete-tz'
 import { mergePlanSessions } from '../../utils/plan-merge'
 import { addDays, isoDate, parseISO } from '../plan/date'
 import { FITNESS_SEED_LOOKBACK_DAYS, fitnessInputsFromRows, hasFitnessAnchors, loadColdStartSeed } from '../insights/fitness'
@@ -23,15 +23,11 @@ export type LoadSeasonOptions = {
 
 export async function loadSeason(userId: string, opts: LoadSeasonOptions = {}): Promise<SeasonResponse> {
   const db = useDb()
-  const [cfg, allPlans, raceRows] = await Promise.all([
-    db.query.intervalsIcuConfig.findFirst({
-      where: eq(schema.intervalsIcuConfig.userId, userId),
-      columns: { timezone: true },
-    }),
+  const [today, allPlans, raceRows] = await Promise.all([
+    loadAthleteToday(userId, db),
     db.query.trainingPlans.findMany({ where: eq(schema.trainingPlans.userId, userId) }),
     db.query.races.findMany({ where: eq(schema.races.userId, userId) }),
   ])
-  const today = localTodayIso(cfg?.timezone)
 
   const plan = allPlans.find((p) => p.status === 'active') ?? null
   // Archived plans overlap (regenerated versions of one season) — keep each

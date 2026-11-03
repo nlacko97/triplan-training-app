@@ -16,7 +16,7 @@ const HALF_LIFE_DAYS = 45
 type Lap = { avgHr?: number | null; distanceM?: number | null; timerSec?: number | null }
 
 export async function computeHrSpeedModel(userId: string, tz: string | null): Promise<HrSpeedModel | null> {
-  const today = localTodayIso(tz ?? 'Europe/Bucharest')
+  const today = localTodayIso(tz)
   const since = new Date(Date.parse(`${today}T00:00:00Z`) - WINDOW_DAYS * 864e5).toISOString().slice(0, 10)
   const rows = await useDb()
     .select({

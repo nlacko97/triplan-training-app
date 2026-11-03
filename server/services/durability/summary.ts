@@ -24,6 +24,8 @@ export type DurabilityCandidate = {
   isRace: boolean
   /** intervals.icu's own Pw:HR / Pa:HR % from the activity payload. */
   payloadDecoupling: number | null
+  /** Where the streams come from: intervals.icu (default) or the stored Garmin FIT file. */
+  source?: 'intervals' | 'garmin'
 }
 
 export const DURABLE_DECOUPLING_PCT = 5

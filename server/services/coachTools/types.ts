@@ -149,7 +149,7 @@ export interface CoachData {
   readonly today: string
   listActivities(q: { from: string; to: string; sport?: SportType }): Promise<ActivityRecord[]>
   getActivity(externalId: string): Promise<ActivityRecord | null>
-  /** Raw intervals.icu streams JSON; null when not connected or unavailable. */
+  /** Raw intervals.icu streams JSON (Garmin FIT streams under the same names for Garmin rows); null when unavailable. */
   getStreams(externalId: string, types?: string[]): Promise<unknown | null>
   listWellness(from: string, to: string): Promise<WellnessDay[]>
   listGarminDays(from: string, to: string): Promise<GarminDay[]>

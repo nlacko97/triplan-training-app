@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
+import { loadAthleteToday } from '../../utils/athlete-tz'
 import { athleteMetricsSchema } from '~~/shared/schemas/metrics'
 import { deriveZones } from '~~/shared/schemas/zones'
 import type { ThresholdMetric } from './math'
@@ -55,7 +56,7 @@ export async function applySuggestion(userId: string, metric: ThresholdMetric, v
   const db = useDb()
   const row = await db.query.athleteMetrics.findFirst({ where: eq(schema.athleteMetrics.userId, userId) })
   const existing = (row?.payload ?? {}) as StoredMetrics
-  const today = new Date().toISOString().slice(0, 10)
+  const today = await loadAthleteToday(userId, db)
   const patch = metricsPatch(metric, value, existing, today)
 
   const merged = { ...existing, ...patch }

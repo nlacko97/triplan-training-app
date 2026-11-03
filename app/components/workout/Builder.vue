@@ -351,10 +351,10 @@ defineExpose({ hasSteps: computed(() => parsed.value.doc.steps.length > 0), tota
         </p>
 
         <div class="flex items-center justify-between gap-2 mt-3 text-[11px] text-mute">
-          <span v-if="settingsLoading && !settings">Loading your intervals.icu settings…</span>
-          <span v-else-if="settings?.source === 'none'">Connect intervals.icu to see watts and paces.</span>
+          <span v-if="settingsLoading && !settings">Loading your settings…</span>
+          <span v-else-if="settings?.source === 'none'">Set your thresholds in Settings → Metrics to see watts and paces.</span>
           <span v-else-if="settingsLine">
-            From intervals.icu: {{ settingsLine }}<span v-if="settings?.source === 'cached'"> (saved copy)</span>
+            {{ settings?.source === 'app' ? 'From your thresholds' : 'From intervals.icu' }}: {{ settingsLine }}<span v-if="settings?.source === 'cached'"> (saved copy)</span>
           </span>
           <span v-else />
           <button
@@ -368,7 +368,7 @@ defineExpose({ hasSteps: computed(() => parsed.value.doc.steps.length > 0), tota
           </button>
         </div>
         <p v-if="resolved.missing.length" class="text-[11px] text-warn mt-1">
-          Your intervals.icu settings have no {{ resolved.missing.join(', ') }}, so those targets show as % only. Your watch will
+          Your {{ settings?.source === 'app' ? 'thresholds have' : 'intervals.icu settings have' }} no {{ resolved.missing.join(', ') }}, so those targets show as % only. Your watch will
           get them the same way.
         </p>
       </UiCard>

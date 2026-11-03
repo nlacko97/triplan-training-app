@@ -15,7 +15,7 @@ export type RecordUnit =
   | 'days'
   | 'ctl'
 
-export type RecordSource = 'intervals-curve' | 'activity' | 'fitness'
+export type RecordSource = 'intervals-curve' | 'stream-curve' | 'activity' | 'fitness'
 
 export type RecordValue = {
   value: number
@@ -54,7 +54,7 @@ export type RecordsResponse = {
   season: { label: string; from: string; to: string }
   week: { from: string; to: string }
   curves: {
-    /** Whether the intervals.icu curves API was reachable for this user. */
+    /** Whether best-effort curves (intervals.icu, or our own from Garmin files) were available. */
     power: 'ok' | 'unavailable'
     run: 'ok' | 'unavailable'
     swim: 'ok' | 'unavailable'
