@@ -25,4 +25,9 @@ export type OnboardingState = {
   races: {
     count: number
   }
+  /** Connected data sources (Garmin direct and/or intervals.icu). */
+  sources: {
+    garmin: boolean
+    intervals: boolean
+  }
 }

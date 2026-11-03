@@ -28,6 +28,8 @@ async function onSubmit() {
   await navigateTo(next)
 }
 
+const googleAuth = useRuntimeConfig().public.googleAuth
+
 async function signInWithGoogle() {
   await authClient.signIn.social({ provider: 'google', callbackURL: '/' })
 }
@@ -73,19 +75,21 @@ async function signInWithGoogle() {
       </button>
     </form>
 
-    <div class="my-5 flex items-center gap-3 text-[11px] font-mono uppercase tracking-mono text-mute-2">
-      <span class="flex-1 h-px bg-line" />
-      or
-      <span class="flex-1 h-px bg-line" />
-    </div>
+    <template v-if="googleAuth">
+      <div class="my-5 flex items-center gap-3 text-[11px] font-mono uppercase tracking-mono text-mute-2">
+        <span class="flex-1 h-px bg-line" />
+        or
+        <span class="flex-1 h-px bg-line" />
+      </div>
 
-    <button
-      type="button"
-      class="w-full py-3 rounded-card-tight font-medium text-sm border border-line hover:bg-bg"
-      @click="signInWithGoogle"
-    >
-      Continue with Google
-    </button>
+      <button
+        type="button"
+        class="w-full py-3 rounded-card-tight font-medium text-sm border border-line hover:bg-bg"
+        @click="signInWithGoogle"
+      >
+        Continue with Google
+      </button>
+    </template>
 
     <p class="mt-5 text-[12.5px] text-mute text-center">
       No account?

@@ -14,7 +14,7 @@ export default defineEventHandler(async (event): Promise<OnboardingState> => {
   const user = requireAuth(event)
   const db = useDb()
 
-  const [profileRow, metricsRow, userRow, racesCount] = await Promise.all([
+  const [profileRow, metricsRow, userRow, racesCount, garmin, intervals] = await Promise.all([
     db.query.athleteProfiles.findFirst({
       where: eq(schema.athleteProfiles.userId, user.id),
     }),
@@ -26,6 +26,8 @@ export default defineEventHandler(async (event): Promise<OnboardingState> => {
       columns: { onboardingCompletedAt: true },
     }),
     db.select({ n: count() }).from(schema.races).where(eq(schema.races.userId, user.id)),
+    db.query.garminConfig.findFirst({ where: eq(schema.garminConfig.userId, user.id), columns: { connected: true } }),
+    db.query.intervalsIcuConfig.findFirst({ where: eq(schema.intervalsIcuConfig.userId, user.id), columns: { connected: true } }),
   ])
 
   const profile = (profileRow?.payload ?? {}) as AthleteProfileInput
@@ -46,6 +48,10 @@ export default defineEventHandler(async (event): Promise<OnboardingState> => {
     },
     races: {
       count: racesCount[0]?.n ?? 0,
+    },
+    sources: {
+      garmin: !!garmin?.connected,
+      intervals: !!intervals?.connected,
     },
   }
 })

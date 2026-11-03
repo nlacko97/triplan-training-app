@@ -27,6 +27,13 @@ async function onSubmit() {
   await refreshCurrentUser()
   await navigateTo('/')
 }
+const googleAuth = useRuntimeConfig().public.googleAuth
+
+async function signUpWithGoogle() {
+  error.value = null
+  const { error: err } = await authClient.signIn.social({ provider: 'google', callbackURL: '/onboarding' })
+  if (err) error.value = err.message ?? 'Google sign-up failed.'
+}
 </script>
 
 <template>
@@ -83,7 +90,29 @@ async function onSubmit() {
       </button>
     </form>
 
-    <p class="mt-5 text-[12.5px] text-mute text-center">
+    <template v-if="googleAuth">
+      <div class="my-5 flex items-center gap-3 text-[11px] font-mono uppercase tracking-mono text-mute-2">
+        <span class="flex-1 h-px bg-line" />
+        or
+        <span class="flex-1 h-px bg-line" />
+      </div>
+      <button
+        type="button"
+        class="w-full py-3 rounded-card-tight font-medium text-sm border border-line hover:bg-bg"
+        @click="signUpWithGoogle"
+      >
+        Continue with Google
+      </button>
+    </template>
+
+    <p class="mt-5 text-[11.5px] text-mute text-center leading-relaxed">
+      By creating an account you agree to the
+      <NuxtLink to="/terms" class="underline underline-offset-2">terms</NuxtLink>
+      and the
+      <NuxtLink to="/privacy" class="underline underline-offset-2">privacy policy</NuxtLink>.
+    </p>
+
+    <p class="mt-3 text-[12.5px] text-mute text-center">
       Already have one?
       <NuxtLink to="/login" class="text-ink font-medium underline-offset-2 hover:underline">
         Sign in

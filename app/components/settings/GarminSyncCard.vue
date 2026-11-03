@@ -16,6 +16,8 @@ type GarminStatus = {
   oldestActivity: string | null
 }
 
+const emit = defineEmits<{ connected: [] }>()
+
 const api = useApi()
 const { confirm } = useConfirm()
 const status = ref<GarminStatus | null>(null)
@@ -53,6 +55,7 @@ async function connect() {
     form.apiKey = ''
     form.expiresAt = ''
     await load()
+    emit('connected')
     await sync()
   } catch (e) {
     error.value = errMsg(e, 'Connection failed.')

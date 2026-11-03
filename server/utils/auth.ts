@@ -1,7 +1,8 @@
-import { betterAuth } from 'better-auth'
+import { APIError, betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { useDb, schema } from '../db/client'
 import { sendMail } from './mailer'
+import { isSignupAllowed, parseAllowlist } from './signup-allowlist'
 
 /**
  * better-auth singleton. Sessions persisted in Postgres via the Drizzle adapter.
@@ -42,6 +43,18 @@ function createAuth() {
       google: {
         clientId: process.env.GOOGLE_CLIENT_ID ?? '',
         clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            if (!isSignupAllowed(user.email, parseAllowlist(process.env.SIGNUP_ALLOWED_EMAILS))) {
+              throw new APIError('FORBIDDEN', { message: 'TriPlan is invite-only for now. Ask for an invite with this email address.' })
+            }
+            return { data: user }
+          },
+        },
       },
     },
     user: {

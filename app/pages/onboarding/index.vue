@@ -25,9 +25,9 @@ function start() {
     </h1>
 
     <p class="text-[14px] text-mute leading-relaxed mb-6 max-w-prose">
-      Three short steps — your profile, your fitness numbers, and the races on
-      your calendar. Each one is optional, and you can come back to it later
-      from settings.
+      Four short steps: connect your watch, your profile, your fitness numbers,
+      and the races on your calendar. Each one is optional, and you can come
+      back to it later from settings.
     </p>
 
     <UiCard class="mb-3" tight>
@@ -35,19 +35,26 @@ function start() {
         <li class="flex gap-3">
           <span class="font-mono text-mute-2 tabular-nums">01</span>
           <div>
+            <div class="font-medium">Your data</div>
+            <div class="text-mute text-[12.5px]">Connect Garmin (or intervals.icu) so your coach can read your training.</div>
+          </div>
+        </li>
+        <li class="flex gap-3">
+          <span class="font-mono text-mute-2 tabular-nums">02</span>
+          <div>
             <div class="font-medium">Profile</div>
             <div class="text-mute text-[12.5px]">Demographics, history, anything that frames your training.</div>
           </div>
         </li>
         <li class="flex gap-3">
-          <span class="font-mono text-mute-2 tabular-nums">02</span>
+          <span class="font-mono text-mute-2 tabular-nums">03</span>
           <div>
             <div class="font-medium">Metrics</div>
             <div class="text-mute text-[12.5px]">FTP, swim CSS, run threshold pace. Drives every workout target.</div>
           </div>
         </li>
         <li class="flex gap-3">
-          <span class="font-mono text-mute-2 tabular-nums">03</span>
+          <span class="font-mono text-mute-2 tabular-nums">04</span>
           <div>
             <div class="font-medium">Races</div>
             <div class="text-mute text-[12.5px]">Goal events on your calendar — A, B, C priority. Optional.</div>

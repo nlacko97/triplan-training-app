@@ -5,10 +5,12 @@
  * the gate middleware on first run; afterwards the same step pages are reused
  * inside /settings/.
  */
-import { stepOrder, stepLabels, isStepDone, useOnboardingState } from '~/composables/useOnboarding'
+import { stepOrder, stepLabels, isStepDone, refreshOnboardingState, useOnboardingState } from '~/composables/useOnboarding'
 
 const route = useRoute()
 const state = useOnboardingState()
+// Load before the first render, or the step bars differ between server and client.
+if (!state.value) await refreshOnboardingState()
 
 const currentStep = computed(() => {
   const seg = route.path.split('/').filter(Boolean)[1] ?? ''
@@ -36,7 +38,7 @@ const currentIndex = computed(() =>
       </div>
 
       <!-- Step indicator -->
-      <ol v-if="currentStep" class="grid grid-cols-3 gap-2">
+      <ol v-if="currentStep" class="grid grid-cols-4 gap-2">
         <li
           v-for="(s, i) in stepOrder"
           :key="s"

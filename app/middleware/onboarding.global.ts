@@ -8,13 +8,13 @@
  */
 import { useCurrentUser } from '../composables/useCurrentUser'
 
-const PUBLIC_PATHS = new Set(['/login', '/register'])
+const PUBLIC_PATHS = new Set(['/login', '/register', '/privacy', '/terms', '/legal'])
 
 export default defineNuxtRouteMiddleware((to) => {
   const user = useCurrentUser()
   if (!user.value) return // page-level auth middleware handles redirect-to-login
   if (user.value.onboardingCompletedAt) return
-  if (PUBLIC_PATHS.has(to.path)) return
+  if (PUBLIC_PATHS.has(to.path) || to.path.startsWith('/welcome')) return
   if (to.path.startsWith('/onboarding')) return
 
   return navigateTo('/onboarding')

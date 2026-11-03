@@ -62,7 +62,7 @@ function formatDate(d: string) {
 
 <template>
   <div class="pt-6">
-    <UiMonoLabel class="mb-2">Step 03 · Races</UiMonoLabel>
+    <UiMonoLabel class="mb-2">Step 04 · Races</UiMonoLabel>
     <h1 class="font-display font-extrabold text-[32px] md:text-4xl leading-[0.95] tracking-tight mb-3">
       Got a race coming up?
     </h1>

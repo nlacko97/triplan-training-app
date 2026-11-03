@@ -48,6 +48,15 @@ export default defineNuxtConfig({
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'description', content: 'Your AI-coached triathlon training plan.' },
+        { name: 'theme-color', content: '#f6f4ee', media: '(prefers-color-scheme: light)' },
+        { name: 'theme-color', content: '#11100e', media: '(prefers-color-scheme: dark)' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: 'TriPlan' },
+      ],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' },
       ],
     },
   },
@@ -72,6 +81,8 @@ export default defineNuxtConfig({
     openaiApiKey: process.env.OPENAI_API_KEY,
     public: {
       appUrl: process.env.APP_URL || 'http://localhost:3000',
+      // Show "Continue with Google" only when the OAuth client is configured.
+      googleAuth: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
     },
   },
 })

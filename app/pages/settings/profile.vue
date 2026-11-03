@@ -40,4 +40,6 @@ async function save(data: AthleteProfileInput) {
 
   <p v-if="error" class="text-[12.5px] text-warn font-mono mt-3">{{ error }}</p>
   <p v-if="saved" class="text-[12.5px] text-positive font-mono mt-3">Saved.</p>
+
+  <SettingsAccountData />
 </template>

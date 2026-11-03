@@ -16,11 +16,12 @@ export async function refreshOnboardingState() {
   return state.value
 }
 
-export type StepId = 'profile' | 'metrics' | 'races'
+export type StepId = 'connect' | 'profile' | 'metrics' | 'races'
 
-export const stepOrder: StepId[] = ['profile', 'metrics', 'races']
+export const stepOrder: StepId[] = ['connect', 'profile', 'metrics', 'races']
 
 export const stepLabels: Record<StepId, string> = {
+  connect: 'Data',
   profile: 'Profile',
   metrics: 'Metrics',
   races: 'Races',
@@ -28,6 +29,7 @@ export const stepLabels: Record<StepId, string> = {
 
 export function isStepDone(state: OnboardingState | null, step: StepId): boolean {
   if (!state) return false
+  if (step === 'connect') return state.sources.garmin || state.sources.intervals
   if (step === 'profile') return state.profile.saved
   if (step === 'metrics') return state.metrics.saved
   return state.races.count > 0
