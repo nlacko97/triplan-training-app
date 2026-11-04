@@ -120,6 +120,10 @@ const targetEntries = computed(() => {
   return out
 })
 
+// "Train with a friend…" opens the shared-session sheet prefilled from this session.
+const canTrainWith = computed(() => ['run', 'bike', 'swim'].includes(props.session.type))
+const trainWithOpen = ref(false)
+
 const menuOpen = ref(false)
 function toggleMenu() {
   menuOpen.value = !menuOpen.value
@@ -211,6 +215,7 @@ function onQuick(status: 'completed' | 'skipped') {
             </UiChipLabel>
           </div>
           <h4 class="font-display font-bold text-[15px] leading-tight">{{ session.title }}</h4>
+          <FriendsPartnerAvatars v-if="session.target?.sharedSessionId" :shared-session-id="session.target.sharedSessionId" class="mt-1" />
         </div>
 
         <!-- Kebab menu -->
@@ -261,6 +266,15 @@ function onQuick(status: 'completed' | 'skipped') {
             >
               Edit workout
             </NuxtLink>
+            <button
+              v-if="canTrainWith"
+              type="button"
+              role="menuitem"
+              class="w-full text-left px-3 py-2 text-[12px] hover:bg-bg transition"
+              @click="trainWithOpen = true"
+            >
+              Train with a friend…
+            </button>
             <button
               v-if="canPush"
               type="button"
@@ -450,5 +464,6 @@ function onQuick(status: 'completed' | 'skipped') {
         </button>
       </div>
     </div>
+    <FriendsTrainWithSheet v-if="trainWithOpen" :session="session" @close="trainWithOpen = false" />
   </article>
 </template>

@@ -93,7 +93,10 @@ async function signInWithGoogle() {
 
     <p class="mt-5 text-[12.5px] text-mute text-center">
       No account?
-      <NuxtLink to="/register" class="text-ink font-medium underline-offset-2 hover:underline">
+      <NuxtLink
+        :to="typeof route.query.next === 'string' ? { path: '/register', query: { next: route.query.next } } : '/register'"
+        class="text-ink font-medium underline-offset-2 hover:underline"
+      >
         Create one
       </NuxtLink>
     </p>

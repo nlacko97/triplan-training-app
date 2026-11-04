@@ -16,6 +16,8 @@ export default defineNuxtRouteMiddleware((to) => {
   if (user.value.onboardingCompletedAt) return
   if (PUBLIC_PATHS.has(to.path) || to.path.startsWith('/welcome')) return
   if (to.path.startsWith('/onboarding')) return
+  // A brand-new user can accept a friend invite before finishing onboarding.
+  if (to.path.startsWith('/invite/')) return
 
   return navigateTo('/onboarding')
 })

@@ -4,6 +4,13 @@ import { refreshCurrentUser } from '~/composables/useCurrentUser'
 
 definePageMeta({ layout: 'auth' })
 
+// Where to go after sign-up (e.g. back to /invite/<code>). Same-site paths only.
+const route = useRoute()
+const next = computed(() => {
+  const n = route.query.next
+  return typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : null
+})
+
 const name = ref('')
 const email = ref('')
 const password = ref('')
@@ -25,13 +32,13 @@ async function onSubmit() {
     return
   }
   await refreshCurrentUser()
-  await navigateTo('/')
+  await navigateTo(next.value ?? '/')
 }
 const googleAuth = useRuntimeConfig().public.googleAuth
 
 async function signUpWithGoogle() {
   error.value = null
-  const { error: err } = await authClient.signIn.social({ provider: 'google', callbackURL: '/onboarding' })
+  const { error: err } = await authClient.signIn.social({ provider: 'google', callbackURL: next.value ?? '/onboarding' })
   if (err) error.value = err.message ?? 'Google sign-up failed.'
 }
 </script>
@@ -114,7 +121,7 @@ async function signUpWithGoogle() {
 
     <p class="mt-3 text-[12.5px] text-mute text-center">
       Already have one?
-      <NuxtLink to="/login" class="text-ink font-medium underline-offset-2 hover:underline">
+      <NuxtLink :to="next ? { path: '/login', query: { next } } : '/login'" class="text-ink font-medium underline-offset-2 hover:underline">
         Sign in
       </NuxtLink>
     </p>

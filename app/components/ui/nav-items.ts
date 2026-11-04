@@ -44,6 +44,7 @@ const HealthIcon = Icon(
 const TechniqueIcon = Icon('M4 18c3-9 5-9 8 0s5 9 8 0M4 6h16')
 const WorkoutsIcon = Icon('M3 20h3v-6H3zM8 20h3V9H8zM13 20h3v-9h-3zM18 20h3V4h-3z')
 const RecordsIcon = Icon('M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3')
+const FriendsIcon = Icon('M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.2a4 4 0 0 1 0 7.6M22 21a7 7 0 0 0-5-6.7')
 const SeasonIcon = Icon('M3 20h18M4 20l6-10 3 5 2-3 5 8M15 4h5v3h-5z')
 const RacesIcon = Icon('M5 21V4M5 4h11l-2 4 2 4H5')
 const SettingsIcon = Icon(
@@ -67,6 +68,7 @@ export const primaryNavItems: NavItem[] = [
 export const secondaryNavItems: NavItem[] = [
   { to: '/activities', label: 'Activities', icon: ActivitiesIcon },
   { to: '/workouts', label: 'Workouts', icon: WorkoutsIcon },
+  { to: '/friends', label: 'Friends', icon: FriendsIcon },
   { to: '/health', label: 'Health', icon: HealthIcon },
   { to: '/technique', label: 'Technique', icon: TechniqueIcon },
   { to: '/season', label: 'Season', icon: SeasonIcon },

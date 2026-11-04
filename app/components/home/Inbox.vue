@@ -16,6 +16,7 @@ const ICON: Record<InboxItem['icon'], string> = {
   threshold: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   feel: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14.5s1.3 1.5 3.5 1.5 3.5-1.5 3.5-1.5M9 9.5h.01M15 9.5h.01',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  friends: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.2a4 4 0 0 1 0 7.6M22 21a7 7 0 0 0-5-6.7',
 }
 const TONE: Record<InboxItem['tone'], string> = {
   accent: 'bg-accent-soft text-accent',

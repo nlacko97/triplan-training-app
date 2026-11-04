@@ -118,6 +118,9 @@ const fmtDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(
 
 const expanded = ref(false)
 const menuOpen = ref(false)
+// "Train with a friend…": runs, rides and swims only.
+const canTrainWith = computed(() => ['run', 'bike', 'swim'].includes(props.session.type))
+const trainWithOpen = ref(false)
 </script>
 
 <template>
@@ -137,6 +140,7 @@ const menuOpen = ref(false)
           </span>
         </div>
         <h3 class="font-display font-bold text-[18px] md:text-[20px] leading-tight tracking-tight mt-1">{{ session.title }}</h3>
+        <FriendsPartnerAvatars v-if="session.target?.sharedSessionId" :shared-session-id="session.target.sharedSessionId" class="mt-1" />
       </div>
 
       <div class="relative shrink-0">
@@ -166,6 +170,7 @@ const menuOpen = ref(false)
           <button v-if="paired" type="button" role="menuitem" class="menu-item" @click="emit('unpair')">Unpair activity</button>
           <button type="button" role="menuitem" class="menu-item" @click="emit('open-edit')">Edit session</button>
           <NuxtLink v-if="canBuild" :to="`/workouts/session/${session.id}`" role="menuitem" class="menu-item block">Edit workout</NuxtLink>
+          <button v-if="canTrainWith" type="button" role="menuitem" class="menu-item" @click="trainWithOpen = true">Train with a friend…</button>
           <button v-if="session.push && !upcoming" type="button" role="menuitem" class="menu-item" @click="emit('push')">Push again</button>
           <button type="button" role="menuitem" class="menu-item text-danger" @click="emit('delete')">{{ session.source === 'custom' ? 'Delete' : 'Remove from plan' }}</button>
         </div>
@@ -292,6 +297,7 @@ const menuOpen = ref(false)
       </button>
       <span v-if="session.push?.parseMismatch" class="text-[11px] text-warn">intervals.icu reads it differently. Check it in the builder.</span>
     </div>
+    <FriendsTrainWithSheet v-if="trainWithOpen" :session="session" @close="trainWithOpen = false" />
   </article>
 </template>
 
