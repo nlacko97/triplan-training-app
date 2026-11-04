@@ -139,6 +139,8 @@ const num = (v: number | null | undefined) => (v === null || v === undefined ? '
     </div>
   </header>
 
+  <WrappedEntryLink />
+
   <UiCard v-if="error" padding="p-8">
     <div class="text-center">
       <UiChipLabel tone="warn" dot class="mb-3">Couldn't load the season</UiChipLabel>
