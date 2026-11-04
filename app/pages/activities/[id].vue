@@ -217,6 +217,9 @@ const details = computed(() => {
         :cadence-scale="cadenceScale"
       />
 
+      <!-- Friends' kudos (renders nothing without any) -->
+      <FriendsKudosRow :external-id="externalId" />
+
       <!-- Coach debrief + "how did it feel?" -->
       <ActivityDebrief :external-id="externalId" />
 

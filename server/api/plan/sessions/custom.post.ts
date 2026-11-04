@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { requireAuth } from '../../../utils/require-auth'
-import { nextCustomSessionKey, resolveActivePlanId } from '../../../utils/plan'
+import { resolveActivePlanId } from '../../../utils/plan'
 import { useDb, schema } from '../../../db/client'
 import { customSessionCreateSchema } from '~~/shared/schemas/sessionLog'
 import type { ApiPlanSession, PlanSessionType, SessionTarget } from '~~/shared/schemas/plan'
-import { addDays, isoDate, parseISO } from '../../../services/plan/date'
+import { insertCustomSession } from '../../../services/plan/customSession'
 
 /**
  * Add a brand-new session into a week of the active plan. The plan stays
@@ -38,30 +38,16 @@ export default defineEventHandler(async (event): Promise<{ session: ApiPlanSessi
     throw createError({ statusCode: 400, statusMessage: 'weekNumber exceeds plan length' })
   }
 
-  const sessionKey = await nextCustomSessionKey(planId, parsed.data.weekNumber, parsed.data.dayOfWeek)
-
-  const startDate = parseISO(plan.startDate)
-  const dayOffset = (parsed.data.weekNumber - 1) * 7 + (parsed.data.dayOfWeek - 1)
-  const scheduled = addDays(startDate, dayOffset)
-
-  const [row] = await db
-    .insert(schema.planSessions)
-    .values({
-      planId,
-      weekNumber: parsed.data.weekNumber,
-      dayOfWeek: parsed.data.dayOfWeek,
-      sessionKey,
-      type: parsed.data.type,
-      title: parsed.data.title,
-      description: parsed.data.description ?? null,
-      durationMin: parsed.data.durationMin ?? null,
-      target: (parsed.data.target ?? {}) as Record<string, unknown>,
-      scheduledDate: isoDate(scheduled),
-      source: 'custom',
-    })
-    .returning()
-
-  if (!row) throw createError({ statusCode: 500, statusMessage: 'Failed to add custom session' })
+  const row = await insertCustomSession(plan.startDate, {
+    planId,
+    weekNumber: parsed.data.weekNumber,
+    dayOfWeek: parsed.data.dayOfWeek,
+    type: parsed.data.type,
+    title: parsed.data.title,
+    description: parsed.data.description ?? null,
+    durationMin: parsed.data.durationMin ?? null,
+    target: (parsed.data.target ?? {}) as Record<string, unknown>,
+  })
 
   return {
     session: {

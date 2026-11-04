@@ -280,6 +280,8 @@ export const sessionTargetSchema = z
      * and `structure.blocks` is derived from it (shared/workout/blocks.ts).
      */
     workoutText: z.string().max(6000).optional(),
+    /** Set when the session came from a friend's "train with…" invite (shared_sessions.id). */
+    sharedSessionId: z.number().int().positive().optional(),
   })
   .partial()
 

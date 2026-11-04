@@ -35,6 +35,7 @@ import type { ApiActivity, ApiWellness } from '~~/shared/types/activity'
 import { addDaysIso } from '~~/shared/planRules'
 import { METRIC_LABEL, formatThreshold, type ThresholdSuggestion } from '~/components/thresholds/format'
 import { fmtHours, type InboxItem, type WeekDay, type WeekDayItem } from '~/components/home/format'
+import { useFriendsSummary } from '~/components/friends/data'
 
 definePageMeta({ middleware: 'auth' })
 useHead({ title: 'Home' })
@@ -355,6 +356,7 @@ const coachNudge = computed<string | null>(() => {
   return null
 })
 
+const friendsSummary = useFriendsSummary()
 const inbox = computed<InboxItem[]>(() => {
   const out: InboxItem[] = []
   for (const d of drafts.value) {
@@ -402,6 +404,23 @@ const inbox = computed<InboxItem[]>(() => {
       detail: 'Rate the effort so your coach can read it.',
       tone: 'ink',
       icon: 'feel',
+    })
+  }
+  // Friends: incoming requests and shared-session invites.
+  const fs = friendsSummary.value
+  if (fs && (fs.incomingRequests > 0 || fs.pendingInvites > 0)) {
+    out.push({
+      key: 'friends',
+      to: fs.incomingRequests > 0 ? '/friends?tab=friends' : '/friends?tab=together',
+      title: [
+        fs.incomingRequests > 0 && `${fs.incomingRequests} friend request${fs.incomingRequests === 1 ? '' : 's'}`,
+        fs.pendingInvites > 0 && `${fs.pendingInvites} session invite${fs.pendingInvites === 1 ? '' : 's'}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      detail: 'Answer them on the Friends page.',
+      tone: 'accent',
+      icon: 'friends',
     })
   }
   if (incompleteSteps.value.length) {

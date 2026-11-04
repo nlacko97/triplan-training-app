@@ -2,7 +2,8 @@ import { APIError, betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { useDb, schema } from '../db/client'
 import { sendMail } from './mailer'
-import { isSignupAllowed, parseAllowlist } from './signup-allowlist'
+import { parseAllowlist } from './signup-allowlist'
+import { isInvitedEmail, signupPermitted } from '../services/friends/invites'
 
 /**
  * better-auth singleton. Sessions persisted in Postgres via the Drizzle adapter.
@@ -49,7 +50,9 @@ function createAuth() {
       user: {
         create: {
           before: async (user) => {
-            if (!isSignupAllowed(user.email, parseAllowlist(process.env.SIGNUP_ALLOWED_EMAILS))) {
+            // Env allow-list OR an unexpired, unused friend invite addressed to this email.
+            const allowlist = parseAllowlist(process.env.SIGNUP_ALLOWED_EMAILS)
+            if (!signupPermitted(user.email, allowlist, await isInvitedEmail(user.email))) {
               throw new APIError('FORBIDDEN', { message: 'TriPlan is invite-only for now. Ask for an invite with this email address.' })
             }
             return { data: user }

@@ -20,7 +20,7 @@ export type InboxItem = {
   title: string
   detail?: string | null
   tone: 'accent' | 'positive' | 'warn' | 'ink'
-  icon: 'draft' | 'coach' | 'threshold' | 'feel' | 'profile'
+  icon: 'draft' | 'coach' | 'threshold' | 'feel' | 'profile' | 'friends'
 }
 
 /** One day of the Home week strip (`HomeWeekCard`). */
