@@ -42,6 +42,12 @@ export type WeekDraftSummary = {
   issues: Array<{ severity: 'hard' | 'soft'; message: string }>
   /** Whether a second AI pass was spent fixing problems. */
   retried: boolean
+  /** Sunday re-plan (docs/plans/sunday-replan.md): drafted by the scheduled task from last week's review. */
+  trigger?: 'sunday'
+  /** Plain-language reasons shown in the email and the Plan page banner. */
+  why?: string[]
+  /** The plan week whose review the draft was based on. */
+  reviewWeek?: number
 }
 
 export type ApiWeekDraft = {

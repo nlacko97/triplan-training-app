@@ -240,6 +240,16 @@ const showForm = computed(() => props.canFill && !draft.value && (!props.hasSess
 
     <!-- Draft review -->
     <div v-if="draft" class="mt-4 space-y-4">
+      <div
+        v-if="draft.summary.trigger === 'sunday'"
+        class="rounded-card-tight border border-line border-l-[3px] border-l-accent bg-bg px-3.5 py-3"
+        data-testid="sunday-banner"
+      >
+        <p class="text-[11px] font-mono uppercase tracking-mono text-accent">Drafted Sunday evening from how last week went</p>
+        <ul v-if="draft.summary.why?.length" class="mt-1.5 space-y-0.5">
+          <li v-for="(w, n) in draft.summary.why" :key="`why${n}`" class="text-[13px] text-ink-2 leading-relaxed">{{ w }}</li>
+        </ul>
+      </div>
       <p v-if="draft.rationale" class="text-[13px] text-ink-2 leading-relaxed">{{ draft.rationale }}</p>
 
       <dl v-if="!isEdit" class="grid grid-cols-3 gap-2">

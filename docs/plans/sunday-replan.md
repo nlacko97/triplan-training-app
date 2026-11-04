@@ -98,3 +98,16 @@ Two other sessions are working at the same time (Season Wrapped, Friends v1), ea
 ## CLAUDE.md notes (fill in at the end)
 
 Write here the 3–5 lines that should go into CLAUDE.md (conventions and the CLI command). The main session merges them.
+
+Add to the **Commands** block:
+
+```bash
+npx tsx server/scripts/sunday-replan.ts --user ID [--dry-run] [--force-time] [--no-email] [--next-week N --review-week M]   # Sunday re-plan: context + why lines, draft, email
+```
+
+Add to **Conventions**:
+
+- **Sunday re-plan:** scheduled task `plan:sunday-replan` (hourly, `40 * * * *`) runs `runScheduledSundayReplans` (`server/services/plan/sundayReplan.ts`). Per athlete it acts only on their local Sunday 18:00–23:59, only if `notification_prefs.sunday_replan` is on, only on a **rolling** plan with an outline row for the week (other plans get the review-only email). It never replaces a `plan_week_drafts` row with `status = 'draft'`; it reviews the ended week (`runWeeklyReview`), builds the fill's `context` + 2–4 athlete-facing `why` lines with the pure, tested `buildSundayContext` (`sundayContext.ts`; deterministic, no model), calls `fillWeek`, and marks the draft with `summary.trigger = 'sunday'`, `summary.why`, `summary.reviewWeek` (no new `source` value; types in `shared/schemas/weekDraft.ts`). Then `notify({ kind: 'sunday_replan', dedupeKey: 'sunday-replan:plan<id>:w<week>' })` with the email from `sundayEmail.ts` (accent hex is hard-coded there on purpose: email has no CSS vars). Nothing is ever applied; the athlete accepts on the Plan page.
+- **Where it shows:** `Fill.vue` shows a "Drafted Sunday evening…" banner with the `why` lines when `summary.trigger === 'sunday'`; the Home inbox item reads "Next week is ready". Settings has a Notifications card (`SettingsNotificationPrefs`, `GET/PUT /api/notifications/prefs`).
+- **Testing it:** `--dry-run --force-time` prints the context without a model call (on a weekday it acts as if the coming Sunday were tonight and reviews only what was due before today). A real run is ~100 s and a few cents; if the target week already has a draft waiting the run reports `draft_waiting`, so use `--next-week N --review-week M` on a free week and discard the draft afterwards. `.env` has a real `RESEND_API_KEY`: run with `RESEND_API_KEY=` to log the email instead of sending it.
+

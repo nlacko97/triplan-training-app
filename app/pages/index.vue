@@ -359,10 +359,11 @@ const inbox = computed<InboxItem[]>(() => {
   const out: InboxItem[] = []
   for (const d of drafts.value) {
     const edit = d.summary.kind === 'edit'
+    const sunday = d.summary.trigger === 'sunday'
     out.push({
       key: `draft-${d.id}`,
       to: `/plan?week=${d.weekNumber}`,
-      title: edit ? `Proposed change to week ${d.weekNumber}` : `Week ${d.weekNumber} draft is ready`,
+      title: edit ? `Proposed change to week ${d.weekNumber}` : sunday ? 'Next week is ready' : `Week ${d.weekNumber} draft is ready`,
       detail: `${d.sessions.length} session${d.sessions.length === 1 ? '' : 's'} · ${fmtHours(d.summary.minutes)} h${d.source === 'coach' ? ' · from your coach' : ''}. Review it on the Plan page.`,
       tone: 'accent',
       icon: 'draft',

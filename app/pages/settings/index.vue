@@ -52,6 +52,8 @@ function onThemeKey(e: KeyboardEvent, idx: number) {
     </li>
   </ul>
 
+  <SettingsNotificationPrefs />
+
   <section class="mt-6 rounded-card-tight border border-line bg-card px-4 py-3.5" aria-labelledby="appearance-heading">
     <div class="flex items-center justify-between gap-3 flex-wrap">
       <div>

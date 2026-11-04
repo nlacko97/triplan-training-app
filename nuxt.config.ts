@@ -33,6 +33,8 @@ export default defineNuxtConfig({
       '30 4 * * *': ['thresholds:detect'],
       // Sunday 20:00 Bucharest (EEST); per-user tz picks the reviewed week.
       '0 17 * * 0': ['review:weekly'],
+      // Hourly; each athlete is only acted on inside their own Sunday 18:00–23:59.
+      '40 * * * *': ['plan:sunday-replan'],
       // Debriefs still queued after sync (OpenAI errors, restarts).
       '25,55 * * * *': ['coach:debriefs'],
     },
