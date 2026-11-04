@@ -12,11 +12,13 @@ import {
   type DayName,
   DAY_NAMES,
 } from '~~/shared/schemas/plan'
+import { raceDistanceLabel } from '~~/shared/schemas/race'
 
 type RaceRow = {
   id: number
   name: string
   distance: string
+  customDistances?: { swimKm?: number; bikeKm?: number; runKm?: number } | null
   raceDate: string
   location: string | null
 }
@@ -175,7 +177,7 @@ function onSubmit() {
           <div class="min-w-0">
             <div class="text-[14px] font-medium truncate">{{ race.name }}</div>
             <div class="text-[11px] font-mono uppercase tracking-mono text-mute">
-              {{ race.distance }} · {{ race.raceDate }}
+              {{ raceDistanceLabel(race.distance, race.customDistances) }} · {{ race.raceDate }}
             </div>
           </div>
           <div class="flex gap-1.5 shrink-0">

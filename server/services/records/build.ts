@@ -56,7 +56,10 @@ import type { GarminBests } from '../garmin/bests'
 import type { RecordCard, RecordsResponse } from './types'
 
 const CACHE_TTL_MS = 10 * 60_000
+/** Past this age a cached wall is not served any more; before it, a stale one is served while a rebuild runs. */
+const STALE_MAX_MS = 24 * 60 * 60_000
 const cache = new Map<string, { at: number; value: RecordsResponse }>()
+const inFlight = new Map<string, Promise<RecordsResponse>>()
 
 export function clearRecordsCache(userId?: string) {
   if (userId) cache.delete(userId)
@@ -89,19 +92,23 @@ const SWIM_DISTANCES: Array<[number, string]> = [
  */
 const exactPowerCache = new Map<string, Map<number, number | null>>()
 const MAX_STREAM_FETCHES = 15
+const STREAM_CONCURRENCY = 5
 const RECENT_RIDE_DAYS = 14
 
 async function exactPowerFor(creds: IntervalsIcuCredentials, ids: string[]): Promise<void> {
-  let fetched = 0
-  for (const id of ids) {
-    if (exactPowerCache.has(id) || fetched >= MAX_STREAM_FETCHES) continue
-    fetched++
-    const stream = await settle(getActivityPowerStream(creds, id))
-    const bests = new Map<number, number | null>()
-    for (const [secs] of POWER_DURATIONS) {
-      bests.set(secs, stream ? bestRollingPower(stream.watts, stream.time, secs) : null)
-    }
-    exactPowerCache.set(id, bests)
+  const todo = ids.filter((id) => !exactPowerCache.has(id)).slice(0, MAX_STREAM_FETCHES)
+  // A few streams at a time: fifteen sequential round trips were most of a cold load.
+  for (let i = 0; i < todo.length; i += STREAM_CONCURRENCY) {
+    await Promise.all(
+      todo.slice(i, i + STREAM_CONCURRENCY).map(async (id) => {
+        const stream = await settle(getActivityPowerStream(creds, id))
+        const bests = new Map<number, number | null>()
+        for (const [secs] of POWER_DURATIONS) {
+          bests.set(secs, stream ? bestRollingPower(stream.watts, stream.time, secs) : null)
+        }
+        exactPowerCache.set(id, bests)
+      }),
+    )
   }
 }
 
@@ -163,15 +170,55 @@ async function loadFitnessHistory(userId: string, today: string) {
   return all.length ? all : null
 }
 
+const P = schema.intervalsIcuWorkouts.payload
+const leanPayload = sql`jsonb_build_object(
+  'date', ${P}->'date', 'sport', ${P}->'sport', 'title', ${P}->'title',
+  'distanceM', ${P}->'distanceM', 'movingTimeSec', ${P}->'movingTimeSec',
+  'durationSec', ${P}->'durationSec', 'trainingLoad', ${P}->'trainingLoad',
+  'weightedAvgPower', ${P}->'weightedAvgPower', 'estimatedFtp', ${P}->'estimatedFtp')`
+
+function rebuild(userId: string): Promise<RecordsResponse> {
+  let p = inFlight.get(userId)
+  if (!p) {
+    p = computeRecords(userId).finally(() => inFlight.delete(userId))
+    inFlight.set(userId, p)
+  }
+  return p
+}
+
+/**
+ * Fresh wall (< 10 min) from memory; an older one (< 24 h) is served at once
+ * while a rebuild runs in the background, so the page never waits on
+ * intervals.icu after the first visit. `fresh` always rebuilds.
+ */
 export async function buildRecords(userId: string, opts: { fresh?: boolean } = {}): Promise<RecordsResponse> {
   const hit = cache.get(userId)
-  if (!opts.fresh && hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value
+  if (!opts.fresh && hit) {
+    const age = Date.now() - hit.at
+    if (age < CACHE_TTL_MS) return hit.value
+    if (age < STALE_MAX_MS) {
+      void rebuild(userId).catch(() => {})
+      return hit.value
+    }
+  }
+  return rebuild(userId)
+}
 
+async function computeRecords(userId: string): Promise<RecordsResponse> {
   const db = useDb()
   const ctx: RecordsContext = buildContext(await loadAthleteToday(userId, db))
 
   const [rows, tombRows, creds, metricsRow] = await Promise.all([
-    db.query.intervalsIcuWorkouts.findMany({ where: userLiveWorkouts(userId) }),
+    // Only the handful of fields the wall reads, not each activity's full payload and raw JSON.
+    db
+      .select({
+        id: schema.intervalsIcuWorkouts.id,
+        externalId: schema.intervalsIcuWorkouts.externalId,
+        workoutDate: schema.intervalsIcuWorkouts.workoutDate,
+        payload: sql<Partial<Activity>>`${leanPayload}`,
+      })
+      .from(schema.intervalsIcuWorkouts)
+      .where(userLiveWorkouts(userId)),
     db.query.intervalsIcuWorkouts.findMany({
       where: and(eq(schema.intervalsIcuWorkouts.userId, userId), isNotNull(schema.intervalsIcuWorkouts.deletedAt)),
       columns: { externalId: true },
@@ -185,7 +232,7 @@ export async function buildRecords(userId: string, opts: { fresh?: boolean } = {
   const workouts: WorkoutLite[] = []
   const liveIdByExternal = new Map<string, number>()
   for (const r of rows) {
-    const a = r.payload as unknown as Activity
+    const a = r.payload as Partial<Activity>
     const date = a.date ?? r.workoutDate
     if (!date) continue
     liveIdByExternal.set(r.externalId, r.id)
@@ -193,7 +240,7 @@ export async function buildRecords(userId: string, opts: { fresh?: boolean } = {
       id: r.id,
       externalId: r.externalId,
       date,
-      sport: a.sport,
+      sport: a.sport as WorkoutLite['sport'],
       title: a.title ?? null,
       distanceM: a.distanceM ?? null,
       movingTimeSec: a.movingTimeSec ?? null,

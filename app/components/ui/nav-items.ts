@@ -50,6 +50,7 @@ const SettingsIcon = Icon(
   'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 4a8 8 0 0 0-.1-1.3l2-1.5-2-3.5-2.3.9a8 8 0 0 0-2.2-1.3L16 3h-4l-.3 2.3a8 8 0 0 0-2.2 1.3l-2.3-.9-2 3.5 2 1.5a8 8 0 0 0 0 2.6l-2 1.5 2 3.5 2.3-.9a8 8 0 0 0 2.2 1.3L12 21h4l.3-2.3a8 8 0 0 0 2.2-1.3l2.3.9 2-3.5-2-1.5a8 8 0 0 0 .1-1.3z',
 )
 const AnalysesIcon = Icon('M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5')
+const IdeasIcon = Icon('M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z')
 const UsageIcon = Icon('M3 3v18h18M7 16V9M12 16v-4M17 16v-7')
 export const MoreIcon = Icon('M5 12h.01M12 12h.01M19 12h.01')
 
@@ -59,7 +60,7 @@ export const primaryNavItems: NavItem[] = [
   { to: '/plan', label: 'Plan', icon: PlanIcon },
   { to: '/coach', label: 'Coach', icon: CoachIcon },
   { to: '/calendar', label: 'Calendar', icon: CalendarIcon },
-  { to: '/stats', label: 'Stats', icon: StatsIcon },
+  { to: '/fitness', label: 'Fitness', icon: StatsIcon },
 ]
 
 /** Behind "More" on mobile; listed below the primary items on desktop. */
@@ -77,6 +78,7 @@ export const secondaryNavItems: NavItem[] = [
 export const adminNavItems: NavItem[] = [
   { to: '/admin/analyses', label: 'Analyses', icon: AnalysesIcon },
   { to: '/admin/ai-usage', label: 'AI usage', icon: UsageIcon },
+  { to: '/admin/features', label: 'Feature wall', icon: IdeasIcon },
 ]
 
 /** Every non-admin destination, in display order. */

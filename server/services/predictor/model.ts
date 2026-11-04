@@ -229,7 +229,7 @@ export function buildSections<T extends { startM: number; endM: number; gradePct
  * IF × FTP, then integrate time over the course.
  */
 export function predictBike(course: CourseProfile, inp: PredictorInputs, ifOverride?: number): BikeResult {
-  const key = effectiveDistanceKey(inp.distance, inp.bikeM)
+  const key = effectiveDistanceKey(inp.distance, inp.bikeM, inp.runM)
   const targetIf = ifOverride ?? inp.bikeIf ?? targetBikeIf(inp.distance, inp.bikeM, inp.ctl, inp.durabilityIndex)
   const targetNp = targetIf * inp.ftpWatts
   const segments = segmentProfile(course, BIKE_SEGMENT_M, inp.bikeM)
@@ -287,7 +287,7 @@ export function predictRun(
   inp: PredictorInputs,
   adj: { fractionDelta?: number; fadeMultiplier?: number; bikeIf?: number } = {},
 ): RunResult {
-  const key = effectiveDistanceKey(inp.distance, inp.bikeM)
+  const key = effectiveDistanceKey(inp.distance, inp.bikeM, inp.runM)
   const m = RUN_MODEL[key]
   const ctlAdj = clamp((inp.ctl - m.refCtl) * 0.001, -0.03, 0.02)
   // Overcooking the bike beyond the distance's band costs the run.
@@ -326,7 +326,7 @@ export function predictRun(
 }
 
 export function predictSwim(inp: PredictorInputs, deltaSec = 0): SwimResult {
-  const key = effectiveDistanceKey(inp.distance, inp.bikeM)
+  const key = effectiveDistanceKey(inp.distance, inp.bikeM, inp.runM)
   const pace =
     (inp.cssSecPer100m + SWIM_OFFSET[key] + inp.openWaterPenaltySec - (inp.wetsuit ? WETSUIT_GAIN_SEC : 0) + deltaSec) *
     inp.calibration.swim
@@ -345,7 +345,7 @@ export function predictRace(
   scenario: ScenarioKey = 'likely',
 ): Prediction {
   const sc = SCENARIO[scenario]
-  const key = effectiveDistanceKey(inp.distance, inp.bikeM)
+  const key = effectiveDistanceKey(inp.distance, inp.bikeM, inp.runM)
   const baseIf = inp.bikeIf ?? targetBikeIf(inp.distance, inp.bikeM, inp.ctl, inp.durabilityIndex)
   // A pinned IF is a plan, not a guess — scenarios vary it less.
   const ifv = clamp(baseIf + sc.ifDelta * (inp.bikeIf ? 0.5 : 1), 0.5, 1.05)
@@ -357,8 +357,9 @@ export function predictRace(
       : { timeSec: 0, avgPaceSecPerKm: 0, basePaceSecPerKm: 0, fraction: 0, fadePct: 0, kms: [] }
   const swim = inp.swimM > 0 ? predictSwim(inp, sc.swim) : { timeSec: 0, paceSecPer100m: 0 }
   void key
-  const t1 = inp.t1Sec * sc.trans
-  const t2 = inp.t2Sec * sc.trans
+  // Transitions only exist between legs: no T1 without swim and bike, no T2 without bike and run.
+  const t1 = inp.swimM > 0 && inp.bikeM > 0 ? inp.t1Sec * sc.trans : 0
+  const t2 = inp.bikeM > 0 && inp.runM > 0 ? inp.t2Sec * sc.trans : 0
   return {
     swim,
     t1Sec: t1,

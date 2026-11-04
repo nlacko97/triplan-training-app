@@ -53,12 +53,13 @@ watch(
 <template>
   <div
     ref="scroller"
-    class="flex-1 overflow-y-auto px-3 md:px-4 py-4 space-y-4"
+    class="no-scrollbar flex-1 min-h-0 overflow-y-auto"
     @scroll="checkScroll"
   >
+   <div class="mx-auto w-full max-w-3xl px-3 md:px-6 py-4 space-y-5">
     <div v-for="m in messages" :key="m.id" class="space-y-3">
       <CoachMessageBubble :message="m" @follow-up="(t) => emit('followUp', t)" />
-      <div v-if="m.actions.length" class="space-y-2 md:max-w-[88%]">
+      <div v-if="m.actions.length" class="space-y-2">
         <template v-for="a in m.actions" :key="a.id">
           <CoachProposalCard
             v-if="isProposalAction(a)"
@@ -82,5 +83,17 @@ watch(
 
     <CoachStreamingBubble v-if="streaming" :text="streaming.text" :steps="streaming.steps" />
     <CoachTypingIndicator v-else-if="busy" />
+   </div>
   </div>
 </template>
+
+<style scoped>
+/* A classic scrollbar steals ~15px from the transcript column only, so it
+   drifted off the header and composer above and below it. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+</style>

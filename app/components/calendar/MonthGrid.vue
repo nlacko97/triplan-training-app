@@ -24,7 +24,7 @@ function plannedFor(iso: string): PlannedCell | null {
 /** Sport-tinted ghost background/border for planned-but-not-yet-trained days. */
 function cellBg(cell: Cell): string {
   if (cell.activities.length > 0 && cell.dominantSport) return sportTint(cell.dominantSport, 0.07)
-  return cell.isFuture ? 'transparent' : '#F6F4EE60'
+  return cell.isFuture ? 'transparent' : 'rgb(var(--c-bg) / 0.4)'
 }
 function cellBorder(cell: Cell): string {
   if (cell.activities.length > 0 && cell.dominantSport) return `1px solid ${sportTint(cell.dominantSport, 0.19)}`
@@ -32,7 +32,7 @@ function cellBorder(cell: Cell): string {
   if (p && p.done === 0) {
     return p.missed > 0 ? '1px solid rgb(var(--c-warn) / 0.27)' : '1px dashed rgb(var(--c-mute-2) / 0.7)'
   }
-  return '1px solid #E5E1D680'
+  return '1px solid rgb(var(--c-line) / 0.5)'
 }
 
 const emit = defineEmits<{
@@ -175,6 +175,25 @@ function gotoToday() {
   const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
   emit('change-month', iso)
   emit('select', today)
+}
+
+// The legend is a reminder, not content: let it be hidden (remembered per device).
+const LEGEND_KEY = 'triplan.calendar.legend'
+const showLegend = ref(true)
+onMounted(() => {
+  try {
+    if (localStorage.getItem(LEGEND_KEY) === 'hidden') showLegend.value = false
+  } catch {
+    // storage blocked: keep the default
+  }
+})
+function toggleLegend() {
+  showLegend.value = !showLegend.value
+  try {
+    localStorage.setItem(LEGEND_KEY, showLegend.value ? 'shown' : 'hidden')
+  } catch {
+    // ignore
+  }
 }
 
 // Sport activity bar heights scaled by day's training load
@@ -393,8 +412,17 @@ const cellMaxLoad = computed(() =>
         </div>
       </div>
 
-      <!-- Legend -->
-      <div class="flex items-center gap-4 mt-4 pt-3 border-t border-line/60 flex-wrap">
+      <!-- Legend (hideable) -->
+      <div class="mt-4 pt-3 border-t border-line/60">
+      <button
+        type="button"
+        class="text-[11px] font-mono uppercase tracking-mono text-mute-2 hover:text-ink transition rounded focus-coral"
+        :aria-expanded="showLegend"
+        @click="toggleLegend"
+      >
+        {{ showLegend ? 'Hide legend' : 'Show legend' }}
+      </button>
+      <div v-show="showLegend" class="flex items-center gap-4 mt-2.5 flex-wrap">
         <div v-for="sport in (['swim', 'bike', 'run', 'strength', 'ski', 'basketball', 'climbing'] as SportType[])" :key="sport" class="flex items-center gap-1.5">
           <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" :style="{ stroke: sportColor(sport) }">
             <path :d="sportIcon(sport)" />
@@ -415,6 +443,7 @@ const cellMaxLoad = computed(() =>
           <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2">structured</span>
         </span>
         <span class="text-mute-2/50 text-[11px] font-mono ml-auto">bar = TSS · col = week</span>
+      </div>
       </div>
     </div>
   </div>

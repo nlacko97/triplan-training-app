@@ -27,12 +27,20 @@ export function legDistances(
   return { ...STANDARD_DISTANCES[distance] }
 }
 
-/** Custom races are bucketed by bike distance for the intensity model. */
+/** Custom races are bucketed by bike distance (run distance when there is no bike leg) for the intensity model. */
 export function effectiveDistanceKey(
   distance: RaceDistanceKey,
   bikeM: number,
+  runM = 0,
 ): Exclude<RaceDistanceKey, 'custom'> {
   if (distance !== 'custom') return distance
+  // Run-only races (5K … marathon) take the pacing class of the triathlon run they match.
+  if (bikeM <= 0 && runM > 0) {
+    if (runM <= 7_500) return 'sprint'
+    if (runM <= 15_000) return 'olympic'
+    if (runM <= 30_000) return '70.3'
+    return 'ironman'
+  }
   if (bikeM <= 25_000) return 'sprint'
   if (bikeM <= 60_000) return 'olympic'
   if (bikeM <= 120_000) return '70.3'

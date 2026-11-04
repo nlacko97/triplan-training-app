@@ -31,6 +31,8 @@ async function save(data: AthleteProfileInput) {
 <template>
   <SettingsHeader title="Profile" subtitle="Demographics + context — edit any time." />
 
+  <SettingsAvatarUpload />
+
   <FormsProfileForm
     :initial="initial"
     submit-label="Save"

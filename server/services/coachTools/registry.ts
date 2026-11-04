@@ -2,6 +2,7 @@ import { z } from 'zod/v4'
 import type { CoachTool, ToolContext, ToolKind } from './types'
 import { getActivities } from './tools/activities'
 import { getActivityDetail } from './tools/activityDetail'
+import { getActivitySegments } from './tools/activitySegments'
 import { getSwimSets } from './tools/swimSets'
 import { getWellnessTrend } from './tools/wellness'
 import { getFitness } from './tools/fitness'
@@ -16,6 +17,7 @@ import { proposePlanChanges } from './tools/planChanges'
 export const COACH_TOOLS: CoachTool[] = [
   getActivities,
   getActivityDetail,
+  getActivitySegments,
   getSwimSets,
   getWellnessTrend,
   getFitness,

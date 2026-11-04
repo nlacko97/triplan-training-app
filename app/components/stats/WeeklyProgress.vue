@@ -7,6 +7,7 @@
  * against a previous one at a glance.
  */
 import { formatDistance, formatDuration } from '~/composables/useFormat'
+import { sportLabel } from '~/utils/sport'
 
 type Bucket = { start: string; current: number; compare: number | null }
 type VolumeResponse = {
@@ -34,6 +35,11 @@ const compare = ref<VolumeResponse['compare']>('none')
 
 const data = ref<VolumeResponse | null>(null)
 const loading = ref(false)
+
+// "Trend" is the line you compare against earlier blocks; "By sport" stacks swim, bike and run per bucket.
+const view = ref<'trend' | 'stacked'>('trend')
+const STACK_SPORTS = ['swim', 'bike', 'run'] as const
+const stack = ref<Record<(typeof STACK_SPORTS)[number], VolumeResponse> | null>(null)
 
 const METRICS = [
   { key: 'distance', label: 'Distance' },
@@ -67,15 +73,37 @@ const lineColor = computed(() => (sport.value === 'all' ? 'var(--ink)' : sportCo
 async function load() {
   loading.value = true
   try {
-    data.value = await api<VolumeResponse>('/api/stats/volume', {
-      query: { metric: metric.value, sport: sport.value, range: range.value, compare: compare.value },
-    })
+    if (view.value === 'stacked') {
+      const res = await Promise.all(
+        STACK_SPORTS.map((sp) =>
+          api<VolumeResponse>('/api/stats/volume', { query: { metric: metric.value, sport: sp, range: range.value, compare: 'none' } }),
+        ),
+      )
+      stack.value = { swim: res[0]!, bike: res[1]!, run: res[2]! }
+      // The headline total is the sum of the three.
+      const first = res[0]!
+      data.value = {
+        ...first,
+        sport: 'all',
+        compare: 'none',
+        compareFrom: null,
+        compareTo: null,
+        compareLabel: null,
+        buckets: first.buckets.map((b, i) => ({ start: b.start, current: res.reduce((a, r) => a + (r.buckets[i]?.current ?? 0), 0), compare: null })),
+        totals: { current: res.reduce((a, r) => a + r.totals.current, 0), compare: null, deltaPct: null },
+      }
+    } else {
+      stack.value = null
+      data.value = await api<VolumeResponse>('/api/stats/volume', {
+        query: { metric: metric.value, sport: sport.value, range: range.value, compare: compare.value },
+      })
+    }
   } finally {
     loading.value = false
   }
 }
 await load()
-watch([metric, sport, range, compare], () => load())
+watch([metric, sport, range, compare, view], () => load())
 
 function fmtValue(v: number): string {
   if (!data.value) return String(v)
@@ -175,7 +203,31 @@ const chart = computed(() => {
 
   const meta = d.buckets.map((b, i) => ({ i, x: xOf(i), label: fmtRange(b.start), ...b }))
 
-  return { n, curLine, curArea, curPts, cmpLine, cmpArea, cmpPtsRaw, ticks, xLabels, meta, hasCompare, baseY }
+  const nonZero = d.buckets.filter((b) => b.current > 0)
+  const avg = nonZero.length ? nonZero.reduce((a, b) => a + b.current, 0) / nonZero.length : 0
+  let peakI = 0
+  d.buckets.forEach((b, i) => {
+    if (b.current > d.buckets[peakI]!.current) peakI = i
+  })
+  const peak = d.buckets[peakI]!.current > 0 ? { i: peakI, x: xOf(peakI), y: yOf(d.buckets[peakI]!.current), v: d.buckets[peakI]!.current } : null
+
+  // Stacked bars: one column per bucket, swim at the bottom.
+  const st = stack.value
+  const bars = st
+    ? d.buckets.map((b, i) => {
+        const w = Math.max(3, (innerW / n) * 0.66)
+        let acc = 0
+        const segs = STACK_SPORTS.map((sp) => {
+          const v = st[sp].buckets[i]?.current ?? 0
+          const y1 = yOf(acc)
+          acc += v
+          return { sport: sp, v, y: yOf(acc), h: Math.max(0, y1 - yOf(acc)) }
+        })
+        return { i, x: xOf(i) - w / 2, w, segs }
+      })
+    : []
+
+  return { n, curLine, curArea, curPts, cmpLine, cmpArea, cmpPtsRaw, ticks, xLabels, meta, hasCompare, baseY, avg, avgY: yOf(avg), peak, bars }
 })
 
 const hoverIdx = ref<number | null>(null)
@@ -250,6 +302,18 @@ const hover = computed(() =>
       </div>
       <div class="card-tight inline-flex p-0.5">
         <button
+          v-for="v in ([['trend', 'Trend'], ['stacked', 'By sport']] as const)"
+          :key="v[0]"
+          type="button"
+          class="px-3 py-1.5 rounded-card-tight text-[11px] font-mono uppercase tracking-mono transition"
+          :class="view === v[0] ? 'bg-ink text-bg' : 'text-mute hover:text-ink'"
+          @click="view = v[0]"
+        >
+          {{ v[1] }}
+        </button>
+      </div>
+      <div v-if="view === 'trend'" class="card-tight inline-flex p-0.5">
+        <button
           v-for="s in SPORTS"
           :key="s.key"
           type="button"
@@ -272,7 +336,7 @@ const hover = computed(() =>
           {{ r.label }}
         </button>
       </div>
-      <div class="card-tight inline-flex p-0.5 items-center">
+      <div v-if="view === 'trend'" class="card-tight inline-flex p-0.5 items-center">
         <span class="px-2 text-[11px] font-mono uppercase tracking-mono text-mute-2">vs</span>
         <button
           v-for="c in COMPARES"
@@ -327,8 +391,30 @@ const hover = computed(() =>
           {{ Math.round(t.v) }}
         </text>
 
+        <!-- Average line -->
+        <template v-if="chart.avg > 0">
+          <line :x1="PAD_L" :x2="W - PAD_R" :y1="chart.avgY" :y2="chart.avgY" stroke="var(--mute)" stroke-width="1" stroke-dasharray="4,3" opacity="0.55" />
+          <text :x="W - PAD_R - 4" text-anchor="end" :y="chart.avgY - 4" fill="var(--mute)" style="font-family: 'JetBrains Mono', monospace; font-size: 8px">avg {{ fmtValue(chart.avg) }}</text>
+        </template>
+
+        <!-- Stacked bars (By sport) -->
+        <template v-if="view === 'stacked'">
+          <g v-for="b in chart.bars" :key="`bar-${b.i}`" :opacity="hover && hover.i !== b.i ? 0.55 : 1">
+            <rect
+              v-for="seg in b.segs.filter((x) => x.h > 0)"
+              :key="seg.sport"
+              :x="b.x"
+              :y="seg.y"
+              :width="b.w"
+              :height="seg.h"
+              :fill="sportColor(seg.sport)"
+              rx="1.5"
+            />
+          </g>
+        </template>
+
         <!-- Comparison area (lighter shade, behind) -->
-        <template v-if="chart.hasCompare">
+        <template v-if="view === 'trend' && chart.hasCompare">
           <path :d="chart.cmpArea" :fill="lineColor" fill-opacity="0.08" />
           <path
             :d="chart.cmpLine"
@@ -342,8 +428,12 @@ const hover = computed(() =>
         </template>
 
         <!-- Current area + line -->
-        <path :d="chart.curArea" :fill="`url(#vol-cur-${sport})`" />
+        <path v-if="view === 'trend'" :d="chart.curArea" :fill="`url(#vol-cur-${sport})`" class="vol-fade" />
         <path
+          v-if="view === 'trend'"
+          :key="`line-${sport}-${range}-${metric}`"
+          class="vol-draw"
+          pathLength="1"
           :d="chart.curLine"
           fill="none"
           :stroke="lineColor"
@@ -364,9 +454,9 @@ const hover = computed(() =>
             stroke-dasharray="2,2"
             opacity="0.18"
           />
-          <circle :cx="hover.x" :cy="chart.curPts[hover.i]!.y" r="3.5" :fill="lineColor" />
+          <circle v-if="view === 'trend'" :cx="hover.x" :cy="chart.curPts[hover.i]!.y" r="3.5" :fill="lineColor" />
           <circle
-            v-if="chart.hasCompare"
+            v-if="view === 'trend' && chart.hasCompare"
             :cx="hover.x"
             :cy="chart.cmpPtsRaw[hover.i]!.y"
             r="2.5"
@@ -374,6 +464,20 @@ const hover = computed(() =>
             fill-opacity="0.45"
           />
         </template>
+
+        <!-- Best bucket -->
+        <g v-if="chart.peak && !hover">
+          <circle :cx="chart.peak.x" :cy="view === 'trend' ? chart.peak.y : chart.peak.y - 3" r="3" :fill="view === 'trend' ? lineColor : 'var(--ink)'" />
+          <text
+            :x="Math.min(W - PAD_R - 2, Math.max(PAD_L + 22, chart.peak.x))"
+            :y="chart.peak.y - 9"
+            text-anchor="middle"
+            fill="var(--ink)"
+            style="font-family: 'JetBrains Mono', monospace; font-size: 8.5px; font-weight: 700"
+          >
+            peak {{ fmtValue(chart.peak.v) }}
+          </text>
+        </g>
 
         <!-- X labels (actual dates) -->
         <text
@@ -396,9 +500,15 @@ const hover = computed(() =>
       >
         <div class="text-mute uppercase tracking-mono mb-1.5">{{ hover.label }}</div>
         <div class="flex justify-between gap-4">
-          <span class="text-mute">This block</span>
+          <span class="text-mute">{{ view === 'stacked' ? 'Total' : 'This block' }}</span>
           <span class="text-ink-2 font-bold">{{ fmtValue(hover.current) }}</span>
         </div>
+        <template v-if="view === 'stacked' && stack">
+          <div v-for="sp in STACK_SPORTS" :key="sp" class="flex justify-between gap-4 mt-0.5">
+            <span class="flex items-center gap-1.5 text-mute"><span class="w-1.5 h-1.5 rounded-full" :style="{ background: sportColor(sp) }" />{{ sportLabel(sp) }}</span>
+            <span class="text-ink-2">{{ fmtValue(stack[sp].buckets[hover.i]?.current ?? 0) }}</span>
+          </div>
+        </template>
         <div v-if="chart.hasCompare" class="flex justify-between gap-4 mt-0.5">
           <span class="text-mute-2">{{ data?.compareLabel }}</span>
           <span class="text-mute-2 font-bold">{{ fmtValue(hover.compare ?? 0) }}</span>
@@ -414,3 +524,24 @@ const hover = computed(() =>
     </div>
   </UiCard>
 </template>
+
+<style scoped>
+.vol-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: vol-draw 0.9s ease-out forwards;
+}
+.vol-fade {
+  opacity: 0;
+  animation: vol-fade 0.7s 0.35s ease-out forwards;
+}
+@keyframes vol-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes vol-fade {
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vol-draw, .vol-fade { animation: none; stroke-dashoffset: 0; opacity: 1; }
+}
+</style>

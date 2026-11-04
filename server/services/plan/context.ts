@@ -4,6 +4,7 @@ import type { AthleteProfileInput } from '~~/shared/schemas/profile'
 import { deriveZones, formatPaceSeconds, type DerivedZones } from '~~/shared/schemas/zones'
 import type { PlanGenerationInput } from '~~/shared/schemas/plan'
 import type { Race } from '../../db/schema/plan'
+import { raceDistanceLabel, raceKind } from '~~/shared/schemas/race'
 import type { TrainingHistorySummary, TriSport } from './history'
 import { describeReviewSignals } from '../review/signals'
 import type { ReviewSignals } from '../review/types'
@@ -50,9 +51,10 @@ function sanitizeFocusPrompt(text: string): string {
 function describeRace(r: Race & { priority: 'A' | 'B' | 'C' }, startIso: string): string {
   const days = differenceInCalendarDays(parseISO(r.raceDate), parseISO(startIso))
   const weeks = Math.max(0, Math.round(days / 7))
+  const kind = raceKind(r.distance, r.customDistances)
   const distance =
     r.distance === 'custom' && r.customDistances
-      ? `custom (swim ${r.customDistances.swimKm ?? 0}km / bike ${r.customDistances.bikeKm ?? 0}km / run ${r.customDistances.runKm ?? 0}km)`
+      ? `${kind === 'triathlon' ? 'custom triathlon' : kind === 'run' ? 'RUN-ONLY race' : 'CYCLING-ONLY race'} (${raceDistanceLabel(r.distance, r.customDistances)}; swim ${r.customDistances.swimKm ?? 0}km / bike ${r.customDistances.bikeKm ?? 0}km / run ${r.customDistances.runKm ?? 0}km)`
       : r.distance
   return `- **${r.name}** (${r.priority}-priority) — ${distance}, ${r.raceDate} (week ${weeks + 1}, in ${days} days)${r.location ? `, ${r.location}` : ''}`
 }

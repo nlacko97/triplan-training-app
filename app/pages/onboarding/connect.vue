@@ -52,6 +52,7 @@ async function next() {
     </p>
 
     <SettingsGarminSyncCard @connected="refreshOnboardingState" />
+    <SettingsGarminImportCard />
 
     <div class="mt-6">
       <button v-if="!showIntervals" type="button" class="text-[13px] text-mute underline underline-offset-4" @click="showIntervals = true">

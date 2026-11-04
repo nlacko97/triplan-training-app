@@ -98,13 +98,16 @@ const html = computed(() => renderSafeMarkdown(props.source))
   padding: 0;
   font-size: inherit;
 }
-.chat-md :deep(table) {
-  display: block;
-  width: max-content;
+.chat-md :deep(.md-table) {
   max-width: 100%;
   overflow-x: auto;
+  margin: 0.75rem 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.chat-md :deep(table) {
+  width: 100%;
   border-collapse: collapse;
-  margin: 0.7rem 0;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }
@@ -113,17 +116,27 @@ const html = computed(() => renderSafeMarkdown(props.source))
 }
 .chat-md :deep(th) {
   text-align: left;
-  font-weight: 600;
-  font-size: 0.72rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: var(--mute);
-  padding: 0.45rem 0.65rem;
+  padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 .chat-md :deep(td) {
-  padding: 0.4rem 0.65rem;
+  padding: 0.45rem 0.75rem;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
+}
+.chat-md :deep(td:first-child) {
+  color: var(--ink);
+  font-weight: 500;
+}
+.chat-md :deep(tbody tr:nth-child(even)) {
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
 }
 .chat-md :deep(tbody tr:last-child td) {
   border-bottom: 0;

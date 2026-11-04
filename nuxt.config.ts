@@ -7,6 +7,11 @@ export default defineNuxtConfig({
   future: {
     compatibilityVersion: 4,
   },
+  routeRules: {
+    // The page was renamed from Stats to Fitness; keep old links and bookmarks working.
+    '/stats': { redirect: '/fitness' },
+    '/settings/sync': { redirect: '/settings/integrations' },
+  },
   nitro: {
     // Bundle the app's zod. Left external, the output hoists better-auth's
     // zod 4 to node_modules/zod, so app code (written against the root zod 3)

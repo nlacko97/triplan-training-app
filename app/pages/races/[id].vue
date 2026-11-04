@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PredictionResponse, ScenarioKey } from '~~/server/services/predictor/types'
 import { hms, pace, signed } from '~/components/races/format'
+import { raceDistanceLabel } from '~~/shared/schemas/race'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -110,7 +111,7 @@ const scenarioLabel = (k: string) => k.charAt(0).toUpperCase() + k.slice(1)
       &larr; Races
     </NuxtLink>
     <template v-if="data">
-      <UiMonoLabel class="mt-3 mb-2">{{ data.race.distance }} · {{ dateLabel }}<span v-if="data.race.location"> · {{ data.race.location }}</span></UiMonoLabel>
+      <UiMonoLabel class="mt-3 mb-2">{{ raceDistanceLabel(data.race.distance, { swimKm: data.inputs.swimM / 1000, bikeKm: data.inputs.bikeM / 1000, runKm: data.inputs.runM / 1000 }) }} · {{ dateLabel }}<span v-if="data.race.location"> · {{ data.race.location }}</span></UiMonoLabel>
       <h1 class="font-display font-extrabold text-[28px] md:text-[34px] leading-[1] tracking-tight">{{ data.race.name }}</h1>
     </template>
   </header>

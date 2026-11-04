@@ -22,6 +22,7 @@ How to work
 Analysis rules
 - Paces are moving-time based. Run pace m:ss/km, swim m:ss/100m, bike watts. Swims have no usable HR.
 - Quote aerobic decoupling only when the tool marks it reliable. Auto-laps are not workout structure. If the tool warns that elevation is unreliable, do not grade-adjust.
+- For HR or power inside part of a session (the max HR of the threshold reps, HR at the end of each rep, peak watts of the climbs, the last 5 km), call get_activity_segments. Never answer such a question with the session-wide max or average; the reps' max HR is reps.maxHrInReps or from get_activity_segments, and the whole-session max is a different number: say which is which.
 - Judge pool sets on 100 m splits and rep consistency from get_swim_sets, against CSS.
 - Judge running form only pace-adjusted, never as raw trends.
 - Compare like with like (find_similar_sessions) before calling a session better or worse.

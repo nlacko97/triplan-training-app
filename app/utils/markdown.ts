@@ -34,6 +34,26 @@ export function sanitizeUrls(html: string): string {
 const md = new Marked({ breaks: false, gfm: true })
 md.use({ renderer: { html: ({ text }) => escapeHtml(text) } })
 
+/** Tables get a wrapper so they can scroll and round their corners inside a bubble. */
+const wrapTables = (html: string) =>
+  html.replace(/<table>/g, '<div class="md-table"><table>').replace(/<\/table>/g, '</table></div>')
+
 export function renderSafeMarkdown(source: string): string {
-  return sanitizeUrls(md.parse(source, { async: false }) as string)
+  return wrapTables(sanitizeUrls(md.parse(source, { async: false }) as string))
+}
+
+/**
+ * One-line plain text for previews (thread list). Drops markdown markup,
+ * including unpaired markers left by a preview cut mid-token ("**Pref").
+ */
+export function stripMarkdown(source: string): string {
+  return source
+    .replace(/```[\s\S]*?(```|$)/g, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*\|?[\s:|-]{3,}\|?\s*$/gm, ' ')
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')
+    .replace(/[*_`~|#>]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }

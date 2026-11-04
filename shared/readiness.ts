@@ -8,14 +8,14 @@
  *     from the days *before* the rolling window. The baseline's normal range is
  *     mean ± NORMAL_BAND_SD × SD. Because the rolling window is excluded from
  *     the baseline, a week of suppressed HRV can't quietly become the new
- *     normal and read "Primed" again.
+ *     normal and read "Good to go" again.
  *   - The latest day's reading is blended in (acute signal) so a single bad
  *     night still moves the score, but the trend dominates.
  *   - Resting HR: same treatment, inverted (lower is better).
  *   - Sleep: absolute — sleep score when present, else duration vs 7.5 h.
  *
  * Calibration (unchanged from the previous model so labels keep their meaning):
- *   - All metrics on baseline → ~65 ("Primed")
+ *   - All metrics on baseline → ~65 ("Good to go")
  *   - +1 SD HRV / -1 SD RHR / good sleep → ~85
  *   - -1 SD HRV / +1 SD RHR / poor sleep → ~45
  */
@@ -352,7 +352,7 @@ export function readinessState(score: number | null): ReadinessState {
   if (score >= 80)
     return s('Fully recovered', 'positive', '#1F6A3D', 'positive', 'Green light — a good day to hit quality work hard.')
   if (score >= 65)
-    return s('Primed', 'positive', '#1F6A3D', 'positive', 'Recovered and ready — execute the plan as written.')
+    return s('Good to go', 'positive', '#1F6A3D', 'positive', 'Recovered and ready — execute the plan as written.')
   if (score >= 50)
     return s('Moderate', 'ink', '#0A0A0A', 'ink', 'Slightly under par — proceed, but keep easy days easy.')
   if (score >= 40)

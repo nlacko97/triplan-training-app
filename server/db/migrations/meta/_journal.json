@@ -113,6 +113,20 @@
       "when": 1793615286622,
       "tag": "0015_plan_week_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793738044910,
+      "tag": "0016_feature_wall",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793799335990,
+      "tag": "0017_friends_season_notifications",
+      "breakpoints": true
     }
   ]
 }

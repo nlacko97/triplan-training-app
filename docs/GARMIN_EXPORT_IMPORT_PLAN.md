@@ -1,6 +1,21 @@
 # Plan: import Garmin history from the "Export Your Data" zip
 
-Status: proposed (2026-11-03). Not built.
+Status: built 2026-11-03 (phases 0-3, hardening partly). Not yet smoke-tested in a browser.
+
+## What was built, and where it differs from the plan
+
+Phase 0 was done against Laszlo's Nov 2025 export (357 activities, ~9.9k FIT files):
+
+- Activities are in `DI-Connect-Fitness/<email>_<n>_summarizedActivities.json` as `[{summarizedActivitiesExport:[…]}]`: epoch-ms times, durations in ms, distance/elevation in cm, speeds ÷ 10.
+- The FIT files in `DI-Connect-Uploaded-Files/UploadedFiles_*.zip` are named by an upload id, **not** the activityId, and 9.9k of 10k are all-day monitoring. They are matched by `file_id.time_created` against the summary start (±5 s); the multisport parent wins over its first leg.
+- HRV status is not in the export, apart from ~2 months of `healthStatusData`. Readiness starts from the first API sync, as feared.
+- `heartRateZones.json` has the same shape as the Personal API's, so it seeds `garmin_config.hrZones` (LTHR / max HR). Without it every imported load is an "estimate".
+
+Code: `shared/garminExport.ts` (mappers, FIT header reader, browser-safe), `server/services/garmin/exportImport.ts`, `server/api/import/garmin/{records,pending-files,files,finish,status}`, `app/composables/useGarminImport.ts` (zip.js), `app/components/settings/GarminImportCard.vue` (Settings → Data sources and onboarding), CLI `server/scripts/garmin-export-import.ts --user ID --dir DI_CONNECT`. The endpoints are fewer than planned (`records` carries summaries and wellness; `pending-files` replaces the manifest). The job runs in-process under `sync_jobs` type `garmin_import`.
+
+Measured on the real export (357 activities): 339 recordings matched, 0 unmatched, 346/352 loads HR-based. Against intervals.icu for the same sessions: 274 matched by start time, 97 within ±2 load, total −10%. The gap is thresholds: no FTP / run pace / CSS history exists, so power and pace load fall back to HRSS. Accepting the threshold suggestions (detection runs at the end of the import) and recomputing closes most of it. The ≥ 99% parity goal is **not** met yet; seeding dated thresholds from the export's power zones and per-activity `lactateThresholdBpm` is the follow-up.
+
+Still open: per-user caps, a browser smoke test with the real zip in Chrome and Safari, privacy-page wording.
 
 ## Why
 

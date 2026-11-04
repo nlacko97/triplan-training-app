@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@nuxt/fonts": "^0.10.3",
+    "@zip.js/zip.js": "^2.24.0",
     "better-auth": "^1.1.10",
     "drizzle-orm": "^0.45.2",
     "fit-file-parser": "^2.3.3",

@@ -1,4 +1,5 @@
-import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm'
+import { raceDistanceLabel } from '~~/shared/schemas/race'
+import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
 import { loadAthleteToday } from '../../utils/athlete-tz'
@@ -20,6 +21,8 @@ export type LoadSeasonOptions = {
   /** Race the user picked; may be a past race. */
   raceId?: number | null
 }
+
+const P = schema.intervalsIcuWorkouts.payload
 
 export async function loadSeason(userId: string, opts: LoadSeasonOptions = {}): Promise<SeasonResponse> {
   const db = useDb()
@@ -75,7 +78,7 @@ export async function loadSeason(userId: string, opts: LoadSeasonOptions = {}): 
     id: r.id,
     name: r.name,
     raceDate: r.raceDate,
-    distance: r.distance,
+    distance: raceDistanceLabel(r.distance, r.customDistances),
   }))
   const activePlanRaces = planRaceRows.filter((r) => r.planId === plan?.id)
   // Newest archived plan wins when a race is prioritised differently across versions.
@@ -90,14 +93,26 @@ export async function loadSeason(userId: string, opts: LoadSeasonOptions = {}): 
   const wellnessFrom = isoDate(addDays(parseISO(start), -READINESS_HISTORY_DAYS))
 
   const [activityRows, wellnessRows] = await Promise.all([
-    db.query.intervalsIcuWorkouts.findMany({
-      where: and(
-        userLiveWorkouts(userId),
-        gte(schema.intervalsIcuWorkouts.workoutDate, activityFrom),
-        lte(schema.intervalsIcuWorkouts.workoutDate, today),
-      ),
-      orderBy: [asc(schema.intervalsIcuWorkouts.workoutDate)],
-    }),
+    // Up to three years of activities: pull the handful of fields the river needs, not each full payload + raw JSON.
+    db
+      .select({
+        externalId: schema.intervalsIcuWorkouts.externalId,
+        workoutDate: schema.intervalsIcuWorkouts.workoutDate,
+        sportType: schema.intervalsIcuWorkouts.sportType,
+        payload: sql<Partial<Activity>>`jsonb_build_object(
+          'date', ${P}->'date', 'sport', ${P}->'sport', 'title', ${P}->'title',
+          'durationSec', ${P}->'durationSec', 'distanceM', ${P}->'distanceM',
+          'trainingLoad', ${P}->'trainingLoad', 'ctl', ${P}->'ctl', 'atl', ${P}->'atl')`,
+      })
+      .from(schema.intervalsIcuWorkouts)
+      .where(
+        and(
+          userLiveWorkouts(userId),
+          gte(schema.intervalsIcuWorkouts.workoutDate, activityFrom),
+          lte(schema.intervalsIcuWorkouts.workoutDate, today),
+        ),
+      )
+      .orderBy(asc(schema.intervalsIcuWorkouts.workoutDate)),
     db.query.intervalsIcuWellness.findMany({
       where: and(
         eq(schema.intervalsIcuWellness.userId, userId),
@@ -137,7 +152,7 @@ export async function loadSeason(userId: string, opts: LoadSeasonOptions = {}): 
   }
 
   const activities: SeasonActivityInput[] = activityRows.map((r) => {
-    const a = r.payload as unknown as Partial<Activity>
+    const a = r.payload
     return {
       externalId: r.externalId,
       date: a.date ?? r.workoutDate ?? '',

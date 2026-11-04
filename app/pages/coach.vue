@@ -6,7 +6,8 @@
  *
  * Layout:
  *   - Mobile (<md): chat fills viewport; thread list opens as a drawer.
- *   - Desktop (≥md): fixed 280px left thread sidebar, chat in the rest.
+ *   - Desktop (≥md): 280px sticky thread sidebar, chat in the rest. Header,
+ *     transcript and composer share one centred `coach-col` so they line up.
  *   - The default app layout supplies the nav rail; we render inside its main
  *     column but override the inner max-width so the chat can use full width.
  */
@@ -157,7 +158,7 @@ const rateLimitLabel = computed(() => {
   <!-- The page uses a fixed left sidebar + scrollable chat column. We DO NOT
        want the default layout's max-w-mobile/desktop wrapper to constrain
        chat width on desktop, so we break out with a negative margin trick. -->
-  <div class="flex md:-mx-6 md:-mt-0 -mt-1 min-h-[calc(100dvh-12rem)] md:min-h-[calc(100dvh-2rem)]">
+  <div class="flex md:-mx-6 md:-mb-8 h-[calc(100dvh-9rem)] md:h-dvh">
     <CoachThreadSidebar
       :threads="coach.threads.value"
       :active-id="coach.activeThread.value?.thread.id ?? null"
@@ -169,9 +170,9 @@ const rateLimitLabel = computed(() => {
     />
 
     <!-- Main chat column -->
-    <section class="flex-1 min-w-0 flex flex-col">
+    <section class="flex-1 min-w-0 min-h-0 flex flex-col">
       <!-- Header -->
-      <header class="pt-3 pb-4 px-3 md:px-6">
+      <header class="coach-col pt-3 pb-3">
         <div class="flex items-center justify-between gap-3 mb-3">
           <div class="flex items-center gap-3 min-w-0">
             <button
@@ -209,16 +210,18 @@ const rateLimitLabel = computed(() => {
         />
       </header>
 
-      <p v-if="coach.error.value" class="mx-3 md:mx-6 mb-3 bg-card border border-warn/30 px-4 py-3 rounded-card-tight text-[12.5px] font-mono text-warn">
+      <p v-if="coach.error.value" class="coach-col mb-3 bg-card border border-warn/30 px-4 py-3 rounded-card-tight text-[12.5px] font-mono text-warn">
         {{ coach.error.value }}
       </p>
 
       <!-- Empty (no thread yet) -->
       <div
         v-if="!coach.activeThread.value"
-        class="flex-1 overflow-y-auto px-3 md:px-6 py-6"
+        class="no-scrollbar flex-1 overflow-y-auto"
       >
-        <CoachEmptyState @start="startFromPrompt" />
+        <div class="coach-col py-6">
+          <CoachEmptyState @start="startFromPrompt" />
+        </div>
       </div>
 
       <!-- Active thread -->
@@ -235,7 +238,7 @@ const rateLimitLabel = computed(() => {
       />
 
       <!-- Composer -->
-      <div class="px-3 md:px-6 pt-2 pb-4 md:pb-6 border-t border-line bg-bg">
+      <div class="coach-col pt-2 pb-3 md:pb-6">
         <CoachComposer
           :busy="coach.sending.value"
           :disabled="composerDisabled"
@@ -248,3 +251,23 @@ const rateLimitLabel = computed(() => {
     </section>
   </div>
 </template>
+
+<style scoped>
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.coach-col {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding-inline: 0.75rem;
+}
+@media (min-width: 768px) {
+  .coach-col {
+    padding-inline: 1.5rem;
+  }
+}
+</style>

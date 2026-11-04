@@ -44,6 +44,7 @@ describe('registry + runTool', () => {
     const args: Record<string, unknown> = {
       get_activity_detail: { id: 'i100' },
       get_swim_sets: { ids: ['i103'] },
+      get_activity_segments: { id: 'i101', ranges: [{ fromMin: 5, toMin: 10 }] },
       find_similar_sessions: { id: 'i100' },
       get_activities: { days: 60 },
       get_wellness_trend: { days: 90 },
@@ -151,6 +152,29 @@ describe('stream helpers', () => {
   it('extracts rep patterns', () => {
     expect(repPattern(['5x 1km 160bpm'])).toBe('5x1km')
     expect(repPattern(['1x 20m 200w'])).toBeNull()
+  })
+})
+
+describe('get_activity_segments', () => {
+  it('measures max HR inside the windows asked for, apart from the session max', async () => {
+    const out = await call('get_activity_segments', {
+      id: 'i101',
+      ranges: [{ label: 'fast', fromMin: 5, toMin: 10 }, { label: 'easy', fromMin: 0, toMin: 5 }],
+    })
+    expect(out.segments[0]).toMatchObject({ label: 'fast', maxHr: 150 })
+    expect(out.segments[1]).toMatchObject({ label: 'easy', maxHr: 132 })
+    expect(out.aggregate.maxHr).toBe(150)
+    expect(out.session.maxHr).toBe(150)
+  })
+
+  it('refuses swims and tells the model where to go', async () => {
+    const res = await runTool('get_activity_segments', { id: 'i103', selection: 'laps' }, buildFixture().ctx)
+    expect(!res.ok && res.error).toMatch(/get_swim_sets/)
+  })
+
+  it('says so when there are no laps to pick work reps from', async () => {
+    const res = await runTool('get_activity_segments', { id: 'i101' }, buildFixture().ctx)
+    expect(!res.ok && res.error).toMatch(/No laps/)
   })
 })
 

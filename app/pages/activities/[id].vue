@@ -203,7 +203,7 @@ const details = computed(() => {
       <UiChipLabel tone="warn" class="mb-3">Activity not found</UiChipLabel>
       <p class="text-[13px] leading-relaxed text-mute">
         This activity isn't in your synced data (or was deleted). Try
-        <NuxtLink to="/settings/sync" class="text-accent hover:underline">running a sync</NuxtLink>.
+        <NuxtLink to="/settings/integrations" class="text-accent hover:underline">running a sync</NuxtLink>.
       </p>
     </div>
 

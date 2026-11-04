@@ -54,6 +54,7 @@ npx tsx server/scripts/coach-eval.ts --user ID [--dry-run | --yes] [--model M] [
   - `target.workoutText` on a plan session is the source of truth (pushed verbatim); `structure.blocks` is derived from it (`shared/workout/blocks.ts`).
   - Code and AI never write workout text by hand. They fill a `WorkoutSpec` (`shared/workout/spec.ts`, strict-mode schema), run `checkWorkout` (`shared/workout/check.ts`: auto-fixes, then `problems` for the author), and use its `text`, which comes from `serializeWorkout` (round-trip tested against the corpus). Swim rests must be `intensity=rest` to be Garmin rest steps; swim pace targets don't reach the watch.
   - Pushes go through `sendAndRecord` in `server/services/sync/workoutPush.ts` so `workout_pushes` stays in sync (stale/parse-mismatch status, delete-on-session-delete).
+- **Feature wall:** `/admin/features` (admin only): upvotable idea cards with comments and "build on this" additions. Tables `feature_ideas` / `feature_votes` / `feature_comments`, service in `server/services/features/`, shared types in `shared/schemas/features.ts`. `visibility = 'public'` is only a flag until an athlete-facing wall exists (`listFeatures({ adminView: false })` already filters on it). Seed or re-seed with `npx tsx server/scripts/seed-feature-wall.ts` (idempotent by slug).
 - **Migrations:** edit `server/db/schema/*.ts`, run `drizzle-kit generate`, review the SQL, then `db:migrate`. With parallel agents, only one should generate migrations.
 
 ## Athlete data and coaching questions

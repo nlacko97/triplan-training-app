@@ -114,7 +114,7 @@ async function syncNow() {
 const EXTRA_DESTINATIONS: Array<{ to: string; label: string; keywords: string }> = [
   { to: '/settings/profile', label: 'Settings · Profile', keywords: 'account name' },
   { to: '/settings/metrics', label: 'Settings · Metrics', keywords: 'ftp css threshold zones lthr' },
-  { to: '/settings/sync', label: 'Settings · Sync', keywords: 'intervals garmin connect' },
+  { to: '/settings/integrations', label: 'Settings · Integrations', keywords: 'intervals garmin connect' },
 ]
 
 const staticCommands = computed<Command[]>(() => {

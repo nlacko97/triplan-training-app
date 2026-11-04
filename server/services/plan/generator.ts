@@ -823,7 +823,7 @@ async function generateSessionsForBlock(
     '',
     '## Session structure (MANDATORY — this is what real triathletes do)',
     `- **Double-session days**: At least ${doubleDaySuggestions} weekday(s) should have TWO sessions (AM + PM). Use different sessionKeys like "tue_am_swim" + "tue_pm_run". This is how you reach the volume target without absurdly long single sessions.`,
-    `- **Sport rotation per week**: A normal week has roughly 2–3 swims, 2–3 bikes, 3–4 runs, and 1–2 strength. Adjust for the athlete's phase + race distance.`,
+    `- **Sport rotation per week**: A normal week has roughly 2–3 swims, 2–3 bikes, 3–4 runs, and 1–2 strength. Adjust for the athlete's phase + race distance. If the goal race is marked RUN-ONLY or CYCLING-ONLY, build the week around that discipline (more of its sessions and a long session of its type), keep the other sports at maintenance volume, and skip bricks and race-specific swim work.`,
     `- **Brick sessions**: On peak/build weekends, schedule a brick (bike→run, type="brick") after the long ride. Set durationMin to bike + run total.`,
     `- **Quality + recovery balance**: Per week put 2 hard interval days (1 bike + 1 run typical), 1 tempo / threshold session, and the rest aerobic. Never two hard sessions back-to-back on the same day.`,
     `- **Race week**: very light, opener sessions only. Race day itself emits ONE session with type matching the dominant discipline (or "brick" for triathlon) and title "RACE: <name>" — its duration is the expected race duration.`,

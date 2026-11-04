@@ -2,7 +2,7 @@
 /**
  * Fitness trend: CTL now with a six-week sparkline and today's form (TSB) in
  * words. Numbers come from the shared fitness series (/api/stats/summary), the
- * same source as Stats. Tap → Stats.
+ * same source as Fitness. Tap → Fitness.
  */
 type Point = { date: string; ctl: number | null; tsb: number | null; projected: boolean }
 
@@ -43,7 +43,7 @@ const path = computed(() => {
 </script>
 
 <template>
-  <NuxtLink v-if="last" to="/stats" class="card-tight block p-4 md:p-5 hover:border-ink transition focus-coral" aria-label="Fitness trend">
+  <NuxtLink v-if="last" to="/fitness" class="card-tight block p-4 md:p-5 hover:border-ink transition focus-coral" aria-label="Fitness trend">
     <div class="flex items-center justify-between gap-3">
       <h2 class="text-[11px] font-mono uppercase tracking-mono text-mute-2">Fitness</h2>
       <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-mute-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>

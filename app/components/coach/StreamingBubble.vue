@@ -11,7 +11,7 @@ const earlier = computed(() => [...new Set(props.steps.slice(0, -1))].filter((s)
 
 <template>
   <div class="flex justify-start">
-    <div class="w-full md:max-w-[88%] min-w-0 space-y-2">
+    <div class="w-full min-w-0 space-y-2">
       <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2 px-1 flex items-center gap-2" aria-live="polite">
         <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
         <span v-if="!text">AI Coach · {{ current }}…</span>

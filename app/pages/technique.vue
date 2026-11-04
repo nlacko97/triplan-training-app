@@ -1,14 +1,18 @@
 <script setup lang="ts">
 /**
- * Technique & efficiency: what the watch records beyond pace and HR.
- *   Run form  – Garmin running dynamics (ground contact, oscillation, step
- *               length, cadence, L/R balance) judged after removing the effect
- *               of pace, plus within-run fade and running economy.
- *   Swim      – freestyle strokes and SWOLF per 50 m, from FIT lengths.
- *   Load      – Garmin training effect per week; sweat rate vs temperature.
+ * Technique & efficiency, reduced to what you can act on:
+ *   1. Focus: the few things that moved or stand out, each with something to try.
+ *   2. Run form scorecard: five dynamics judged at your usual pace (pace
+ *      removed), each with a status and what it means. One chart you switch
+ *      between metrics, instead of six.
+ *   3. Swim: distance per stroke x stroke rate (speed) with SWOLF as a trend.
+ *   4. Details (collapsed): late-run fade table, training effect, sweat rate.
+ * Evidence notes: ground contact has only a weak link to running economy
+ * (Van Hooren 2024 review), so it is treated as a fatigue marker, not a goal;
+ * cadence, bounce (vertical oscillation) and left/right symmetry carry more.
  * Data: GET /api/technique (cached summaries; no stream fetches).
  */
-import type { TechniqueResponse, PaceAdjusted, FormMetricKey } from '~~/shared/technique'
+import type { TechniqueResponse, FormMetricKey } from '~~/shared/technique'
 import { formatPace } from '~/composables/useFormat'
 import { localTodayIso } from '~/utils/date'
 
@@ -30,7 +34,6 @@ const loading = computed(() => status.value === 'idle' || status.value === 'pend
 
 const dayNum = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000)
 const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: '2-digit' })
-const paceX = (x: number) => formatPace(x * 60)
 
 const run = computed(() => data.value?.run ?? null)
 const hasDynamics = computed(() => (run.value?.rows.length ?? 0) >= 8)
@@ -68,18 +71,6 @@ const tiles = computed(() => {
 const fmt = (v: number, d: number) => v.toFixed(d)
 const signed = (v: number, d: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}`
 
-function scatter(metric: FormMetricKey) {
-  const rows = run.value?.rows ?? []
-  const a = run.value?.adjusted.find((x) => x.metric === metric) as PaceAdjusted | undefined
-  const read = { gct: (r: (typeof rows)[number]) => r.gctMs, vo: (r: (typeof rows)[number]) => r.voMm, vr: (r: (typeof rows)[number]) => r.vrPct, step: (r: (typeof rows)[number]) => r.stepM, cadence: (r: (typeof rows)[number]) => r.cadence, balance: (r: (typeof rows)[number]) => r.balancePct }[metric]
-  const cutoff = dayNum(data.value?.today ?? localTodayIso()) - 28
-  const pts = rows.map((r) => ({ x: r.paceSecPerKm / 60, y: read(r), label: `${dateLabel(r.date)} · ${formatPace(r.paceSecPerKm)}/km`, highlight: dayNum(r.date) >= cutoff }))
-  const xs = pts.map((p) => p.x)
-  const fit: [number, number, number, number] | null = a && xs.length ? [Math.min(...xs), a.intercept + a.slopePerMinKm * Math.min(...xs), Math.max(...xs), a.intercept + a.slopePerMinKm * Math.max(...xs)] : null
-  return { pts, fit }
-}
-const gctScatter = computed(() => scatter('gct'))
-
 type WeeklyKey = 'gctRes' | 'voRes' | 'cadence' | 'step' | 'ef' | 'cost'
 function weekly(key: WeeklyKey) {
   return (run.value?.weekly ?? []).map((w) => ({ x: dayNum(w.weekStart), y: (w[key] as number | null) ?? null, label: `Week of ${dateLabel(w.weekStart)} · ${w.n} run${w.n > 1 ? 's' : ''}` }))
@@ -93,6 +84,91 @@ const tePts = (k: 'teAerobic' | 'teAnaerobic') => teWeeks.value.map((w) => ({ x:
 const sweatPts = computed(() => (data.value?.sweat.rows ?? []).filter((r) => r.tempC !== null).map((r) => ({ x: r.tempC!, y: r.mlPerHour, label: `${dateLabel(r.date)} · ${r.sport} ${r.durationMin} min`, highlight: false })))
 
 const drifts = computed(() => (run.value?.drift ?? []).slice(-8).reverse())
+
+
+/* ── Focus: insights with something to try ── */
+const ACTIONS: Array<[RegExp, string]> = [
+  [/^run-cadence/, 'Lift easy-run cadence by about 3–5% (metronome or music at a slightly higher beat) and re-check in four weeks.'],
+  [/^run-vo/, 'Bounce is the form number most tied to economy. Cue "run quietly", add 6×20 s strides after easy runs, and do short pogo hops for ankle stiffness.'],
+  [/^run-vr/, 'Vertical ratio drops when cadence rises at the same pace. Work on step rate first.'],
+  [/^run-gct/, 'Contact time is a weak lever on its own. Treat it as a fatigue marker: if it rises late in runs, the fix is strength and long-run durability.'],
+  [/^run-step/, 'Step length moves opposite to cadence at a given pace; read the two together before changing either.'],
+  [/^run-balance/, 'Keep an eye on it for two weeks. If it stays beyond 2 points, add single-leg strength and mention it to a physio, especially with any niggle.'],
+  [/^run-form-fade/, 'Finish one long run a week at goal pace for the last 20–30 minutes, and keep the gym work (single-leg squats, calf raises) going.'],
+  [/^run-cost/, 'Economy follows strength and speed work: keep hill sprints, strides and a weekly threshold session.'],
+  [/^run-ef/, 'Efficiency moves with heat and fatigue too. Compare only like-for-like easy runs before reading much into it.'],
+  [/^swim-strokes/, 'Fewer strokes per length at the same pace is the goal. Keep the catch-up and fingertip-drag drills and swim some sets with a pull buoy.'],
+  [/^sweat-rate/, 'Size drinks to the temperature of the session, not a flat number, and trial the plan in a long session.'],
+]
+const actionFor = (id: string) => ACTIONS.find(([re]) => re.test(id))?.[1] ?? null
+const focus = computed(() =>
+  [...(data.value?.insights ?? [])]
+    .filter((i) => i.id !== 'sweat-rate')
+    .sort((a, b) => (a.tone === 'warn' ? -1 : 0) - (b.tone === 'warn' ? -1 : 0))
+    .slice(0, 3),
+)
+const openWhy = ref<string | null>(null)
+
+/* ── Run scorecard ── */
+const SCORE_ORDER: Array<Exclude<FormMetricKey, 'balance'>> = ['cadence', 'vo', 'vr', 'gct', 'step']
+const SCORE_NOTE: Record<string, { meaning: string; better: string }> = {
+  cadence: { meaning: 'Steps per minute. A modest rise tends to lower impact and bounce.', better: 'Higher is usually better, within reason.' },
+  vo: { meaning: 'How far you bounce each step. Less wasted up and down.', better: 'Lower is better.' },
+  vr: { meaning: 'Bounce relative to step length.', better: 'Lower is better.' },
+  gct: { meaning: 'Time the foot stays down. A fatigue marker more than a goal.', better: 'Rising late in runs means tired legs.' },
+  step: { meaning: 'Distance per step. Falls as cadence rises at the same pace.', better: 'Read together with cadence.' },
+}
+const scoreRows = computed(() => {
+  const byKey = new Map(tiles.value.map((t) => [t.key, t]))
+  return SCORE_ORDER.map((k) => byKey.get(k)).filter((t): t is NonNullable<typeof t> => !!t).map((t) => {
+    const status = t.shift === null ? { label: 'Not enough runs', tone: 'neutral' as const } : t.tone === 'positive' ? { label: 'Improving', tone: 'positive' as const } : t.tone === 'warn' ? { label: 'Slipping', tone: 'warn' as const } : { label: 'Steady', tone: 'neutral' as const }
+    return { ...t, status, note: SCORE_NOTE[t.key]! }
+  })
+})
+const balanceOff = computed(() => (run.value?.balance ? Math.abs(run.value.balance.meanPct - 50) : null))
+
+/* ── One chart, several metrics ── */
+type ChartKey = 'cadence' | 'bounce' | 'contact' | 'economy' | 'efficiency'
+const CHARTS: Record<ChartKey, { label: string; hint: string; key: WeeklyKey; unit: string; dec: number; invert: boolean; ref?: number }> = {
+  cadence: { label: 'Cadence', hint: 'Weekly average, steps per minute (pace mix affects it).', key: 'cadence', unit: 'spm', dec: 0, invert: false },
+  bounce: { label: 'Bounce', hint: 'Vertical oscillation vs your pace trend, mm. Below 0 is better than usual.', key: 'voRes', unit: 'mm', dec: 1, invert: true, ref: 0 },
+  contact: { label: 'Ground contact', hint: 'Contact time vs your pace trend, ms. Below 0 is better than usual.', key: 'gctRes', unit: 'ms', dec: 0, invert: true, ref: 0 },
+  economy: { label: 'Economy', hint: 'Watch run power per unit of speed, J/m. Lower means fewer watts for the same speed.', key: 'cost', unit: 'J/m', dec: 0, invert: true },
+  efficiency: { label: 'Efficiency', hint: 'Grade-adjusted speed per heartbeat. Heat and fatigue move it too.', key: 'ef', unit: '', dec: 2, invert: false },
+}
+const chartKey = ref<ChartKey>('cadence')
+const chartDef = computed(() => CHARTS[chartKey.value])
+
+/* ── Swim ── */
+const swimSummary = computed(() => {
+  const rows = swimRows.value
+  if (rows.length < 4) return null
+  const t = dayNum(data.value?.today ?? localTodayIso())
+  const recent = rows.filter((r) => t - dayNum(r.date) < 42)
+  const prev = rows.filter((r) => t - dayNum(r.date) >= 42 && t - dayNum(r.date) < 180)
+  const avg = (xs: Array<number | null>) => {
+    const v = xs.filter((x): x is number => x !== null)
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+  }
+  const mk = (label: string, unit: string, dec: number, pick: (r: (typeof rows)[number]) => number | null, better: 'lower' | 'higher') => {
+    const now = avg(recent.map(pick))
+    const before = avg(prev.map(pick))
+    const diff = now !== null && before !== null ? now - before : null
+    return { label, unit, dec, now, diff, good: diff === null || Math.abs(diff) < 10 ** -(dec + 0.5) ? null : (better === 'lower') === diff < 0 }
+  }
+  return {
+    recentN: recent.length,
+    stats: [
+      mk('Distance per stroke', 'm', 2, (r) => r.strokeLengthM, 'higher'),
+      mk('Stroke rate', 'spm', 0, (r) => r.strokeRate, 'higher'),
+      mk('Strokes per 50 m', '', 1, (r) => r.strokesPer50, 'lower'),
+      mk('SWOLF per 50 m', '', 0, (r) => r.swolf50, 'lower'),
+    ],
+  }
+})
+const swimChart = ref<'dps' | 'strokes' | 'swolf'>('dps')
+const swimChartPts = computed(() => swimPts(swimChart.value === 'dps' ? 'strokeLengthM' : swimChart.value === 'strokes' ? 'strokesPer50' : 'swolf50'))
+const showDetails = ref(false)
 
 const TONE = { positive: 'var(--positive)', warn: 'var(--warn)', info: 'var(--mute)', neutral: 'var(--mute)' } as const
 const cap = 'text-[11px] font-mono uppercase tracking-mono text-mute'
@@ -127,103 +203,158 @@ const cap = 'text-[11px] font-mono uppercase tracking-mono text-mute'
     <button type="button" class="underline hover:text-ink" @click="() => refresh()">Retry</button>
   </div>
 
-  <div v-else-if="data" class="space-y-10">
-    <!-- Insights -->
-    <section v-if="data.insights.length" class="space-y-3" aria-label="Insights">
-      <UiMonoLabel>What stands out</UiMonoLabel>
-      <ul class="grid gap-3 md:grid-cols-2">
-        <li v-for="i in data.insights.slice(0, 6)" :key="i.id" class="card-tight p-4">
-          <div class="flex items-center gap-2 mb-1.5">
-            <span class="w-1.5 h-1.5 rounded-full" :style="{ background: TONE[i.tone] }" />
-            <span :class="cap">{{ i.sport === 'all' ? 'Body' : i.sport }}</span>
+  <div v-else-if="data" class="space-y-8">
+    <!-- 1. Focus -->
+    <section v-if="focus.length" aria-label="What to work on" class="space-y-3">
+      <UiMonoLabel>What to work on</UiMonoLabel>
+      <ul class="space-y-2.5">
+        <li v-for="i in focus" :key="i.id" class="card-tight p-4 flex gap-3" :style="{ borderLeft: `3px solid ${TONE[i.tone]}` }">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span :class="cap">{{ i.sport === 'all' ? 'Body' : i.sport }}</span>
+              <span class="text-[10.5px] font-mono uppercase tracking-mono" :style="{ color: TONE[i.tone] }">{{ i.tone === 'positive' ? 'going well' : i.tone === 'warn' ? 'needs attention' : 'worth knowing' }}</span>
+            </div>
+            <div class="font-display font-bold text-[16px] leading-snug">{{ i.title }}</div>
+            <p v-if="actionFor(i.id)" class="text-[13px] text-ink-2 leading-snug mt-1.5"><span class="font-semibold">Try:</span> {{ actionFor(i.id) }}</p>
+            <button type="button" class="mt-2 text-[11px] font-mono uppercase tracking-mono text-mute hover:text-ink transition" :aria-expanded="openWhy === i.id" @click="openWhy = openWhy === i.id ? null : i.id">
+              {{ openWhy === i.id ? 'Hide the numbers' : 'The numbers' }}
+            </button>
+            <p v-if="openWhy === i.id" class="text-[12px] text-mute leading-snug mt-1.5">{{ i.detail }}</p>
           </div>
-          <div class="font-display font-bold text-[16px] leading-snug mb-1">{{ i.title }}</div>
-          <p class="text-[12.5px] text-ink-2 leading-snug">{{ i.detail }}</p>
         </li>
       </ul>
     </section>
 
-    <!-- Run form -->
+    <!-- 2. Run form -->
     <section class="space-y-4">
       <UiMonoLabel>Run form</UiMonoLabel>
       <UiCard v-if="!hasDynamics" padding="p-6">
         <p class="text-[13px] text-mute leading-relaxed">
-          Not enough runs with running dynamics yet ({{ run?.rows.length ?? 0 }}). Ground contact time, vertical oscillation and step length come from the watch (with an HRM-Pro / running pod where needed) and sync through intervals.icu.
+          Not enough runs with running dynamics yet ({{ run?.rows.length ?? 0 }}). Ground contact time, vertical oscillation and step length come from the watch (with an HRM-Pro / running pod where needed) and sync through intervals.icu or Garmin.
         </p>
       </UiCard>
       <template v-else>
-        <p class="text-[12.5px] text-mute leading-snug max-w-3xl">
-          {{ run!.rows.length }} runs with dynamics since {{ run!.dynamicsSince ? dateLabel(run!.dynamicsSince) : '—' }}. Values at your typical <span class="font-mono text-ink">{{ formatPace(refPace) }}/km</span>, and the shift in the last 4 weeks vs the 8 before <em>after removing the effect of pace</em>, so running faster doesn't read as better form.
-        </p>
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <UiCard v-for="t in tiles" :key="t.key" tight padding="p-4">
-            <div :class="cap" :title="t.hint">{{ t.label }}</div>
-            <div class="mt-1.5 font-display font-extrabold text-[26px] leading-none tnum">{{ fmt(t.at, t.dec) }}<span class="text-[11px] font-mono text-mute-2 ml-1">{{ t.unit }}</span></div>
-            <div v-if="t.shift !== null" class="mt-2 text-[11.5px] font-mono tnum" :style="{ color: TONE[t.tone] }">
-              {{ signed(t.shift, t.dec === 0 ? 1 : t.dec + 1) }} {{ t.unit }} <span class="text-mute-2">vs before</span>
+        <UiCard padding="p-0">
+          <div class="px-5 pt-4 pb-3">
+            <p class="text-[12.5px] text-mute leading-snug">
+              At your usual <span class="font-mono text-ink">{{ formatPace(refPace) }}/km</span>, and how the last 4 weeks compare with the 8 before. Pace is taken out, so running faster does not read as better form.
+            </p>
+          </div>
+          <ul class="divide-y divide-line/60 border-t border-line/60">
+            <li v-for="t in scoreRows" :key="t.key" class="px-5 py-3.5 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1.3fr)_150px_minmax(0,1fr)] gap-x-4 gap-y-1 items-center">
+              <div class="min-w-0">
+                <div class="text-[13.5px] font-semibold">{{ t.label }}</div>
+                <div class="text-[12px] text-mute leading-snug">{{ t.note.meaning }} {{ t.note.better }}</div>
+              </div>
+              <div class="text-right sm:text-left">
+                <div class="font-display font-extrabold text-[22px] leading-none tnum">{{ fmt(t.at, t.dec) }}<span class="text-[11px] font-mono text-mute-2 ml-1">{{ t.unit }}</span></div>
+                <div v-if="t.shift !== null" class="text-[11px] font-mono tnum mt-1" :style="{ color: TONE[t.tone] }">{{ signed(t.shift, t.dec === 0 ? 1 : t.dec + 1) }} {{ t.unit }}</div>
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-mono px-2 py-0.5 rounded-full border" :style="{ color: TONE[t.status.tone], borderColor: `color-mix(in srgb, ${TONE[t.status.tone]} 35%, transparent)` }">
+                  <span class="w-1.5 h-1.5 rounded-full" :style="{ background: TONE[t.status.tone] }" />{{ t.status.label }}
+                </span>
+              </div>
+            </li>
+            <li v-if="run!.balance" class="px-5 py-3.5 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1.3fr)_150px_minmax(0,1fr)] gap-x-4 gap-y-1 items-center">
+              <div>
+                <div class="text-[13.5px] font-semibold">Left / right balance</div>
+                <div class="text-[12px] text-mute leading-snug">Share of ground contact per foot. A steady gap beyond 2 points is worth a look.</div>
+              </div>
+              <div class="font-display font-extrabold text-[22px] leading-none tnum text-right sm:text-left whitespace-nowrap">{{ fmt(run!.balance.meanPct, 1) }}<span class="text-mute-2"> / </span>{{ fmt(100 - run!.balance.meanPct, 1) }}</div>
+              <div class="col-span-2 sm:col-span-1">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-mono px-2 py-0.5 rounded-full border" :style="{ color: (balanceOff ?? 0) >= 2 ? TONE.warn : TONE.positive, borderColor: `color-mix(in srgb, ${(balanceOff ?? 0) >= 2 ? TONE.warn : TONE.positive} 35%, transparent)` }">
+                  <span class="w-1.5 h-1.5 rounded-full" :style="{ background: (balanceOff ?? 0) >= 2 ? TONE.warn : TONE.positive }" />{{ (balanceOff ?? 0) >= 2 ? 'Uneven' : 'Even' }}
+                </span>
+              </div>
+            </li>
+          </ul>
+        </UiCard>
+
+        <UiCard tight padding="p-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap mb-1">
+            <div :class="cap">Weekly trend</div>
+            <div class="flex flex-wrap gap-1" role="tablist" aria-label="Metric">
+              <button
+                v-for="(c, k) in CHARTS"
+                :key="k"
+                type="button"
+                role="tab"
+                :aria-selected="chartKey === k"
+                class="px-2.5 py-1 rounded-full text-[11px] font-mono uppercase tracking-mono border transition"
+                :class="chartKey === k ? 'bg-ink text-bg border-ink' : 'border-line text-mute hover:text-ink hover:border-ink'"
+                @click="chartKey = k"
+              >{{ c.label }}</button>
             </div>
-            <div v-else class="mt-2 text-[11px] text-mute-2">too few recent runs</div>
-            <div class="mt-0.5 text-[11px] font-mono text-mute-2">{{ t.nRecent }} / {{ t.nPrev }} runs · pace explains {{ Math.round(t.r2 * 100) }}%</div>
+          </div>
+          <p class="text-[11.5px] text-mute-2 mb-2">{{ chartDef.hint }}</p>
+          <ClientOnly>
+            <TechniqueChart :key="chartKey" :points="weekly(chartDef.key)" :unit="chartDef.unit" :dec="chartDef.dec" :ref-y="chartDef.ref ?? null" :invert="chartDef.invert" :desc="`Weekly ${chartDef.label}`" />
+            <template #fallback><div class="h-[150px]" /></template>
+          </ClientOnly>
+        </UiCard>
+      </template>
+    </section>
+
+    <!-- 3. Swim -->
+    <section class="space-y-4">
+      <UiMonoLabel>Swim technique</UiMonoLabel>
+      <UiCard v-if="!swimSummary" padding="p-6">
+        <p class="text-[13px] text-mute leading-relaxed">Needs a few pool swims that logged strokes (drill-mode sets carry no stroke counts).</p>
+      </UiCard>
+      <template v-else>
+        <p class="text-[12.5px] text-mute leading-snug max-w-3xl">
+          Speed is distance per stroke times stroke rate. Last 6 weeks ({{ swimSummary.recentN }} swims) against the months before. SWOLF is only comparable within the same pool length.
+        </p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <UiCard v-for="st in swimSummary.stats" :key="st.label" tight padding="p-4">
+            <div :class="cap">{{ st.label }}</div>
+            <div class="mt-1.5 font-display font-extrabold text-[26px] leading-none tnum">{{ st.now === null ? '—' : fmt(st.now, st.dec) }}<span v-if="st.unit" class="text-[11px] font-mono text-mute-2 ml-1">{{ st.unit }}</span></div>
+            <div v-if="st.diff !== null" class="mt-2 text-[11.5px] font-mono tnum" :style="{ color: st.good === null ? TONE.neutral : st.good ? TONE.positive : TONE.warn }">
+              {{ signed(st.diff, st.dec + (st.dec === 0 ? 0 : 0)) }} <span class="text-mute-2">vs before</span>
+            </div>
           </UiCard>
         </div>
+        <UiCard tight padding="p-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap mb-2">
+            <div :class="cap">Per swim</div>
+            <div class="flex gap-1" role="tablist" aria-label="Swim metric">
+              <button
+                v-for="o in ([['dps', 'Distance per stroke'], ['strokes', 'Strokes / 50 m'], ['swolf', 'SWOLF']] as const)"
+                :key="o[0]"
+                type="button"
+                role="tab"
+                :aria-selected="swimChart === o[0]"
+                class="px-2.5 py-1 rounded-full text-[11px] font-mono uppercase tracking-mono border transition"
+                :class="swimChart === o[0] ? 'bg-ink text-bg border-ink' : 'border-line text-mute hover:text-ink hover:border-ink'"
+                @click="swimChart = o[0]"
+              >{{ o[1] }}</button>
+            </div>
+          </div>
+          <ClientOnly>
+            <TechniqueChart :key="swimChart" :points="swimChartPts" :unit="swimChart === 'dps' ? 'm' : ''" :dec="swimChart === 'dps' ? 2 : swimChart === 'strokes' ? 1 : 0" :invert="swimChart !== 'dps'" desc="Swim metric per session" />
+            <template #fallback><div class="h-[150px]" /></template>
+          </ClientOnly>
+        </UiCard>
+      </template>
+    </section>
 
-        <div class="grid gap-3 lg:grid-cols-2">
-          <UiCard tight padding="p-4">
-            <div :class="cap">Ground contact vs pace</div>
-            <p class="text-[11.5px] text-mute-2 mb-2">Each dot is a run; bright = last 4 weeks; dashed = your own pace trend. Dots below the line are better than usual for that pace.</p>
-            <ClientOnly>
-              <TechniqueChart :points="gctScatter.pts" mode="scatter" :fit="gctScatter.fit" unit="ms" :x-format="paceX" invert desc="Ground contact time against pace" />
-              <template #fallback><div class="h-[150px]" /></template>
-            </ClientOnly>
-          </UiCard>
-          <UiCard tight padding="p-4">
-            <div :class="cap">Ground contact at same pace · weekly</div>
-            <p class="text-[11.5px] text-mute-2 mb-2">Difference from your pace trend (0 = typical). Falling is better.</p>
-            <ClientOnly>
-              <TechniqueChart :points="weekly('gctRes')" unit="ms" :dec="0" :ref-y="0" invert desc="Weekly ground contact residual" />
-              <template #fallback><div class="h-[150px]" /></template>
-            </ClientOnly>
-          </UiCard>
-          <UiCard tight padding="p-4">
-            <div :class="cap">Vertical oscillation at same pace · weekly</div>
-            <p class="text-[11.5px] text-mute-2 mb-2">Difference from your pace trend, mm. Falling is better.</p>
-            <ClientOnly>
-              <TechniqueChart :points="weekly('voRes')" unit="mm" :dec="1" :ref-y="0" invert desc="Weekly vertical oscillation residual" />
-              <template #fallback><div class="h-[150px]" /></template>
-            </ClientOnly>
-          </UiCard>
-          <UiCard tight padding="p-4">
-            <div :class="cap">Cadence · weekly average</div>
-            <p class="text-[11.5px] text-mute-2 mb-2">Raw average, spm (pace mix affects it).</p>
-            <ClientOnly>
-              <TechniqueChart :points="weekly('cadence')" unit="spm" desc="Weekly cadence" />
-              <template #fallback><div class="h-[150px]" /></template>
-            </ClientOnly>
-          </UiCard>
-          <UiCard tight padding="p-4">
-            <div :class="cap">Running economy · power per speed</div>
-            <p class="text-[11.5px] text-mute-2 mb-2">Watch run power ÷ speed, J/m. Lower = fewer watts for the same speed.</p>
-            <ClientOnly>
-              <TechniqueChart :points="weekly('cost')" unit="J/m" :dec="0" invert desc="Weekly running economy" />
-              <template #fallback><div class="h-[150px]" /></template>
-            </ClientOnly>
-          </UiCard>
-          <UiCard tight padding="p-4">
-            <div :class="cap">Aerobic efficiency · weekly</div>
-            <p class="text-[11.5px] text-mute-2 mb-2">Grade-adjusted speed per heartbeat (m/min per bpm). Heat and fatigue move it too.</p>
-            <ClientOnly>
-              <TechniqueChart :points="weekly('ef')" unit="" :dec="2" desc="Weekly efficiency factor" />
-              <template #fallback><div class="h-[150px]" /></template>
-            </ClientOnly>
-          </UiCard>
-        </div>
+    <!-- 4. Details -->
+    <section>
+      <button
+        type="button"
+        class="w-full flex items-center justify-between card-tight px-5 py-4 text-left hover:border-ink transition focus-coral"
+        :aria-expanded="showDetails"
+        @click="showDetails = !showDetails"
+      >
+        <span>
+          <span class="block text-[13px] font-semibold">More detail</span>
+          <span class="block text-[12px] text-mute mt-0.5">Late-run form fade, training effect, sweat rate</span>
+        </span>
+        <span class="text-mute text-[18px] leading-none">{{ showDetails ? '−' : '+' }}</span>
+      </button>
 
-        <div v-if="run!.balance" class="text-[12.5px] text-mute leading-snug">
-          <span :class="cap">Left / right balance</span>
-          <span class="font-mono tnum text-ink ml-2">{{ fmt(run!.balance.meanPct, 1) }} / {{ fmt(100 - run!.balance.meanPct, 1) }}</span>
-          <span class="ml-2">over {{ run!.balance.n }} runs, run-to-run ±{{ run!.balance.sdPct }} pts</span>
-        </div>
-
+      <div v-if="showDetails" class="mt-4 space-y-4">
         <UiCard v-if="drifts.length" tight padding="p-4">
           <div :class="cap">Form fade within a run · first third → last third</div>
           <div class="overflow-x-auto mt-2">
@@ -253,55 +384,26 @@ const cap = 'text-[11px] font-mono uppercase tracking-mono text-mute'
               </tbody>
             </table>
           </div>
-          <p class="text-[11px] text-mute-2 mt-2">Positive ground contact and negative step length mean the legs are tiring. Read with pace: a faster finish shortens contact on its own.</p>
+          <p class="text-[11px] text-mute-2 mt-2">Longer ground contact and shorter steps late in a run mean the legs are tiring. A faster finish shortens contact on its own.</p>
         </UiCard>
-      </template>
-    </section>
 
-    <!-- Swim -->
-    <section class="space-y-4">
-      <UiMonoLabel>Swim technique</UiMonoLabel>
-      <UiCard v-if="swimRows.length < 4" padding="p-6">
-        <p class="text-[13px] text-mute leading-relaxed">Needs a few pool swims that logged strokes (drill-mode sets carry no stroke counts).</p>
-      </UiCard>
-      <div v-else class="grid gap-3 lg:grid-cols-3">
-        <UiCard tight padding="p-4">
-          <div :class="cap">Freestyle strokes per 50 m</div>
-          <p class="text-[11.5px] text-mute-2 mb-2">Lower at the same pace = longer, more efficient stroke.</p>
-          <ClientOnly><TechniqueChart :points="swimPts('strokesPer50')" :dec="1" invert desc="Strokes per 50 metres" /><template #fallback><div class="h-[150px]" /></template></ClientOnly>
-        </UiCard>
-        <UiCard tight padding="p-4">
-          <div :class="cap">Distance per stroke</div>
-          <p class="text-[11.5px] text-mute-2 mb-2">Metres gained per arm cycle.</p>
-          <ClientOnly><TechniqueChart :points="swimPts('strokeLengthM')" unit="m" :dec="2" desc="Distance per stroke" /><template #fallback><div class="h-[150px]" /></template></ClientOnly>
-        </UiCard>
-        <UiCard tight padding="p-4">
-          <div :class="cap">SWOLF per 50 m</div>
-          <p class="text-[11.5px] text-mute-2 mb-2">Strokes + seconds. Compare at similar pace only.</p>
-          <ClientOnly><TechniqueChart :points="swimPts('swolf50')" invert desc="SWOLF per 50 metres" /><template #fallback><div class="h-[150px]" /></template></ClientOnly>
-        </UiCard>
-      </div>
-    </section>
-
-    <!-- Training effect + sweat -->
-    <section class="space-y-4">
-      <UiMonoLabel>Training effect &amp; heat</UiMonoLabel>
-      <div class="grid gap-3 lg:grid-cols-3">
-        <UiCard tight padding="p-4">
-          <div :class="cap">Aerobic training effect · weekly mean</div>
-          <p class="text-[11.5px] text-mute-2 mb-2">Garmin's 0–5 score per session. 3 = maintaining, 4 = improving, 5 = overreaching.</p>
-          <ClientOnly><TechniqueChart :points="tePts('teAerobic')" :dec="1" desc="Weekly aerobic training effect" /><template #fallback><div class="h-[150px]" /></template></ClientOnly>
-        </UiCard>
-        <UiCard tight padding="p-4">
-          <div :class="cap">Anaerobic training effect · weekly mean</div>
-          <p class="text-[11.5px] text-mute-2 mb-2">How much high-intensity work the week held.</p>
-          <ClientOnly><TechniqueChart :points="tePts('teAnaerobic')" :dec="1" desc="Weekly anaerobic training effect" /><template #fallback><div class="h-[150px]" /></template></ClientOnly>
-        </UiCard>
-        <UiCard tight padding="p-4">
-          <div :class="cap">Sweat rate vs temperature</div>
-          <p class="text-[11.5px] text-mute-2 mb-2">Garmin estimate, mL per hour. Median {{ data.sweat.medianMlPerHour ? Math.round(data.sweat.medianMlPerHour) : '—' }} mL/h. Use it to size fluids by heat.</p>
-          <ClientOnly><TechniqueChart :points="sweatPts" mode="scatter" unit="mL/h" :x-format="(x) => `${Math.round(x)}°`" desc="Sweat rate against temperature" /><template #fallback><div class="h-[150px]" /></template></ClientOnly>
-        </UiCard>
+        <div class="grid gap-3 lg:grid-cols-3">
+          <UiCard tight padding="p-4">
+            <div :class="cap">Aerobic training effect · weekly</div>
+            <p class="text-[11.5px] text-mute-2 mb-2">Garmin 0–5 per session: 3 maintaining, 4 improving, 5 overreaching.</p>
+            <ClientOnly><TechniqueChart :points="tePts('teAerobic')" :dec="1" desc="Weekly aerobic training effect" /><template #fallback><div class="h-[150px]" /></template></ClientOnly>
+          </UiCard>
+          <UiCard tight padding="p-4">
+            <div :class="cap">Anaerobic training effect · weekly</div>
+            <p class="text-[11.5px] text-mute-2 mb-2">How much high-intensity work the week held.</p>
+            <ClientOnly><TechniqueChart :points="tePts('teAnaerobic')" :dec="1" desc="Weekly anaerobic training effect" /><template #fallback><div class="h-[150px]" /></template></ClientOnly>
+          </UiCard>
+          <UiCard tight padding="p-4">
+            <div :class="cap">Sweat rate vs temperature</div>
+            <p class="text-[11.5px] text-mute-2 mb-2">Garmin estimate, median {{ data.sweat.medianMlPerHour ? Math.round(data.sweat.medianMlPerHour) : '—' }} mL/h. Size fluids by heat.</p>
+            <ClientOnly><TechniqueChart :points="sweatPts" mode="scatter" unit="mL/h" :x-format="(x) => `${Math.round(x)}°`" desc="Sweat rate against temperature" /><template #fallback><div class="h-[150px]" /></template></ClientOnly>
+          </UiCard>
+        </div>
       </div>
     </section>
   </div>

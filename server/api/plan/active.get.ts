@@ -1,3 +1,4 @@
+import { raceDistanceLabel } from '~~/shared/schemas/race'
 import { and, asc, eq, inArray, like } from 'drizzle-orm'
 import { requireAuth } from '../../utils/require-auth'
 import { useDb, schema } from '../../db/client'
@@ -127,7 +128,7 @@ export default defineEventHandler(async (event): Promise<{ plan: ApiPlan | null 
       raceId: r.id,
       priority: pr.priority as RacePriority,
       name: r.name,
-      distance: r.distance,
+      distance: raceDistanceLabel(r.distance, r.customDistances),
       raceDate: r.raceDate,
     })
   }

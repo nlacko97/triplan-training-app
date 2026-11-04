@@ -138,10 +138,11 @@ export async function runThreadTurn(args: {
     meta: {
       model: result.model,
       latencyMs: result.latencyMs,
+      ttftMs: result.ttftMs,
       usage: result.usage,
       costUsd: result.costUsd,
       rounds: result.rounds,
-      toolCalls: result.toolCalls.map((t) => ({ name: t.name, ok: t.ok, ms: t.ms, args: t.args })),
+      toolCalls: result.toolCalls.map((t) => ({ name: t.name, ok: t.ok, ms: t.ms, args: t.args, outputChars: t.outputChars, error: t.error })),
       fallbackModel: fallback || undefined,
       incomplete: result.incomplete || undefined,
       verification: result.verification.retried || result.verification.remaining.length ? result.verification : undefined,

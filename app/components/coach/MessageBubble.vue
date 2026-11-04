@@ -11,11 +11,12 @@ const props = defineProps<{ message: CoachMessageDto }>()
 const isUser = computed(() => props.message.role === 'user')
 const isAssistant = computed(() => props.message.role === 'assistant')
 
+const isAdmin = computed(() => useCurrentUser().value?.role === 'admin')
+
 const modelLabel = computed(() => {
-  const meta = (props.message.meta ?? {}) as { model?: string; latencyMs?: number; fallbackModel?: boolean }
+  const meta = (props.message.meta ?? {}) as { model?: string; fallbackModel?: boolean }
   if (!meta.model) return null
-  const latency = meta.latencyMs ? ` · ${(meta.latencyMs / 1000).toFixed(1)}s` : ''
-  return `AI Coach · ${meta.model}${meta.fallbackModel ? ' (budget mode)' : ''}${latency}`
+  return isAdmin.value ? `AI Coach · ${meta.model}${meta.fallbackModel ? ' (budget mode)' : ''}` : 'AI Coach'
 })
 
 /** "Looked at: analysing the session, reading swim sets" from the stored tool calls. */
@@ -41,11 +42,11 @@ defineEmits<{ followUp: [text: string] }>()
 
 <template>
   <div :class="isUser ? 'flex justify-end' : 'flex justify-start'">
-    <div :class="isUser ? 'max-w-[82%]' : 'w-full md:max-w-[88%]'" class="min-w-0">
+    <div :class="isUser ? 'max-w-[85%]' : 'w-full'" class="min-w-0">
       <!-- User -->
       <div
         v-if="isUser"
-        class="bg-ink text-bg rounded-card-tight px-4 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap"
+        class="bg-ink text-bg rounded-card-tight rounded-br-md px-4 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap"
       >
         {{ message.content }}
       </div>
@@ -74,6 +75,7 @@ defineEmits<{ followUp: [text: string] }>()
             </li>
           </ul>
         </div>
+        <CoachDebugStrip v-if="isAdmin" :meta="message.meta" />
         <div v-if="followUpQuestions.length" class="flex flex-wrap gap-1.5 mt-2">
           <button
             v-for="(q, i) in followUpQuestions"

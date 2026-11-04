@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import type { ApiActivity, SportType } from '~~/shared/types/activity'
 import { sessionLogKey, type ApiPlan, type ApiPlanSession } from '~~/shared/schemas/plan'
-import { todayIso, formatDuration, formatDistance } from '~/composables/useFormat'
+import { todayIso } from '~/composables/useFormat'
+import { raceKind } from '~~/shared/schemas/race'
+
+function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00`)
+  d.setDate(d.getDate() + days)
+  return localIsoDate(d)
+}
 
 definePageMeta({ middleware: 'auth' })
 
@@ -134,53 +141,20 @@ const selectedActivities = computed(() =>
     .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? '')),
 )
 
-// Month totals for the current anchor month only
-const monthTotals = computed(() => {
-  const [y, m] = monthAnchor.value.split('-').map(Number)
-  const monthRows = activities.value.filter((a) => {
-    const [ay, am] = (a.date ?? '').split('-').map(Number)
-    return ay === y && am === m
-  })
-
-  const bySport: Partial<Record<SportType, { duration: number; distance: number; count: number }>> = {}
-  let totalDuration = 0
-  let totalDistance = 0
-  let totalLoad = 0
-
-  for (const a of monthRows) {
-    totalDuration += a.durationSec ?? 0
-    totalDistance += a.distanceM ?? 0
-    totalLoad += a.trainingLoad ?? 0
-    const entry = bySport[a.sport] ?? { duration: 0, distance: 0, count: 0 }
-    entry.duration += a.durationSec ?? 0
-    entry.distance += a.distanceM ?? 0
-    entry.count++
-    bySport[a.sport] = entry
-  }
-
-  return {
-    sessions: monthRows.length,
-    duration: totalDuration,
-    distance: totalDistance,
-    load: totalLoad,
-    bySport,
-  }
-})
-
-const SPORT_ORDER: SportType[] = ['swim', 'bike', 'run', 'strength', 'ski', 'basketball', 'climbing', 'other']
-const sportRows = computed(() => {
-  const maxDuration = Math.max(
-    1,
-    ...SPORT_ORDER.map((s) => monthTotals.value.bySport[s]?.duration ?? 0),
-  )
-  return SPORT_ORDER
-    .filter((s) => monthTotals.value.bySport[s]?.duration ?? 0 > 0)
-    .map((s) => ({
-      sport: s,
-      ...(monthTotals.value.bySport[s]!),
-      pct: (monthTotals.value.bySport[s]?.duration ?? 0) / maxDuration,
-    }))
-    .sort((a, b) => b.duration - a.duration)
+// Triathlon balance only makes sense for someone training for a triathlon: judge by the
+// goal races. With no races at all, fall back to what they actually did (all three sports).
+type RaceLite = { raceDate: string; distance: string; customDistances: { swimKm?: number; bikeKm?: number; runKm?: number } | null }
+const races = ref<RaceLite[]>([])
+try {
+  races.value = (await api<{ races: RaceLite[] }>('/api/races')).races
+} catch {
+  // non-blocking
+}
+const isTriathlete = computed(() => {
+  const recent = races.value.filter((r) => r.raceDate >= addDaysIso(today, -120))
+  if (recent.length) return recent.some((r) => raceKind(r.distance, r.customDistances) === 'triathlon')
+  const has = (sport: string) => activities.value.some((a) => a.sport === sport)
+  return has('swim') && has('bike') && has('run')
 })
 </script>
 
@@ -210,7 +184,7 @@ const sportRows = computed(() => {
       Connect your intervals.icu athlete to mirror activities, wellness, and training load here.
     </p>
     <NuxtLink
-      to="/settings/sync"
+      to="/settings/integrations"
       class="inline-flex items-center gap-2 px-5 py-3 rounded-card-tight bg-ink text-bg text-[13px] font-medium hover:bg-ink-2 transition-colors"
     >
       Connect now
@@ -248,74 +222,13 @@ const sportRows = computed(() => {
       <!-- Month highlights — standout sessions -->
       <CalendarMonthHighlights :activities="activities" :month-anchor="monthAnchor" />
 
-      <!-- Triathlon balance + weekly rhythm side by side on desktop -->
+      <!-- Sport balance (triathlon split for triathletes) + weekly rhythm side by side on desktop -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <CalendarTriBalance :activities="activities" :month-anchor="monthAnchor" />
+        <CalendarSportBalance :activities="activities" :month-anchor="monthAnchor" :triathlon="isTriathlete" />
         <CalendarWeekRhythm :activities="activities" />
       </div>
 
-      <!-- Month overview: triathlon-focused -->
-      <div v-if="monthTotals.sessions > 0" class="bg-card rounded-card border border-line p-5">
-        <!-- Header -->
-        <div class="flex items-start justify-between mb-5">
-          <div>
-            <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2 mb-1">Month overview</div>
-            <div class="font-display font-extrabold text-[22px] leading-none tracking-tight">
-              {{ monthTotals.sessions }} sessions
-            </div>
-          </div>
-          <div class="text-right">
-            <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2 mb-1">Total TSS</div>
-            <div class="font-display font-extrabold text-[22px] leading-none tracking-tight">
-              {{ Math.round(monthTotals.load) }}
-            </div>
-          </div>
-        </div>
-
-        <!-- Global totals -->
-        <div class="grid grid-cols-2 gap-3 mb-5">
-          <div class="bg-bg rounded-card-tight p-4">
-            <div class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1.5">Total time</div>
-            <div class="font-display font-bold text-[22px] leading-none">{{ formatDuration(monthTotals.duration) }}</div>
-          </div>
-          <div class="bg-bg rounded-card-tight p-4">
-            <div class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1.5">Distance</div>
-            <div class="font-display font-bold text-[22px] leading-none">{{ formatDistance(monthTotals.distance) }}</div>
-          </div>
-        </div>
-
-        <!-- Sport breakdown bars (triathlon focus: swim/bike/run) -->
-        <div class="space-y-3">
-          <div v-for="row in sportRows" :key="row.sport">
-            <div class="flex items-center gap-3 mb-1.5">
-              <!-- Sport icon -->
-              <div
-                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-                :style="{ background: sportTint(row.sport, 0.08) }"
-              >
-                <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" :style="{ stroke: sportColor(row.sport) }">
-                  <path :d="sportIcon(row.sport)" />
-                </svg>
-              </div>
-              <div class="flex-1">
-                <div class="flex items-center justify-between text-[11px] font-mono mb-1">
-                  <span class="capitalize font-medium" :style="{ color: sportColor(row.sport) }">{{ row.sport }}</span>
-                  <div class="flex items-center gap-3 text-mute-2">
-                    <span>{{ row.count }} session{{ row.count !== 1 ? 's' : '' }}</span>
-                    <span class="font-medium text-ink-2">{{ formatDuration(row.duration) }}</span>
-                  </div>
-                </div>
-                <div class="h-2 rounded-full bg-bg overflow-hidden">
-                  <div
-                    class="h-full rounded-full transition-all duration-700"
-                    :style="{ width: `${row.pct * 100}%`, background: sportColor(row.sport) }"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <CalendarMonthOverview :activities="activities" :month-anchor="monthAnchor" />
     </div>
 
     <!-- Right: day panel -->

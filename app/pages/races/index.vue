@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { RaceInput } from '~~/shared/schemas/race'
+import { raceDistanceLabel, type RaceInput } from '~~/shared/schemas/race'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -142,7 +142,7 @@ function formatDate(d: string) {
               {{ r.name }}
             </NuxtLink>
             <div class="text-[11.5px] font-mono uppercase tracking-mono text-mute mt-1">
-              {{ r.distance }} · {{ formatDate(r.raceDate) }}
+              {{ raceDistanceLabel(r.distance, r.customDistances) }} · {{ formatDate(r.raceDate) }}
               <span v-if="r.location"> · {{ r.location }}</span>
             </div>
             <p v-if="r.notes" class="text-[12.5px] text-mute mt-2 leading-relaxed">{{ r.notes }}</p>

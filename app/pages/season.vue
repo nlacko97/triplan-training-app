@@ -39,7 +39,8 @@ async function load() {
     loading.value = false
   }
 }
-await load()
+// Load after the page is up so navigating here is instant and a skeleton shows meanwhile.
+onMounted(load)
 
 const RACE_LEAD_DAYS = 84
 function frameRace() {
@@ -145,6 +146,12 @@ const num = (v: number | null | undefined) => (v === null || v === undefined ? '
       <button type="button" class="px-4 py-2 rounded-card-tight bg-ink text-bg text-[11px] font-mono uppercase tracking-mono" :disabled="loading" @click="load">Retry</button>
     </div>
   </UiCard>
+
+  <div v-else-if="!data" class="space-y-3" aria-busy="true">
+    <span class="sr-only">Loading the season…</span>
+    <div class="h-10 w-2/3 rounded-card-tight bg-line/60 animate-pulse" />
+    <div class="h-[340px] rounded-card bg-line/50 animate-pulse" />
+  </div>
 
   <template v-else-if="data">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">

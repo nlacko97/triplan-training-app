@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { RaceInput } from '~~/shared/schemas/race'
+import { raceDistanceLabel, type RaceInput } from '~~/shared/schemas/race'
 import { completeOnboarding, refreshOnboardingState, useOnboardingState } from '~/composables/useOnboarding'
 
 definePageMeta({ middleware: 'auth', layout: 'onboarding' })
@@ -8,7 +8,7 @@ const state = useOnboardingState()
 if (!state.value) await refreshOnboardingState()
 
 const api = useApi()
-const races = ref<{ id: number; name: string; distance: string; raceDate: string; location: string | null }[]>([])
+const races = ref<{ id: number; name: string; distance: string; customDistances: { swimKm?: number; bikeKm?: number; runKm?: number } | null; raceDate: string; location: string | null }[]>([])
 const showForm = ref(false)
 const saving = ref(false)
 const error = ref<string | null>(null)
@@ -79,7 +79,7 @@ function formatDate(d: string) {
             <div class="min-w-0">
               <div class="font-medium text-[14px] truncate">{{ r.name }}</div>
               <div class="text-[11.5px] font-mono uppercase tracking-mono text-mute mt-0.5">
-                {{ r.distance }} · {{ formatDate(r.raceDate) }}
+                {{ raceDistanceLabel(r.distance, r.customDistances) }} · {{ formatDate(r.raceDate) }}
                 <span v-if="r.location"> · {{ r.location }}</span>
               </div>
             </div>

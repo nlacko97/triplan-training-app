@@ -188,7 +188,7 @@ export function resolveInputs(a: ResolveArgs): { inputs: PredictorInputs; proven
   const prov: Record<string, string> = {}
   const dist = a.race.distance as RaceDistanceKey
   const legs = legDistances(dist, a.race.customDistances)
-  const key = effectiveDistanceKey(dist, legs.bikeM)
+  const key = effectiveDistanceKey(dist, legs.bikeM, legs.runM)
 
   const fromRace = a.derived?.ftpAtTime ?? null
   const ftp = pick(s.ftpWatts, fromRace, a.athlete.ftp) ?? DEFAULTS.ftpWatts
@@ -253,6 +253,8 @@ export function resolveInputs(a: ResolveArgs): { inputs: PredictorInputs; proven
 }
 
 /* ───────────────────────── orchestration ───────────────────────── */
+
+const bikeRun = (l: { bikeM: number; runM: number }): [number, number] => [l.bikeM, l.runM]
 
 const UNCAL: LegCalibration = { swim: 1, bike: 1, run: 1 }
 
@@ -400,7 +402,7 @@ export async function buildPrediction(
   const evals = await evaluatePastRaces(db, userId, pastRaces, athlete, settings, durability, stored)
 
   const bucketOf = (r: RaceRow) =>
-    effectiveDistanceKey(r.distance as RaceDistanceKey, legDistances(r.distance as RaceDistanceKey, r.customDistances).bikeM)
+    effectiveDistanceKey(r.distance as RaceDistanceKey, ...bikeRun(legDistances(r.distance as RaceDistanceKey, r.customDistances)))
   const learn = (list: PastEval[], target: string) =>
     learnCalibration(
       list.map((e) => ({
@@ -411,7 +413,7 @@ export async function buildPrediction(
       })),
     )
   const others = evals.filter((e) => e.race.id !== race.id)
-  const factorsForRace = learn(others, effectiveDistanceKey(race.distance as RaceDistanceKey, legDistances(race.distance as RaceDistanceKey, race.customDistances).bikeM))
+  const factorsForRace = learn(others, effectiveDistanceKey(race.distance as RaceDistanceKey, ...bikeRun(legDistances(race.distance as RaceDistanceKey, race.customDistances))))
   const apply = settings.applyCalibration !== false
   const calibration = apply ? factorsForRace : UNCAL
 
@@ -424,7 +426,7 @@ export async function buildPrediction(
   }
 
   const ctlInfo = own?.derived.ctl != null && isPast ? null : await projectedRaceCtl(userId, race.raceDate)
-  const key = effectiveDistanceKey(race.distance as RaceDistanceKey, legs.bikeM)
+  const key = effectiveDistanceKey(race.distance as RaceDistanceKey, legs.bikeM, legs.runM)
   // Transitions: same-distance history if any, else the most recent 70.3+ race
   // (never below the distance default — an Ironman T1 is not shorter than a 70.3's).
   const withTrans = others.filter((e) => e.derived.splits.t1Sec && e.derived.splits.t2Sec)

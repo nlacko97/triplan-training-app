@@ -75,11 +75,11 @@ function onKeydown(e: KeyboardEvent) {
       </button>
     </div>
 
-    <div class="bg-card border border-line rounded-card-tight p-2 focus-within:border-accent transition">
+    <div class="bg-card border border-line rounded-card-tight p-2 shadow-soft focus-within:border-accent transition">
       <textarea
         ref="textarea"
         v-model="draft"
-        rows="2"
+        rows="1"
         maxlength="8000"
         placeholder="Ask your coach… (⌘/Ctrl + Enter to send)"
         class="w-full bg-transparent text-[13.5px] leading-relaxed text-ink-2 placeholder:text-mute-2 px-2 py-1.5 resize-none focus:outline-none"

@@ -24,18 +24,6 @@ async function signOut() {
   await navigateTo('/login')
 }
 
-const initials = computed(() => {
-  const name = user.value?.name ?? ''
-  return (
-    name
-      .split(/\s+/)
-      .map((w: string) => w[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join('')
-      .toUpperCase() || '··'
-  )
-})
 </script>
 
 <template>
@@ -166,14 +154,7 @@ const initials = computed(() => {
         v-if="user"
         class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/5"
       >
-        <div
-          role="img"
-          :aria-label="user.name"
-          :title="user.name"
-          class="w-8 h-8 rounded-full bg-bg text-ink flex items-center justify-center font-display font-bold text-[12px] shrink-0"
-        >
-          {{ initials }}
-        </div>
+        <UiUserAvatar :size="32" />
         <div :class="labelVis" class="flex-1 min-w-0">
           <div class="text-sm font-medium truncate">{{ user.name }}</div>
           <button

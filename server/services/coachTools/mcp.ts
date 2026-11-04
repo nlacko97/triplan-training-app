@@ -39,7 +39,7 @@ type JsonRpcResponse = { jsonrpc: '2.0'; id: string | number | null; result?: un
 
 const INSTRUCTIONS =
   "TriPlan coaching data for one triathlete. Start with get_notes (facts the athlete confirmed) and get_activities; " +
-  'drill into sessions with get_activity_detail / get_swim_sets. To plan, write structured workouts (never workout text): ' +
+  'drill into sessions with get_activity_detail / get_activity_segments (HR and power inside reps or a time/km range) / get_swim_sets. To plan, write structured workouts (never workout text): ' +
   'check_workout validates one; draft_week saves a whole week and draft_session_edit a change to one session, both as drafts ' +
   'the athlete accepts in the app (Plan page) before anything changes. Every other tool is read-only.'
 

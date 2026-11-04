@@ -7,6 +7,7 @@
  */
 import type { ApiActivity, SportType } from '~~/shared/types/activity'
 import { formatDistance, formatDuration, formatPace, formatSwimPacePer100m } from '~/composables/useFormat'
+import { localIsoDate, localTodayIso } from '~/utils/date'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -30,7 +31,46 @@ function initialSport(): SportType | 'all' {
   return SPORT_FILTERS.some((f) => f.value === q) ? (q as SportType) : 'all'
 }
 
+const isoQuery = (k: string) => {
+  const v = String(route.query[k] ?? '')
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''
+}
 const sport = ref<SportType | 'all'>(initialSport())
+const dateFrom = ref(isoQuery('from'))
+const dateTo = ref(isoQuery('to'))
+
+const DATE_PRESETS: Array<{ key: string; label: string; days?: number; thisYear?: boolean }> = [
+  { key: 'any', label: 'Any time' },
+  { key: '7', label: '7 days', days: 7 },
+  { key: '30', label: '30 days', days: 30 },
+  { key: '90', label: '90 days', days: 90 },
+  { key: 'year', label: 'This year', thisYear: true },
+]
+function applyPreset(p: (typeof DATE_PRESETS)[number]) {
+  const today = localTodayIso()
+  dateTo.value = ''
+  if (p.thisYear) dateFrom.value = `${today.slice(0, 4)}-01-01`
+  else if (p.days) {
+    const d = new Date(`${today}T00:00:00`)
+    d.setDate(d.getDate() - (p.days - 1))
+    dateFrom.value = localIsoDate(d)
+  } else dateFrom.value = ''
+}
+/** Which preset the current dates match, for the chip highlight ('custom' otherwise). */
+const activePreset = computed(() => {
+  if (!dateFrom.value && !dateTo.value) return 'any'
+  if (dateTo.value) return 'custom'
+  const today = localTodayIso()
+  for (const p of DATE_PRESETS) {
+    if (p.thisYear && dateFrom.value === `${today.slice(0, 4)}-01-01`) return p.key
+    if (p.days) {
+      const d = new Date(`${today}T00:00:00`)
+      d.setDate(d.getDate() - (p.days - 1))
+      if (dateFrom.value === localIsoDate(d)) return p.key
+    }
+  }
+  return 'custom'
+})
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const items = ref<ApiActivity[]>([])
 const loading = ref(false)
@@ -49,7 +89,10 @@ function errorMessage(e: unknown): string {
 async function fetchPage(to?: string, overlap = 0): Promise<ApiActivity[]> {
   const query: Record<string, string | number> = { limit: PAGE_SIZE + overlap }
   if (sport.value !== 'all') query.sport = sport.value
-  if (to) query.to = to
+  // Paging walks back from the oldest loaded day, but never past the chosen end date.
+  const end = to && dateTo.value && to > dateTo.value ? dateTo.value : (to ?? dateTo.value)
+  if (end) query.to = end
+  if (dateFrom.value) query.from = dateFrom.value
   const r = await api<{ activities: ApiActivity[] }>('/api/activities', { query })
   return r.activities
 }
@@ -93,6 +136,11 @@ await reload()
 
 watch(sport, (s) => {
   router.replace({ query: { ...route.query, sport: s === 'all' ? undefined : s } })
+  reload()
+})
+
+watch([dateFrom, dateTo], ([f, t]) => {
+  router.replace({ query: { ...route.query, from: f || undefined, to: t || undefined } })
   reload()
 })
 
@@ -180,6 +228,39 @@ function keyMetric(a: ApiActivity): string | null {
         class="w-full pl-10 pr-4 py-2.5 rounded-card-tight border border-line bg-card text-[13.5px] placeholder:text-mute-2 focus:border-ink focus:outline-none"
       />
     </div>
+    <div role="radiogroup" aria-label="Filter by date" class="flex flex-wrap items-center gap-1.5">
+      <button
+        v-for="p in DATE_PRESETS"
+        :key="p.key"
+        type="button"
+        role="radio"
+        :aria-checked="activePreset === p.key"
+        class="px-3 py-1.5 rounded-full border text-[11px] font-mono uppercase tracking-mono transition"
+        :class="activePreset === p.key ? 'bg-ink text-bg border-ink' : 'bg-card border-line text-mute hover:border-ink hover:text-ink'"
+        @click="applyPreset(p)"
+      >
+        {{ p.label }}
+      </button>
+      <span class="inline-flex items-center gap-1.5 ml-1" :class="activePreset === 'custom' ? 'text-ink' : 'text-mute'">
+        <label for="date-from" class="sr-only">From date</label>
+        <input
+          id="date-from"
+          v-model="dateFrom"
+          type="date"
+          :max="dateTo || undefined"
+          class="rounded-full border border-line bg-card px-3 py-1 text-[11.5px] font-mono focus:border-ink focus:outline-none"
+        />
+        <span class="text-[11px] font-mono" aria-hidden="true">to</span>
+        <label for="date-to" class="sr-only">To date</label>
+        <input
+          id="date-to"
+          v-model="dateTo"
+          type="date"
+          :min="dateFrom || undefined"
+          class="rounded-full border border-line bg-card px-3 py-1 text-[11.5px] font-mono focus:border-ink focus:outline-none"
+        />
+      </span>
+    </div>
     <div role="radiogroup" aria-label="Filter by sport" class="flex flex-wrap gap-1.5">
       <button
         v-for="f in SPORT_FILTERS"
@@ -227,10 +308,19 @@ function keyMetric(a: ApiActivity): string | null {
   <UiCard v-else-if="!error && items.length === 0" class="text-center" padding="p-8">
     <UiMonoLabel class="mb-2">No activities</UiMonoLabel>
     <p class="text-[13px] text-mute">
-      <template v-if="sport !== 'all'">Nothing synced for {{ sportLabel(sport).toLowerCase() }} yet.</template>
+      <template v-if="dateFrom || dateTo || sport !== 'all'">
+        Nothing matches these filters<template v-if="sport !== 'all'"> ({{ sportLabel(sport).toLowerCase() }})</template>.
+        <button
+          type="button"
+          class="text-ink underline underline-offset-2 hover:text-accent"
+          @click="dateFrom = ''; dateTo = ''; sport = 'all'"
+        >
+          Clear filters
+        </button>
+      </template>
       <template v-else>
         Nothing synced yet.
-        <NuxtLink to="/settings/sync" class="text-ink underline underline-offset-2 hover:text-accent">
+        <NuxtLink to="/settings/integrations" class="text-ink underline underline-offset-2 hover:text-accent">
           Connect intervals.icu
         </NuxtLink>
         to pull in your history.

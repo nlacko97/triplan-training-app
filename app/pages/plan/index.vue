@@ -1072,8 +1072,9 @@ const logDialogExisting = computed(() => {
       </section>
     </template>
 
-    <!-- 3. The season, and how last week went -->
-    <div class="grid grid-cols-1 gap-4 mb-8" :class="lastWeekVisible ? 'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : ''">
+    <!-- 3. How last week went, on its own row, then the season -->
+    <PlanRibbonLastWeek v-if="lastWeekVisible && review" :review="review" />
+    <div class="mb-8">
       <PlanRibbonSeason
         :weeks="plan.weeks"
         :sessions="plan.sessions"
@@ -1084,7 +1085,6 @@ const logDialogExisting = computed(() => {
         :finished="planFinished"
         @select="selectWeek"
       />
-      <PlanRibbonLastWeek v-if="lastWeekVisible && review" :review="review" />
     </div>
   </template>
 

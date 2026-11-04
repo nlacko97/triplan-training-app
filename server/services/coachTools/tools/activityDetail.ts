@@ -4,6 +4,7 @@ import { activityId } from '../inputs'
 import { clip, clock, compact, km, paceFor, round } from '../format'
 import { extractStreams, looksStructured, structureHint, summarizeStreams } from '../streams'
 import { buildReps, lapsFromFit } from '../reps'
+import { segmentStats } from '../segments'
 import type { DurabilityRecord } from '../../durability/types'
 
 function durabilityView(rec: DurabilityRecord | undefined) {
@@ -25,7 +26,7 @@ export const getActivityDetail = defineTool({
   kind: 'read',
   description:
     'Deep-dive one activity: summary numbers, the work reps of an interval session (`reps`: per-rep time, distance, pace or ' +
-    'power, HR, rest; quote rep numbers only from here), plus a stream analysis (moving-pace splits, time in zones, aerobic decoupling, ' +
+    'power, avg and max HR, rest; `maxHrInReps` is the peak HR inside the reps, `summary.hr.max` is the whole session; quote rep numbers only from here), plus a stream analysis (moving-pace splits, time in zones, aerobic decoupling, ' +
     'elevation sanity, best power 1-60 min for rides). ' +
     'Rules: only quote decoupling when `decoupling.reliable` is true (it is false for interval/structured sessions, ' +
     'stop-heavy or hilly runs, short sessions). If `elevation.warning` is set, do not grade-adjust. ' +
@@ -80,9 +81,10 @@ export const getActivityDetail = defineTool({
     }
 
     let streams: unknown = null
+    let fields: ReturnType<typeof extractStreams> = null
     if (input.streams !== false && !swim && a.sport !== 'strength') {
       const raw = await data.getStreams(input.id)
-      const fields = raw ? extractStreams(raw) : null
+      fields = raw ? extractStreams(raw) : null
       streams = fields
         ? summarizeStreams(fields, {
             sport: a.sport,
@@ -106,9 +108,10 @@ export const getActivityDetail = defineTool({
             : m.thresholdPacePerKmSeconds ? 1000 / m.thresholdPacePerKmSeconds : null,
       }
       const icu = await data.getLaps(input.id)
-      reps = icu.length ? buildReps(icu, a.sport, 'intervals.icu', thresholds) : null
+      const stats = fields ? (l: { start: number; end: number }) => segmentStats(fields!, l.start, l.end) : undefined
+      reps = icu.length ? buildReps(icu, a.sport, 'intervals.icu', thresholds, stats) : null
       const fitLaps = rec.fit?.status === 'ok' ? rec.fit.laps : null
-      if (!reps && fitLaps?.length) reps = buildReps(lapsFromFit(fitLaps), a.sport, 'watch laps', thresholds)
+      if (!reps && fitLaps?.length) reps = buildReps(lapsFromFit(fitLaps), a.sport, 'watch laps', thresholds, stats)
     }
     if (reps && streams && typeof streams === 'object' && 'splits' in streams && streams.splits) {
       ;(streams.splits as Record<string, unknown>).note = 'auto distance splits, NOT reps: see `reps`'

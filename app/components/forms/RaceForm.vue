@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { RaceInput, RaceDistance } from '~~/shared/schemas/race'
+import { BIKE_PRESETS, RUN_PRESETS, raceKind, type RaceDistance, type RaceInput, type RaceKind } from '~~/shared/schemas/race'
 
 const props = defineProps<{
   initial?: Partial<RaceInput>
@@ -20,11 +20,39 @@ const form = reactive<RaceInput>({
   notes: props.initial?.notes ?? '',
 })
 
-const isCustom = computed(() => form.distance === 'custom')
+const kinds: Array<{ value: RaceKind; label: string }> = [
+  { value: 'triathlon', label: 'Triathlon' },
+  { value: 'run', label: 'Run' },
+  { value: 'bike', label: 'Cycling' },
+]
+const kind = ref<RaceKind>(raceKind(form.distance, form.customDistances))
 
-watch(isCustom, (v) => {
+// Run and ride races are stored as a custom race with one leg.
+const presets = computed(() => (kind.value === 'run' ? RUN_PRESETS : BIKE_PRESETS))
+const legKey = computed(() => (kind.value === 'run' ? 'runKm' : 'bikeKm') as 'runKm' | 'bikeKm')
+const legKm = ref<number | null>(
+  kind.value === 'triathlon' ? null : (form.customDistances?.[kind.value === 'run' ? 'runKm' : 'bikeKm'] ?? null),
+)
+const activePreset = computed(() => presets.value.find((p) => legKm.value != null && Math.abs(p.km - legKm.value) < 0.01)?.key ?? 'custom')
+
+function setKind(k: RaceKind) {
+  if (k === kind.value) return
+  kind.value = k
+  if (k === 'triathlon') {
+    form.distance = 'olympic'
+    form.customDistances = null
+    legKm.value = null
+  } else {
+    form.distance = 'custom'
+    legKm.value = k === 'run' ? 21.0975 : 100
+  }
+}
+
+const isCustomTri = computed(() => kind.value === 'triathlon' && form.distance === 'custom')
+
+watch(isCustomTri, (v) => {
   if (v && !form.customDistances) form.customDistances = { swimKm: 0, bikeKm: 0, runKm: 0 }
-  if (!v) form.customDistances = null
+  if (!v && kind.value === 'triathlon') form.customDistances = null
 })
 
 const error = ref<string | null>(null)
@@ -39,10 +67,20 @@ function onSubmit() {
     error.value = 'Race date is required.'
     return
   }
+  let distance: RaceDistance = form.distance
+  let customDistances = form.distance === 'custom' ? form.customDistances ?? null : null
+  if (kind.value !== 'triathlon') {
+    if (!legKm.value || legKm.value <= 0) {
+      error.value = 'Enter the race distance in km.'
+      return
+    }
+    distance = 'custom'
+    customDistances = { [legKey.value]: legKm.value }
+  }
   const payload: RaceInput = {
     name: form.name.trim(),
-    distance: form.distance,
-    customDistances: form.distance === 'custom' ? form.customDistances ?? null : null,
+    distance,
+    customDistances,
     raceDate: form.raceDate,
     location: form.location?.trim() || null,
     notes: form.notes?.trim() || null,
@@ -59,13 +97,31 @@ function onSubmit() {
         v-model="form.name"
         type="text"
         required
-        placeholder="e.g. IM 70.3 Lisbon"
+        placeholder="e.g. IM 70.3 Lisbon, Cluj Half Marathon"
         class="w-full bg-bg border border-line rounded-card-tight px-3.5 py-3 text-sm focus:outline-none focus:border-ink"
       />
     </label>
 
+    <div>
+      <UiMonoLabel class="mb-1.5">Race type</UiMonoLabel>
+      <div class="inline-flex rounded-full border border-line bg-bg p-0.5" role="radiogroup" aria-label="Race type">
+        <button
+          v-for="k in kinds"
+          :key="k.value"
+          type="button"
+          role="radio"
+          :aria-checked="kind === k.value"
+          class="px-3.5 py-1.5 rounded-full text-[12px] font-mono uppercase tracking-mono transition"
+          :class="kind === k.value ? 'bg-ink text-bg' : 'text-mute hover:text-ink'"
+          @click="setKind(k.value)"
+        >
+          {{ k.label }}
+        </button>
+      </div>
+    </div>
+
     <div class="grid grid-cols-2 gap-3">
-      <label class="block">
+      <label v-if="kind === 'triathlon'" class="block">
         <UiMonoLabel class="mb-1.5">Distance</UiMonoLabel>
         <select
           v-model="form.distance"
@@ -76,6 +132,17 @@ function onSubmit() {
           <option value="70.3">70.3 / Half</option>
           <option value="ironman">Ironman</option>
           <option value="custom">Custom</option>
+        </select>
+      </label>
+      <label v-else class="block">
+        <UiMonoLabel class="mb-1.5">Distance</UiMonoLabel>
+        <select
+          :value="activePreset"
+          class="w-full bg-bg border border-line rounded-card-tight px-3.5 py-3 text-sm focus:outline-none focus:border-ink"
+          @change="(e) => { const v = (e.target as HTMLSelectElement).value; const p = presets.find((x) => x.key === v); legKm = p ? p.km : (legKm ?? 10) }"
+        >
+          <option v-for="p in presets" :key="p.key" :value="p.key">{{ p.label }}</option>
+          <option value="custom">Other distance</option>
         </select>
       </label>
       <label class="block">
@@ -89,7 +156,18 @@ function onSubmit() {
       </label>
     </div>
 
-    <div v-if="isCustom && form.customDistances" class="grid grid-cols-3 gap-3">
+    <label v-if="kind !== 'triathlon' && activePreset === 'custom'" class="block max-w-[200px]">
+      <div class="text-[11px] text-mute mb-1">{{ kind === 'run' ? 'Run' : 'Ride' }} · km</div>
+      <input
+        v-model.number="legKm"
+        type="number"
+        min="0.1"
+        step="0.1"
+        class="w-full bg-bg border border-line rounded-card-tight px-3.5 py-3 text-sm font-mono focus:outline-none focus:border-ink"
+      />
+    </label>
+
+    <div v-if="isCustomTri && form.customDistances" class="grid grid-cols-3 gap-3">
       <label class="block">
         <div class="text-[11px] text-mute mb-1">Swim · km</div>
         <input

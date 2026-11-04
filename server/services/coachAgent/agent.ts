@@ -49,6 +49,8 @@ export type AgentResult = {
   usage: TokenUsage | null
   costUsd: number | null
   latencyMs: number
+  /** Time to the first streamed token of the reply, ms (null when nothing streamed). */
+  ttftMs: number | null
   incomplete: boolean
   /** Number check (verify.ts): what the draft got wrong, and what the final answer still has. */
   verification: { flagged: string[]; retried: boolean; remaining: string[] }
@@ -180,6 +182,7 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
   let usage: TokenUsage | null = null
   let rounds = 0
   let incomplete = false
+  let ttftMs: number | null = null
   // name + arguments of every call this turn: a model that re-sends the same
   // call (seen with propose_week after a rule warning) gets an error, not a rerun.
   const seenCalls = new Set<string>()
@@ -219,6 +222,7 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
     for await (const ev of events) {
       if (ev.type === 'response.output_text.delta') {
         // A second text block in one turn (text, tools, more text) gets a paragraph break.
+        ttftMs ??= Date.now() - t0
         if (!roundText && texts.length) input.onEvent?.({ type: 'text', delta: '\n\n' })
         roundText += ev.delta
         input.onEvent?.({ type: 'text', delta: ev.delta })
@@ -301,6 +305,7 @@ export async function runCoachAgent(input: AgentInput): Promise<AgentResult> {
     usage,
     costUsd: aiCostUsd(input.model, usage),
     latencyMs: Date.now() - t0,
+    ttftMs,
     incomplete,
     verification,
   }

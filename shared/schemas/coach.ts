@@ -95,6 +95,7 @@ export const COACH_TOOL_LABELS: Record<string, string> = {
   get_fitness: 'Checking fitness and load',
   get_week_plan: 'Reading the week',
   get_thresholds: 'Checking thresholds',
+  get_activity_segments: 'Measuring reps and segments',
   find_similar_sessions: 'Comparing similar sessions',
   get_notes: 'Reading the notebook',
   propose_note: 'Drafting a note',

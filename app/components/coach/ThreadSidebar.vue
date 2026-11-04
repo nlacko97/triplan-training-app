@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CoachThreadSummary } from '~~/shared/schemas/coach'
+import { stripMarkdown } from '~/utils/markdown'
 
 /**
  * Thread list. Desktop = always-visible left rail. Mobile = drawer that
@@ -44,7 +45,7 @@ function relativeTime(iso: string): string {
   <aside
     class="bg-card border-r border-line w-[280px] flex-col flex-shrink-0 transition-transform duration-200"
     :class="[
-      'fixed top-0 bottom-0 left-0 z-40 flex md:translate-x-0 md:static md:flex md:z-auto',
+      'fixed top-0 bottom-0 left-0 z-40 flex md:translate-x-0 md:sticky md:top-0 md:h-dvh md:flex md:z-auto',
       open ? 'translate-x-0' : '-translate-x-full',
     ]"
   >
@@ -84,17 +85,17 @@ function relativeTime(iso: string): string {
         :key="t.id"
         role="button"
         tabindex="0"
-        class="w-full text-left rounded-card-tight px-3 py-2.5 transition group relative cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        class="w-full text-left rounded-card-tight px-3 py-2.5 transition group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         :class="
           activeId === t.id
             ? 'bg-bg border border-accent/40'
             : 'bg-transparent border border-transparent hover:bg-bg hover:border-line'
         "
         @click="$emit('select', t.id)"
-        @keydown.enter.prevent="$emit('select', t.id)"
-        @keydown.space.prevent="$emit('select', t.id)"
+        @keydown.enter.self.prevent="$emit('select', t.id)"
+        @keydown.space.self.prevent="$emit('select', t.id)"
       >
-        <div class="flex items-center gap-2 mb-1">
+        <div class="flex items-baseline gap-2">
           <div class="font-display font-bold text-[13.5px] truncate flex-1 leading-tight">
             {{ t.title }}
           </div>
@@ -102,10 +103,10 @@ function relativeTime(iso: string): string {
             {{ relativeTime(t.updatedAt) }}
           </span>
         </div>
-        <p v-if="t.lastMessagePreview" class="text-[11.5px] text-mute leading-snug line-clamp-2">
-          {{ t.lastMessagePreview }}
+        <p v-if="t.lastMessagePreview" class="text-[11.5px] text-mute leading-snug line-clamp-2 mt-1">
+          {{ stripMarkdown(t.lastMessagePreview) }}
         </p>
-        <div class="flex items-center gap-2 mt-1.5">
+        <div class="flex items-center gap-2 mt-1.5 min-h-[22px]">
           <span
             v-if="t.pendingActionCount > 0"
             class="text-[11px] font-mono uppercase tracking-mono bg-accent-soft text-accent rounded-full px-2 py-0.5"
@@ -118,18 +119,17 @@ function relativeTime(iso: string): string {
           >
             {{ t.appliedActionCount }} applied
           </span>
+          <button
+            type="button"
+            class="ml-auto -mr-1 p-1 rounded text-mute-2 hover:text-danger transition opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+            aria-label="Delete thread"
+            @click.stop="$emit('delete', t.id)"
+          >
+            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+            </svg>
+          </button>
         </div>
-
-        <button
-          type="button"
-          class="absolute right-2 top-2 text-mute-2 hover:text-accent opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition p-1"
-          aria-label="Delete thread"
-          @click.stop="$emit('delete', t.id)"
-        >
-          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
-          </svg>
-        </button>
       </div>
     </div>
   </aside>

@@ -6,7 +6,7 @@ const links = [
   { to: '/settings/metrics', label: 'Metrics & zones', hint: 'FTP, threshold pace, HR — derived zones' },
   { to: '/settings/coach-notes', label: 'What my coach knows', hint: 'Tests, injuries, constraints, agreed plans' },
   { to: '/races', label: 'Races', hint: 'Goal events on your calendar' },
-  { to: '/settings/sync', label: 'intervals.icu sync', hint: 'Pull activities + wellness' },
+  { to: '/settings/integrations', label: 'Integrations', hint: 'Garmin Connect and intervals.icu: activities + wellness', logos: true },
 ]
 
 const { preference, setTheme } = useTheme()
@@ -29,7 +29,7 @@ function onThemeKey(e: KeyboardEvent, idx: number) {
 </script>
 
 <template>
-  <SettingsHeader title="Settings" />
+  <SettingsHeader title="Settings" :back="false" />
 
   <ul class="space-y-2">
     <li v-for="l in links" :key="l.to">
@@ -38,10 +38,14 @@ function onThemeKey(e: KeyboardEvent, idx: number) {
         class="block rounded-card-tight border border-line bg-card hover:border-ink px-4 py-3.5 transition"
       >
         <div class="flex items-center justify-between gap-3">
-          <div>
+          <div class="min-w-0">
             <div class="text-[14px] font-medium">{{ l.label }}</div>
             <div class="text-[12px] text-mute mt-0.5">{{ l.hint }}</div>
           </div>
+          <span v-if="l.logos" class="ml-auto mr-1 flex items-center gap-1.5 shrink-0">
+            <SettingsSourceLogo source="garmin" :size="26" />
+            <SettingsSourceLogo source="intervals" :size="26" />
+          </span>
           <span class="text-mute">→</span>
         </div>
       </NuxtLink>

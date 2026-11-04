@@ -116,7 +116,6 @@ const latest = computed(() => {
 })
 
 const effectiveReadiness = computed(() => readiness.value.score)
-const readinessSource = computed(() => readiness.value.source)
 const isStale = computed(() => readiness.value.isStale)
 
 const MOOD_LABELS: Record<number, string> = { 1: 'great', 2: 'good', 3: 'OK', 4: 'grumpy' }
@@ -244,7 +243,7 @@ function fmtSleep(seconds: number | null | undefined): string {
     <p class="text-[13px] text-mute leading-relaxed mb-5 max-w-md">
       HRV, resting heart rate, sleep — once you sync intervals.icu, this page becomes your morning coach.
     </p>
-    <NuxtLink to="/settings/sync" class="inline-block px-5 py-3 rounded-card-tight bg-ink text-bg text-sm font-medium">Connect now →</NuxtLink>
+    <NuxtLink to="/settings/integrations" class="inline-block px-5 py-3 rounded-card-tight bg-ink text-bg text-sm font-medium">Connect now →</NuxtLink>
   </UiCard>
 
   <div v-else class="space-y-10">
@@ -260,7 +259,6 @@ function fmtSleep(seconds: number | null | undefined): string {
             <UiMonoLabel>
               {{ readiness.asOfDate === today ? 'Today' : `Last entry · ${readiness.asOfDate ? formatRelativeDate(readiness.asOfDate) : '—'}` }}
             </UiMonoLabel>
-            <span v-if="readinessSource === 'computed'" class="text-[11px] font-mono uppercase tracking-mono text-mute-2 px-1.5 py-0.5 rounded-md bg-bg border border-line/60">Est.</span>
             <span
               v-if="isStale"
               class="text-[11px] font-mono uppercase tracking-mono text-warn px-1.5 py-0.5 rounded-md bg-bg border border-warn/40"

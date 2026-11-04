@@ -122,7 +122,10 @@ function fmtRelative(iso: string | null) {
 
 <template>
   <section class="mb-8">
-    <UiMonoLabel class="mb-3">Garmin Connect</UiMonoLabel>
+    <div class="flex items-center gap-3 mb-3">
+      <SettingsSourceLogo source="garmin" :size="28" />
+      <UiMonoLabel>Garmin Connect</UiMonoLabel>
+    </div>
 
     <p v-if="error" class="card-tight px-4 py-3 mb-3 text-[12.5px] font-mono text-warn">{{ error }}</p>
     <p v-if="message" class="card-tight px-4 py-3 mb-3 text-[12.5px] font-mono text-positive">{{ message }}</p>

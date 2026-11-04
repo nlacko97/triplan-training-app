@@ -484,12 +484,8 @@ async function toggleDone(session: ApiPlanSession) {
           </span>
         </NuxtLink>
       </div>
-      <NuxtLink
-        to="/settings"
-        class="w-10 h-10 shrink-0 rounded-full grad-ink text-bg flex items-center justify-center font-display font-bold text-sm focus-coral"
-        aria-label="Settings"
-      >
-        {{ (user?.name?.[0] ?? '·').toUpperCase() }}
+      <NuxtLink to="/settings/profile" class="shrink-0 rounded-full focus-coral" aria-label="Profile and settings">
+        <UiUserAvatar :size="40" />
       </NuxtLink>
     </header>
 

@@ -6,7 +6,7 @@
  *  - Longest distance
  *  - Hardest (highest TSS)
  *  - Fastest paced run (or fastest avg speed bike)
- *  - Biggest climb (most elevation gain)
+ *  - Most elevation (total gain in a single session)
  * Each card is a deep-link to the activity. Athletes love seeing their wins.
  */
 import type { ApiActivity } from '~~/shared/types/activity'
@@ -102,14 +102,14 @@ const highlights = computed<Highlight[]>(() => {
     }
   }
 
-  // Biggest climb
+  // Most elevation gain in one session (total gain, not an isolated climb)
   const climbers = rows.filter((a) => (a.elevationGainM ?? 0) > 50)
   const biggestClimb = climbers.reduce<ApiActivity | null>((best, a) =>
     (a.elevationGainM ?? 0) > (best?.elevationGainM ?? 0) ? a : best, null)
   if (biggestClimb && (biggestClimb.elevationGainM ?? 0) > 100) {
     out.push({
       key: 'climb',
-      title: 'Biggest climb',
+      title: 'Most elevation',
       metric: Math.round(biggestClimb.elevationGainM!).toString(),
       metricUnit: 'm',
       context: `${biggestClimb.sport} · ${formatDistance(biggestClimb.distanceM)}`,
