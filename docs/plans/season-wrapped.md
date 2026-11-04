@@ -113,3 +113,10 @@ Two other sessions are working at the same time (Sunday re-plan, Friends v1), ea
 ## CLAUDE.md notes (fill in at the end)
 
 Write here the 3–5 lines that should go into CLAUDE.md. The main session merges them.
+
+- **Season Wrapped:** `server/services/wrapped/` (`compute.ts` pure facts → `WrappedData` in `shared/schemas/wrapped.ts`, `load.ts`, `story.ts`, `service.ts`); recap rows live in `season_recaps` (`kind='year'`). Bump `WRAPPED_DATA_VERSION` when the shape changes. Lift-assisted ski days and transition laps are excluded from totals (their "elevation" is chairlift). Never add health data (HRV, sleep, weight, cycle) or notebook text to `WrappedData`.
+- **Story:** cheap model gets only a readable rendering of `WrappedData` (`storyFacts`); every number in the reply is checked against it (`unsupportedNumbers`), one retry, then a deterministic template. Logged as `season_wrapped`. Under 10 activities there is no AI call, just the template.
+- **Sharing:** `PUT /api/wrapped/:year/share` creates/revokes a 24-char `share_token`; a shared recap is frozen until `POST .../refresh` ("Update"). `GET /api/wrapped/public/:token` is unauthenticated and returns only the sections in `share_options` with activity ids and titles stripped (`publicData`). Pages: `/wrapped/:year` (owner), `/wrapped/s/:token` (public, `layout: false`).
+- **Slides:** `app/components/wrapped/`. Slides are laid out on a fixed 1080×1920 canvas (`Stage` scales it; a slide must fit 1920 tall) using only CSS-variable tokens and `sport.ts` colours. PNG export (`export.ts`, `html-to-image`) renders `ExportSurface` off-screen at natural size, so the file is pixel-exact in the current theme; add a slide = a `Slide*.vue`, a `Host.vue` branch and a `buildSlides` rule. Home card `home/WrappedCard.vue` shows 1 Dec to 31 Jan or with `?wrapped=1`.
+- **Gotcha:** the global onboarding middleware redirects a signed-in, not-onboarded user away from `/wrapped/s/:token` (logged-out viewers are fine); add `/wrapped/s` to its `PUBLIC_PATHS` if that matters.
+

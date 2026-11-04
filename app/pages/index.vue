@@ -521,6 +521,8 @@ async function toggleDone(session: ApiPlanSession) {
       </button>
     </div>
 
+    <HomeWrappedCard />
+
     <div
       class="space-y-4"
       :class="mode === 'setup' ? 'lg:max-w-[560px]' : 'lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-5 lg:items-start'"
