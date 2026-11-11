@@ -1,4 +1,4 @@
-import { EXPORT_PATHS, FIT_MATCH_TOLERANCE_MS, fitFileHeader } from '~~/shared/garminExport'
+import { EXPORT_PATHS, FIT_MATCH_TOLERANCE_MS, exportBiometricsToThresholds, fitFileHeader, type ExportThresholdChange } from '~~/shared/garminExport'
 
 /**
  * Imports Garmin's "Export Your Data" zip. The zip is opened in the browser
@@ -42,13 +42,13 @@ export function useGarminImport() {
     return JSON.parse(await entry.getData(new TextWriter()))
   }
 
-  async function postRecords(body: { activities?: Obj[]; uds?: Obj[]; sleep?: Obj[]; hrZones?: Obj[] }) {
+  async function postRecords(body: { activities?: Obj[]; uds?: Obj[]; sleep?: Obj[]; health?: Obj[]; hrZones?: Obj[]; thresholds?: ExportThresholdChange[] }) {
     const r = await api<{ activities: number; days: number }>('/api/import/garmin/records', { method: 'POST', body })
     stats.activities += r.activities
     stats.days += r.days
   }
 
-  async function sendBatches(kind: 'activities' | 'uds' | 'sleep', rows: Obj[]) {
+  async function sendBatches(kind: 'activities' | 'uds' | 'sleep' | 'health', rows: Obj[]) {
     for (let i = 0; i < rows.length; i += RECORD_BATCH) {
       await postRecords({ [kind]: rows.slice(i, i + RECORD_BATCH) })
       progress.done += Math.min(RECORD_BATCH, rows.length - i)
@@ -91,13 +91,20 @@ export function useGarminImport() {
       for (const e of pick(EXPORT_PATHS.uds)) uds.push(...((await readJson(e)) as Obj[]))
       const sleep: Obj[] = []
       for (const e of pick(EXPORT_PATHS.sleep)) sleep.push(...((await readJson(e)) as Obj[]))
+      const health: Obj[] = []
+      for (const e of pick(EXPORT_PATHS.health)) health.push(...((await readJson(e)) as Obj[]))
       progress.done = 0
-      progress.total = activities.length + uds.length + sleep.length
+      progress.total = activities.length + uds.length + sleep.length + health.length
       detail.value = 'Uploading activities and wellness…'
       await sendBatches('activities', activities)
       await sendBatches('uds', uds)
       await sendBatches('sleep', sleep)
+      await sendBatches('health', health)
       for (const e of pick(EXPORT_PATHS.hrZones)) await postRecords({ hrZones: (await readJson(e)) as Obj[] })
+      // Garmin's dated LTHR / threshold pace / FTP, before the load recompute.
+      const bio: Obj[] = []
+      for (const e of pick(EXPORT_PATHS.bioMetrics)) bio.push(...((await readJson(e)) as Obj[]))
+      if (bio.length) await postRecords({ thresholds: exportBiometricsToThresholds(bio) })
 
       // 2. Recording files that belong to an activity.
       stage.value = 'files'

@@ -211,6 +211,11 @@ const isTriathlete = computed(() => {
         @change-month="(m) => (monthAnchor = m)"
       />
 
+      <!-- Phones/tablets: the tapped day right under the grid (desktop keeps it in the side column). -->
+      <div class="xl:hidden">
+        <CalendarDayPanel :date="selectedDate" :activities="selectedActivities" :planned="plannedForSelected" />
+      </div>
+
       <!-- Selected week: per-discipline progress -->
       <CalendarWeekFocus
         :activities="activities"
@@ -232,7 +237,7 @@ const isTriathlete = computed(() => {
     </div>
 
     <!-- Right: day panel -->
-    <div class="xl:sticky xl:top-4 xl:self-start">
+    <div class="hidden xl:block xl:sticky xl:top-4 xl:self-start">
       <CalendarDayPanel :date="selectedDate" :activities="selectedActivities" :planned="plannedForSelected" />
     </div>
   </div>

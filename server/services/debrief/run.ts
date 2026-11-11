@@ -4,7 +4,10 @@ import { userLiveWorkouts } from '../../utils/workouts'
 import { userToday } from '../technique/load'
 import { addDays, clip } from '../coachTools/format'
 import { createNote } from '../notes/service'
+import { afterSyncPairing } from '../pairing/hooks'
+import { nudgeAfterDebrief } from '../notifications/nudges'
 import { createCoachData } from '../coachTools/data'
+import { loadAiDataPolicy } from '../consent/garminAi'
 import { useOpenAi } from '../plan/openai'
 import { logAiUsage } from '../../utils/log-ai-usage'
 import type { TokenUsage } from '../../utils/ai-pricing'
@@ -80,7 +83,11 @@ async function writeSummary(
   return text ? { text: text.slice(0, 1500), model } : null
 }
 
-/** Build one queued debrief. Facts always; the summary unless over budget or no API key. */
+/**
+ * Build one queued debrief. Facts always (the athlete's own page, no AI); the
+ * summary unless over budget, no API key, or a Garmin activity without AI
+ * consent (Garmin agreement §15.10).
+ */
 export async function processDebrief(row: ActivityDebriefRow): Promise<void> {
   const db = useDb()
   // Claim it: a concurrent worker that read the same row loses this update.
@@ -91,7 +98,7 @@ export async function processDebrief(row: ActivityDebriefRow): Promise<void> {
     .returning({ id: D.id })
   if (!claimed) return
   try {
-    const data = await createCoachData(row.userId)
+    const [data, policy] = await Promise.all([createCoachData(row.userId, { garmin: 'include' }), loadAiDataPolicy(row.userId)])
     const activity = await data.getActivity(row.externalId)
     if (!activity) {
       await db.update(D).set({ status: 'skipped', error: 'activity gone', updatedAt: new Date() }).where(eq(D.id, row.id))
@@ -100,7 +107,9 @@ export async function processDebrief(row: ActivityDebriefRow): Promise<void> {
     const facts = await buildDebriefFacts(data, row.externalId, row.activityDate)
     let summary: { text: string; model: string } | null = null
     const budget = await budgetStatus(row.userId)
-    if (!budget.overBudget && process.env.OPENAI_API_KEY) {
+    // Garmin-primary athletes' activities are Garmin rows; intervals.icu-primary athletes' are not.
+    const aiAllowed = policy.useGarminData || !policy.garminPrimary
+    if (!budget.overBudget && aiAllowed && process.env.OPENAI_API_KEY) {
       const notes = await data.listNotes({})
       summary = await writeSummary(row.userId, facts, notes.filter((n) => !n.expired), data.today)
     }
@@ -111,10 +120,12 @@ export async function processDebrief(row: ActivityDebriefRow): Promise<void> {
         facts: facts as unknown as Record<string, unknown>,
         summary: summary?.text ?? null,
         model: summary?.model ?? null,
-        error: budget.overBudget ? 'monthly AI budget reached: facts only' : null,
+        error: !aiAllowed ? 'no AI consent for Garmin data: facts only' : budget.overBudget ? 'monthly AI budget reached: facts only' : null,
         updatedAt: new Date(),
       })
       .where(eq(D.id, row.id))
+    // Ask "how did it feel?" on the phone while the session is fresh (push-only, never throws).
+    await nudgeAfterDebrief(row.userId)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     const final = row.attempts + 1 >= MAX_ATTEMPTS
@@ -144,6 +155,7 @@ export async function processQueuedDebriefs(opts: { userId?: string; limit?: num
  * summaries are written in the background.
  */
 export function afterActivitySync(userId: string): void {
+  afterSyncPairing(userId)
   void (async () => {
     try {
       if (await queueRecentDebriefs(userId)) await processQueuedDebriefs({ userId })

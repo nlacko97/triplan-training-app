@@ -17,6 +17,9 @@ export default defineNuxtConfig({
     // zod 4 to node_modules/zod, so app code (written against the root zod 3)
     // ran on zod 4 in production and `zod/v4` failed to resolve.
     externals: { inline: ['zod'] },
+    // Learn articles + sources (content/learn), read with useStorage('assets:learn').
+    // Dev reads the files live; the build bundles them into the server output.
+    serverAssets: [{ baseName: 'learn', dir: '../content/learn' }],
     experimental: {
       tasks: true,
     },
@@ -37,6 +40,11 @@ export default defineNuxtConfig({
       '40 * * * *': ['plan:sunday-replan'],
       // Debriefs still queued after sync (OpenAI errors, restarts).
       '25,55 * * * *': ['coach:debriefs'],
+      // Morning brief: once per athlete per local day, after last night's sleep syncs
+      // and no later than their chosen hour (offset from the :00/:30 and :20/:50 syncs).
+      '8,23,38,53 * * * *': ['notify:morning-brief'],
+      // Phone nudges (notifications v2): quiet hours, cap and dedupe inside notify().
+      '3,18,33,48 * * * *': ['notify:nudges'],
     },
   },
   modules: ['@nuxt/fonts'],

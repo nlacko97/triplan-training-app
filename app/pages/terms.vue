@@ -3,6 +3,7 @@ import { COMPANY, LEGAL_UPDATED } from '~/utils/legal'
 
 definePageMeta({ layout: 'public' })
 useHead({ title: 'Terms of use · TriPlan' })
+usePublicSeo({ path: '/terms' })
 </script>
 
 <template>

@@ -3,13 +3,19 @@
  * (same server path the Settings card uses). Handy for testing and for
  * importing an export on someone's behalf.
  *
- *   npx tsx server/scripts/garmin-export-import.ts --user <id> --dir <path to DI_CONNECT> [--no-process]
+ *   npx tsx server/scripts/garmin-export-import.ts --user <id> --dir <path to DI_CONNECT> [--no-process | --wellness-only | --thresholds-only]
+ *
+ * --wellness-only re-reads just the daily summaries, sleep and HRV and re-projects
+ * (repairs imports made before sleep/HRV were merged per day). --thresholds-only
+ * stops after writing Garmin's dated threshold history (then run
+ * `garmin-sync.ts --recompute-local`).
  */
 import 'dotenv/config'
 import fs from 'node:fs'
 import path from 'node:path'
-import { groupWellness, importActivities, importFitFiles, importHrZones, importWellness, pendingFitStarts, processGarminImport, startGarminImportJob } from '../services/garmin/exportImport'
-import { EXPORT_PATHS, fitFileHeader, FIT_MATCH_TOLERANCE_MS } from '~~/shared/garminExport'
+import { projectGarmin } from '../services/garmin/project'
+import { groupWellness, importActivities, importFitFiles, importHrZones, importThresholdHistory, importWellness, pendingFitStarts, processGarminImport, startGarminImportJob } from '../services/garmin/exportImport'
+import { EXPORT_PATHS, exportBiometricsToThresholds, fitFileHeader, FIT_MATCH_TOLERANCE_MS } from '~~/shared/garminExport'
 import { unzipEntries } from '../utils/unzip'
 
 function arg(name: string): string | undefined {
@@ -29,15 +35,27 @@ async function main() {
   const pick = (re: RegExp) => files.filter((f) => re.test(f))
   const json = (f: string) => JSON.parse(fs.readFileSync(f, 'utf8'))
 
-  const activities = pick(EXPORT_PATHS.summaries).flatMap((f) => (json(f) as Array<{ summarizedActivitiesExport?: Record<string, unknown>[] }>).flatMap((p) => p.summarizedActivitiesExport ?? []))
-  const a = await importActivities(user, activities)
-  console.log(`activities: ${a.inserted} new, ${a.skipped} skipped (of ${activities.length})`)
+  const wellnessOnly = process.argv.includes('--wellness-only')
+  const skipActivities = wellnessOnly || process.argv.includes('--thresholds-only')
+  const activities = skipActivities ? [] : pick(EXPORT_PATHS.summaries).flatMap((f) => (json(f) as Array<{ summarizedActivitiesExport?: Record<string, unknown>[] }>).flatMap((p) => p.summarizedActivitiesExport ?? []))
+  if (!skipActivities) {
+    const a = await importActivities(user, activities)
+    console.log(`activities: ${a.inserted} new, ${a.skipped} skipped (of ${activities.length})`)
+  }
 
   const uds = pick(EXPORT_PATHS.uds).flatMap((f) => json(f) as Record<string, unknown>[])
   const sleep = pick(EXPORT_PATHS.sleep).flatMap((f) => json(f) as Record<string, unknown>[])
-  console.log(`wellness days written: ${await importWellness(user, groupWellness(uds, sleep))}`)
+  const health = pick(EXPORT_PATHS.health).flatMap((f) => json(f) as Record<string, unknown>[])
+  console.log(`wellness days written: ${await importWellness(user, groupWellness(uds, sleep, health))}`)
+  if (wellnessOnly) {
+    console.log('projection:', await projectGarmin(user))
+    process.exit(0)
+  }
 
   for (const f of pick(EXPORT_PATHS.hrZones)) console.log(`HR zones stored: ${await importHrZones(user, json(f))}`)
+  const bio = pick(EXPORT_PATHS.bioMetrics).flatMap((f) => json(f) as Record<string, unknown>[])
+  if (bio.length) console.log(`threshold history rows: ${await importThresholdHistory(user, exportBiometricsToThresholds(bio))}`)
+  if (process.argv.includes('--thresholds-only')) process.exit(0)
 
   const wanted = (await pendingFitStarts(user)).map((p) => p.startMs)
   let matched = 0

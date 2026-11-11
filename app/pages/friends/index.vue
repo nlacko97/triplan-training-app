@@ -2,7 +2,7 @@
 import { useFriendsList, useSharedSessions } from '~/components/friends/data'
 
 /**
- * Friends: a timeline of what your training partners did (with kudos), the
+ * Friends: a timeline of what your training partners did (with reactions), the
  * people you share with, and sessions you plan together. Tabs live in
  * `?tab=` so links and the browser back button work.
  */

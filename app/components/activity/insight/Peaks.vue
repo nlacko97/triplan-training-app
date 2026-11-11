@@ -14,7 +14,30 @@ const props = defineProps<{
   ftp: number | null
   thresholdSpeed: number | null
   extras: ActivityExtras
+  /** Bike: 1 s max, normalized and average power for the session. */
+  maxPower?: number | null
+  np?: number | null
+  avgPower?: number | null
 }>()
+
+/** Coggan upper bounds (% FTP) when intervals.icu sent no zones. */
+const DEFAULT_PCT = [55, 75, 90, 105, 120, 150, 999]
+/** Power zone (1-based) of a wattage, from the athlete's zones at the time. */
+function powerZone(watts: number): number | null {
+  if (!props.ftp) return null
+  const pct = props.extras.powerZonesPct?.length ? props.extras.powerZonesPct : DEFAULT_PCT
+  const i = pct.findIndex((p) => watts < (p / 100) * props.ftp!)
+  return i === -1 ? pct.length : i + 1
+}
+const stats = computed(() =>
+  [
+    { label: 'Max', value: props.maxPower, term: null },
+    { label: 'NP', value: props.np, term: 'np' },
+    { label: 'Avg', value: props.avgPower, term: null },
+    // The dashed line in the chart.
+    { label: 'FTP ┄', value: props.ftp, term: 'ftp' },
+  ].filter((x): x is { label: string; value: number; term: string | null } => typeof x.value === 'number' && x.value > 0),
+)
 
 function winLabel(s: number): string {
   if (s < 60) return `${s}s`
@@ -62,7 +85,7 @@ const note = computed(() => {
 </script>
 
 <template>
-  <ActivityInsightCard v-if="sport === 'bike' && power.length >= 3 && headlinePower" eyebrow="Peak power">
+  <ActivityInsightCard v-if="sport === 'bike' && power.length >= 3 && headlinePower" eyebrow="Peak power" why="power-curves">
     <template #headline>
       {{ headlinePower.watts }}<span class="ml-1 font-mono text-[12px] font-medium tracking-normal text-mute">W · best {{ winLabel(headlinePower.secs) }}</span>
       <span v-if="extras.ftpUp" class="ml-2 inline-flex translate-y-[-3px] items-center rounded-full bg-positive-soft px-2 py-0.5 align-middle font-mono text-[11px] font-bold uppercase tracking-mono text-positive">eFTP ↑ {{ extras.ftpUp.watts }}</span>
@@ -74,18 +97,27 @@ const note = computed(() => {
         :style="{ bottom: `${(ftp / maxW) * 88 + 12}px` }"
         aria-hidden="true"
       >
-        <span class="absolute -top-3.5 right-0 bg-card pl-1 text-[11px] font-mono uppercase tracking-mono text-mute">FTP</span>
       </div>
       <div v-for="p in power" :key="p.secs" class="flex min-w-0 flex-1 flex-col items-center justify-end">
         <span class="mb-0.5 text-[11px] font-mono text-ink-2 tnum">{{ p.watts }}</span>
-        <div class="w-full rounded-t-[4px]" :style="{ height: `${(p.watts / maxW) * 88}px`, background: sportColor('bike'), opacity: ftp && p.watts >= ftp ? 1 : 0.55 }" />
+        <div
+          class="w-full rounded-t-[4px]"
+          :title="powerZone(p.watts) ? `Z${powerZone(p.watts)}` : undefined"
+          :style="{ height: `${(p.watts / maxW) * 88}px`, background: ftp ? zoneColor(powerZone(p.watts)) : sportColor('bike') }"
+        />
         <span class="mt-1 text-[11px] font-mono text-mute tnum">{{ winLabel(p.secs) }}</span>
       </div>
     </div>
+    <dl v-if="stats.length" class="mt-4 grid grid-cols-4 gap-3 border-t border-line pt-3">
+      <div v-for="x in stats" :key="x.label">
+        <dt class="text-[11px] font-mono uppercase tracking-mono text-mute"><MetricTerm v-if="x.term" :k="x.term">{{ x.label }}</MetricTerm><template v-else>{{ x.label }}</template></dt>
+        <dd class="font-mono text-[15px] font-semibold text-ink tnum">{{ Math.round(x.value) }}<span class="ml-0.5 text-[11px] font-normal text-mute">W</span></dd>
+      </div>
+    </dl>
     <template #note>{{ note }}</template>
   </ActivityInsightCard>
 
-  <ActivityInsightCard v-else-if="(sport === 'run' || sport === 'swim') && dist.length && headlineDist" eyebrow="Best efforts">
+  <ActivityInsightCard v-else-if="(sport === 'run' || sport === 'swim') && dist.length && headlineDist" eyebrow="Best efforts" why="power-curves">
     <template #headline>
       {{ pace(headlineDist.meters, headlineDist.secs) }}<span class="ml-1 font-mono text-[12px] font-medium tracking-normal text-mute">{{ unit }} · best {{ distLabel(headlineDist.meters) }}</span>
     </template>

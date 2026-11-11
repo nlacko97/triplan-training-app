@@ -4,7 +4,11 @@ import { userLiveWorkouts } from '../../utils/workouts'
 import { loadAthleteToday } from '../../utils/athlete-tz'
 import { addDays, isoDate, parseISO } from '../plan/date'
 import type { Activity } from '../sync/normalize'
-import { buildFitnessSeries, fitnessInputsFromRows, hasFitnessAnchors, loadColdStartSeed, projectFitness } from './fitness'
+import { buildFitnessSeries, fitnessInputsFromRows, hasFitnessAnchors, loadColdStartSeed } from './fitness'
+import { plannedLoadByDay, projectionBasisLabel, projectRaceFitness, type ProjectionBasis } from './projection'
+import { loadRatio, ratioZone, RATIO_MIN_CTL, weeklyLoads, type RatioZone } from '../../../shared/loadRatio'
+import { loadPerMinute } from '../season/build'
+import { mergePlanSessions } from '../../utils/plan-merge'
 import {
   computeReadinessDetail,
   READINESS_HISTORY_DAYS,
@@ -42,6 +46,9 @@ export type RaceProgress = {
   peakCtlSoFar: number | null
   fitnessTrend: 'rising' | 'flat' | 'declining' | 'unknown'
   trajectory: RaceProgressPoint[]
+  /** Which load model drove the projection; same function as the Season river. */
+  projectionBasis: ProjectionBasis | null
+  projectionLabel: string | null
 }
 
 export type WeeklyAdherence = {
@@ -62,26 +69,26 @@ export type ReadinessSignal = {
   sleepScore: number | null
 }
 
-export type AcwrZone = 'detraining' | 'optimal' | 'caution' | 'high_risk' | 'unknown'
 
 /**
  * Load-management read derived from the same form series the chart uses.
  * Deterministic — replaces the old AI insights panel with numbers an athlete
- * can act on: how fast fitness is ramping, whether the acute:chronic spike is
- * in a safe band, and how monotonous the week has been.
+ * can act on: how fast fitness is ramping, whether this week is a jump on the
+ * usual one (ATL ÷ CTL, shared/loadRatio.ts), and how monotonous the week has been.
  */
 export type TrainingStatus = {
   ctlNow: number | null
   ctl4wkAgo: number | null
   /** CTL change over the last 7 days, i.e. ramp per week. */
   rampPerWeek: number | null
-  /** Sum of training load over the last 7 days. */
+  /** Weekly pace: ATL × 7, "what a week at your recent pace adds up to". */
   acute7: number | null
-  /** Average weekly load over the last 28 days (the chronic baseline). */
+  /** Usual week: CTL × 7. */
   chronicWeekly: number | null
-  /** acute7 / chronicWeekly. */
+  /** ATL ÷ CTL (shared/loadRatio.ts), the same ratio the Fitness chart shows. */
   acwr: number | null
-  acwrZone: AcwrZone
+  /** Size-of-change zone for `acwr` (lighter / usual / jump / big_jump). */
+  acwrZone: RatioZone
   /** Foster monotony: mean daily load / SD of daily load over last 7 days. */
   monotony: number | null
   /** Foster strain: weekly load × monotony. */
@@ -146,6 +153,8 @@ export async function buildInsightsContext(userId: string): Promise<InsightsCont
     weekRows,
     sessionRows,
     logRows,
+    overrideRows,
+    moveRows,
   ] = await Promise.all([
     db.query.intervalsIcuWorkouts.findMany({
       where: and(
@@ -184,6 +193,12 @@ export async function buildInsightsContext(userId: string): Promise<InsightsCont
           orderBy: [desc(schema.sessionLogs.updatedAt)],
           limit: 20,
         })
+      : Promise.resolve([]),
+    plan
+      ? db.query.customWorkouts.findMany({ where: eq(schema.customWorkouts.planId, plan.id) })
+      : Promise.resolve([]),
+    plan
+      ? db.query.sessionScheduleOverrides.findMany({ where: eq(schema.sessionScheduleOverrides.planId, plan.id) })
       : Promise.resolve([]),
   ])
 
@@ -227,6 +242,15 @@ export async function buildInsightsContext(userId: string): Promise<InsightsCont
     ? await db.query.races.findMany({ where: eq(schema.races.userId, userId) })
     : []
   const racesById = new Map(races.map((r) => [r.id, r]))
+  const plannedLoad = plan
+    ? plannedLoadByDay(
+        mergePlanSessions(sessionRows, overrideRows, moveRows),
+        loadPerMinute(
+          activities.map((a) => ({ externalId: a.externalId, date: a.date, sport: a.sport, title: a.title ?? null, durationSec: a.durationSec ?? null, distanceM: a.distanceM ?? null, trainingLoad: a.trainingLoad ?? null })),
+          todayIso,
+        ),
+      )
+    : null
 
   const raceProgress: RaceProgress[] = []
   for (const pr of planRaceRows) {
@@ -238,39 +262,24 @@ export async function buildInsightsContext(userId: string): Promise<InsightsCont
     )
 
     let trajectory = formSeries.slice(-28)
+    let projectionBasis: ProjectionBasis | null = null
+    let projectionLabel: string | null = null
     if (daysOut > 0 && last) {
-      // Project current load forward — assume the athlete keeps the last 14d
-      // average daily load, but taper it down over the final weeks before the
-      // race. Without the taper the curve keeps banking CTL right up to race
-      // day, which massively over-states race-day fitness: in a real taper you
-      // cut volume and hold (or slightly lose) fitness while shedding fatigue.
-      const lookback = Math.min(14, formSeries.length)
-      const recent = formSeries.slice(-lookback)
-      const avgDailyLoad =
-        recent.reduce((sum, p) => sum + (dailyLoad.get(p.date) ?? 0), 0) / Math.max(1, lookback)
-
-      // Taper length scales with race importance; floor is the residual load an
-      // athlete still carries through taper week (sharpeners, openers).
-      const taperDays = pr.priority === 'A' ? 14 : pr.priority === 'B' ? 10 : 7
-      const TAPER_FLOOR = 0.45
-      const raceMs = parseISO(raceDate).getTime()
-      const taperStartMs = raceMs - taperDays * 86_400_000
-      const loadForDate = (date: string) => {
-        const t = parseISO(date).getTime()
-        if (t <= taperStartMs) return avgDailyLoad
-        // Linearly ramp load down from full → floor across the taper window.
-        const frac = Math.min(1, (t - taperStartMs) / Math.max(1, raceMs - taperStartMs))
-        return avgDailyLoad * (1 - (1 - TAPER_FLOOR) * frac)
-      }
-
-      const projection = projectFitness({
+      // Shared with the Season river: the effective plan where its weeks have
+      // sessions, current rhythm (tapered into the race) where they don't.
+      const projection = projectRaceFitness({
         seed: last,
         endDate: raceDate,
-        loadForDate,
+        dailyLoad,
+        plannedLoadByDay: plannedLoad,
+        planWindow: plan ? { startDate: plan.startDate, endDate: plan.endDate } : null,
+        race: { date: raceDate, priority: pr.priority },
       })
+      projectionBasis = projection.basis
+      projectionLabel = projectionBasisLabel(projection)
       trajectory = [
         ...formSeries.slice(-28),
-        ...projection.map((p) => ({
+        ...projection.points.map((p) => ({
           date: p.date,
           ctl: p.ctl,
           atl: p.atl,
@@ -307,11 +316,14 @@ export async function buildInsightsContext(userId: string): Promise<InsightsCont
       peakCtlSoFar: peakCtl > 0 ? Math.round(peakCtl * 10) / 10 : null,
       fitnessTrend,
       trajectory,
+      projectionBasis,
+      projectionLabel,
     })
   }
   raceProgress.sort((a, b) => a.raceDate.localeCompare(b.raceDate))
 
   /* ─── weekly adherence (last 6 weeks) ─── */
+  const TRAINING_SPORTS = new Set<string>(['swim', 'bike', 'run', 'strength'])
   let weeklyAdherence: WeeklyAdherence[] = []
   if (plan && weekRows.length > 0 && sessionRows.length > 0) {
     const startDate = parseISO(plan.startDate)
@@ -339,16 +351,23 @@ export async function buildInsightsContext(userId: string): Promise<InsightsCont
       const weekStart = isoDate(addDays(startDate, (w.weekNumber - 1) * 7))
       const sessions = (sessionsByWeek.get(w.weekNumber) ?? []).filter((s) => s.type !== 'rest')
       const plannedMin = sessions.reduce((sum, s) => sum + (s.durationMin ?? 0), 0)
-      const actualMin = sessions.reduce((sum, s) => {
-        const log = logsByKey.get(`${s.sessionKey}:${s.weekNumber}`)
-        if (!log) return sum
-        if (log.completed) return sum + (log.actualDurationMin ?? s.durationMin ?? 0)
-        return sum
+      // What was actually trained that week: real activities (training sports
+      // only), not manual session logs, which most athletes never fill in.
+      const weekEndIso = isoDate(addDays(parseISO(weekStart), 6))
+      const trainedMin = activities.reduce((sum, a) => {
+        if (a.date < weekStart || a.date > weekEndIso || !TRAINING_SPORTS.has(a.sport)) return sum
+        return sum + (a.movingTimeSec ?? a.durationSec ?? 0) / 60
       }, 0)
+      const loggedMin = sessions.reduce((sum, s) => {
+        const log = logsByKey.get(`${s.sessionKey}:${s.weekNumber}`)
+        return log?.completed ? sum + (log.actualDurationMin ?? s.durationMin ?? 0) : sum
+      }, 0)
+      const actualMin = Math.max(trainedMin, loggedMin)
       const plannedHours = Math.round((plannedMin / 60) * 10) / 10
       const actualHours = Math.round((actualMin / 60) * 10) / 10
       const pct = plannedMin > 0 ? Math.round((actualMin / plannedMin) * 100) : null
-      const isPast = weekStart < todayIso
+      // Only a finished week can be scored; the current one is still in progress.
+      const isPast = weekEndIso < todayIso
       let status: WeeklyAdherence['status'] = 'unscored'
       if (isPast) {
         if (pct === null) status = 'unscored'
@@ -496,24 +515,14 @@ function computeTrainingStatus(
   const rampPerWeek = ctl7 !== null ? round1(ctlNow - ctl7) : null
 
   const loadsLast7 = series.slice(-7).map((p) => dailyLoad.get(p.date) ?? 0)
-  const loadsLast28 = series.slice(-28).map((p) => dailyLoad.get(p.date) ?? 0)
   const sum = (xs: number[]) => xs.reduce((s, v) => s + v, 0)
 
-  const acute7 = loadsLast7.length > 0 ? Math.round(sum(loadsLast7)) : null
-  const chronicWeekly =
-    loadsLast28.length > 0 ? Math.round(sum(loadsLast28) / (loadsLast28.length / 7)) : null
-  const acwr =
-    acute7 !== null && chronicWeekly !== null && chronicWeekly > 0
-      ? round2(acute7 / chronicWeekly)
-      : null
-
-  let acwrZone: AcwrZone = 'unknown'
-  if (acwr !== null) {
-    if (acwr < 0.8) acwrZone = 'detraining'
-    else if (acwr <= 1.3) acwrZone = 'optimal'
-    else if (acwr <= 1.5) acwrZone = 'caution'
-    else acwrZone = 'high_risk'
-  }
+  // One calculation everywhere: the EWMA ratio ATL ÷ CTL, in week-sized units.
+  const acwr = loadRatio(last.atl, last.ctl)
+  const weekly = last.ctl >= RATIO_MIN_CTL ? weeklyLoads(last.atl, last.ctl) : null
+  const acute7 = weekly ? weekly.weekPace : null
+  const chronicWeekly = weekly ? weekly.usualWeek : null
+  const acwrZone: RatioZone = ratioZone(acwr)
 
   // Foster monotony/strain over the last 7 days (zeros included — a rest day
   // is part of the rhythm).
@@ -561,7 +570,7 @@ function computeTrainingStatus(
 
 function buildStatusHeadline(args: {
   fitnessTrend: TrainingStatus['fitnessTrend']
-  acwrZone: AcwrZone
+  acwrZone: RatioZone
   monotony: number | null
   tsb: number
 }): string {
@@ -572,17 +581,17 @@ function buildStatusHeadline(args: {
   else if (args.fitnessTrend === 'flat') parts.push('Fitness is holding steady')
 
   switch (args.acwrZone) {
-    case 'high_risk':
-      parts.push('your acute load spike is in the high-risk band — pull back before something gives')
+    case 'big_jump':
+      parts.push('this week is a very big jump on your usual one, fine for a race or a planned camp but not for long')
       break
-    case 'caution':
-      parts.push('the ramp is aggressive, so guard recovery closely')
+    case 'jump':
+      parts.push('this week is a step up on your usual one, so guard recovery')
       break
-    case 'optimal':
-      parts.push('load progression sits in the productive sweet spot')
+    case 'usual':
+      parts.push('this week is close to your usual load')
       break
-    case 'detraining':
-      parts.push('load has eased off — ideal for a taper, costly otherwise')
+    case 'lighter':
+      parts.push('load has eased off, ideal for a taper and a cost otherwise')
       break
     default:
       break

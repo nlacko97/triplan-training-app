@@ -9,12 +9,12 @@ import {
   type FeatureCommentInput,
   type FeatureCreateInput,
   type FeatureUpdateInput,
+  type FeatureVisibility,
 } from '~~/shared/schemas/features'
 
 /**
- * Feature wall CRUD. Today every caller is an admin (the routes sit under
- * /api/admin/features), so `adminView` is always true. A future public wall
- * passes `adminView: false` and only sees `visibility = 'public'` cards.
+ * Feature wall CRUD. Admins pass `adminView: true` and see every card;
+ * everyone else passes `false` and only sees `visibility = 'public'` cards.
  */
 
 type Author = { id: string; name: string } | null
@@ -137,7 +137,11 @@ async function freeSlug(title: string): Promise<string> {
   for (let i = 2; ; i++) if (!used.has(`${base}-${i}`)) return `${base}-${i}`
 }
 
-export async function createFeature(userId: string, input: FeatureCreateInput): Promise<number> {
+export async function createFeature(
+  userId: string,
+  input: FeatureCreateInput,
+  visibility: FeatureVisibility = 'admin',
+): Promise<number> {
   const [row] = await useDb()
     .insert(schema.featureIdeas)
     .values({
@@ -148,6 +152,7 @@ export async function createFeature(userId: string, input: FeatureCreateInput): 
       category: input.category,
       effort: input.effort ?? null,
       evidence: input.evidence,
+      visibility,
       authorId: userId,
     })
     .returning({ id: schema.featureIdeas.id })

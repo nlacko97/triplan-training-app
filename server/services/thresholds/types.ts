@@ -58,6 +58,7 @@ export type WorkoutLite = {
   title: string
   durationSec: number | null
   avgHr: number | null
+  maxHr?: number | null
   estimatedFtp: number | null
   isTrainer: boolean | null
   isRace: boolean | null

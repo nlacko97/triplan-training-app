@@ -6,7 +6,8 @@ import { decryptSecret } from '../../../utils/crypto'
 import type { AthleteMetricsInput } from '~~/shared/schemas/metrics'
 import { integrateDistance, monotone } from '../../../services/replay/align'
 import { fetchRawIntervals, parseIntervalLaps, lapsFromSplits } from '../../../services/replay/routes'
-import { computePeaks, computeSplits, MOVING_MIN_MPS, MOVING_MIN_MPS_SWIM } from '../../../services/replay/analysis'
+import { computeMaxima, computePeaks, computeSplits, timeInPaceZones, timeInHrZones, MOVING_MIN_MPS, MOVING_MIN_MPS_SWIM } from '../../../services/replay/analysis'
+import { deriveHrZones, derivePaceZones } from '~~/shared/schemas/zones'
 import type { StreamsResponse } from '../../../services/replay/types'
 import { liveWorkouts } from '../../../utils/workouts'
 import type { Activity } from '../../../services/sync/normalize'
@@ -302,6 +303,30 @@ export default defineEventHandler(async (event) => {
     minSpeed,
   )
   const peaks = computePeaks(sport, resolvedTime, wattsRaw, distFull)
+  const maxima = computeMaxima({ power: wattsRaw, cadence: cadRaw, velocity: velRaw })
+  // Run pace zones from the app's threshold (the same five zones Settings shows),
+  // not intervals.icu's seven.
+  const paceBands = sport === 'run' ? derivePaceZones(metrics.thresholdPacePerKmSeconds ?? null) : null
+  const paceZones =
+    paceBands && velRaw
+      ? (() => {
+          const secs = timeInPaceZones(resolvedTime, velRaw, paceBands, minSpeed)
+          return paceBands.map((b, i) => ({
+            name: b.name,
+            low: b.low,
+            high: Number.isFinite(b.high) ? b.high : null,
+            secs: secs[i] ?? 0,
+          }))
+        })()
+      : null
+  const hrBands = deriveHrZones(metrics.maxHr ?? null, metrics)
+  const hrZones =
+    hrBands && hrRaw && hrRaw.some((h) => h > 0)
+      ? (() => {
+          const secs = timeInHrZones(resolvedTime, hrRaw, velRaw, hrBands, minSpeed)
+          return hrBands.map((b, k) => ({ name: b.name, low: b.low, high: Number.isFinite(b.high) ? b.high : null, secs: secs[k] ?? 0 }))
+        })()
+      : null
 
   // Laps for replay: intervals.icu's detected/edited intervals when present,
   // else the computed splits.
@@ -331,6 +356,9 @@ export default defineEventHandler(async (event) => {
     splits,
     splitDistM,
     peaks,
+    maxima,
+    paceZones,
+    hrZones,
     zones: {
       ftp: metrics.ftpWatts ?? null,
       maxHr: metrics.maxHr ?? null,

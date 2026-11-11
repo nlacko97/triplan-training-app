@@ -80,6 +80,7 @@ async function loadWorkouts(userId: string, today: string): Promise<WorkoutLite[
       title: typeof p.title === 'string' ? p.title : '',
       durationSec: num(p.movingTimeSec) ?? num(p.durationSec),
       avgHr: num(p.avgHr),
+      maxHr: num(p.maxHr),
       estimatedFtp: num(p.estimatedFtp),
       isTrainer: typeof p.isTrainer === 'boolean' ? p.isTrainer : null,
       isRace: typeof p.isRace === 'boolean' ? p.isRace : null,
@@ -112,6 +113,19 @@ async function loadSource(userId: string, today: string): Promise<ThresholdSourc
   return garmin ? garminThresholdSource(userId, today) : null
 }
 
+/** Max HR from the profile, else Garmin's own HR zone setup (export or API). */
+async function loadMaxHrHint(userId: string): Promise<number | null> {
+  const db = useDb()
+  const [profile, garmin] = await Promise.all([
+    db.query.athleteProfiles.findFirst({ where: eq(schema.athleteProfiles.userId, userId) }),
+    db.query.garminConfig.findFirst({ where: eq(schema.garminConfig.userId, userId) }),
+  ])
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
+  const zones = (garmin?.hrZones ?? []) as Array<Record<string, unknown>>
+  const z = zones.find((x) => x.sport === 'DEFAULT') ?? zones[0]
+  return n((profile?.payload as Record<string, unknown> | undefined)?.maxHr) ?? n(z?.maxHeartRateUsed)
+}
+
 /** Compute estimates in memory — writes nothing. */
 export async function computeThresholds(userId: string, now = new Date()): Promise<DetectionResult> {
   const db = useDb()
@@ -120,7 +134,7 @@ export async function computeThresholds(userId: string, now = new Date()): Promi
   const stored = (row?.payload ?? {}) as StoredMetrics
   const source = await loadSource(userId, today)
   const workouts = await loadWorkouts(userId, today)
-  const input = { source, workouts, stored, today }
+  const input = { source, workouts, stored, today, maxHrHint: await loadMaxHrHint(userId) }
 
   // Sequential on purpose: parallel calls trip intervals.icu's rate limit, and a
   // failure in one estimator must not hide the rest.

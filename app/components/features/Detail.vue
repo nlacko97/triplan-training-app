@@ -23,6 +23,8 @@ const props = defineProps<{ feature: ApiFeature }>()
 const emit = defineEmits<{ close: []; updated: [f: ApiFeature]; vote: [f: ApiFeature] }>()
 
 const api = useApi()
+const me = useCurrentUser()
+const isAdmin = computed(() => me.value?.role === 'admin')
 const { confirm } = useConfirm()
 
 const detail = ref<ApiFeatureDetail | null>(null)
@@ -33,7 +35,7 @@ const view = computed<ApiFeature>(() => detail.value ?? props.feature)
 async function load() {
   loadError.value = null
   try {
-    detail.value = (await api<{ feature: ApiFeatureDetail }>(`/api/admin/features/${props.feature.id}`)).feature
+    detail.value = (await api<{ feature: ApiFeatureDetail }>(`/api/features/${props.feature.id}`)).feature
   } catch (e) {
     loadError.value = e instanceof Error ? e.message : 'Could not load this idea.'
   }
@@ -58,7 +60,7 @@ const saving = ref(false)
 async function patch(body: { status?: FeatureStatus; visibility?: 'admin' | 'public' }) {
   saving.value = true
   try {
-    adopt((await api<{ feature: ApiFeatureDetail }>(`/api/admin/features/${props.feature.id}`, { method: 'PATCH', body })).feature)
+    adopt((await api<{ feature: ApiFeatureDetail }>(`/api/features/${props.feature.id}`, { method: 'PATCH', body })).feature)
   } finally {
     saving.value = false
   }
@@ -94,7 +96,7 @@ async function post() {
   postError.value = null
   try {
     adopt(
-      (await api<{ feature: ApiFeatureDetail }>(`/api/admin/features/${props.feature.id}/comments`, {
+      (await api<{ feature: ApiFeatureDetail }>(`/api/features/${props.feature.id}/comments`, {
         method: 'POST',
         body: { kind: kind.value, body },
       })).feature,
@@ -109,7 +111,7 @@ async function post() {
 
 async function removeComment(id: number) {
   if (!(await confirm({ title: 'Delete this comment?', tone: 'danger', confirmLabel: 'Delete' }))) return
-  adopt((await api<{ feature: ApiFeatureDetail }>(`/api/admin/features/${props.feature.id}/comments/${id}`, { method: 'DELETE' })).feature)
+  adopt((await api<{ feature: ApiFeatureDetail }>(`/api/features/${props.feature.id}/comments/${id}`, { method: 'DELETE' })).feature)
 }
 
 const additions = computed(() => detail.value?.comments.filter((c) => c.kind === 'addition') ?? [])
@@ -178,7 +180,10 @@ function onKey(e: KeyboardEvent) {
                 {{ view.voted ? 'Upvoted' : 'Upvote' }} · {{ view.votes }}
               </button>
 
-              <label class="inline-flex items-center gap-2 text-[12px] font-mono text-mute">
+              <span v-if="!isAdmin" class="text-[12px] font-mono text-mute">
+                Status: {{ FEATURE_STATUS_LABELS[view.status] }}
+              </span>
+              <label v-else class="inline-flex items-center gap-2 text-[12px] font-mono text-mute">
                 Status
                 <select
                   :value="view.status"
@@ -297,13 +302,13 @@ function onKey(e: KeyboardEvent) {
           </section>
 
           <!-- Public switch -->
-          <section class="card-tight p-4 flex items-start gap-4">
+          <section v-if="isAdmin" class="card-tight p-4 flex items-start gap-4">
             <div class="min-w-0">
               <div class="text-[13px] font-medium">Public wall</div>
               <p class="text-[12px] text-mute leading-relaxed mt-0.5">
                 {{ view.visibility === 'public'
-                  ? 'Flagged for the athlete-facing wall. Nothing is visible to athletes yet.'
-                  : 'Admins only. Flag this card when it is ready for athletes to vote and add ideas.' }}
+                  ? 'Visible to every athlete, who can upvote and comment.'
+                  : 'Admins only. Flag this card when it is ready for athletes to see, vote on and comment.' }}
               </p>
             </div>
             <button

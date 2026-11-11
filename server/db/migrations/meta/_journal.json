@@ -127,6 +127,55 @@
       "when": 1793799335990,
       "tag": "0017_friends_season_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793983652195,
+      "tag": "0018_activity_pairs",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793984157088,
+      "tag": "0019_friend_nods",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794158658473,
+      "tag": "0020_morning_brief",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794217129382,
+      "tag": "0021_web_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1794219999016,
+      "tag": "0022_notifications_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794317440284,
+      "tag": "0023_learn_measurement",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794389298242,
+      "tag": "0024_user_consents",
+      "breakpoints": true
     }
   ]
 }

@@ -63,6 +63,7 @@ function aggregate(from: string, to: string) {
   return out
 }
 
+const inProgress = computed(() => weekStart.value <= today && today <= weekEnd.value)
 const thisWeek = computed(() => aggregate(weekStart.value, weekEnd.value))
 const lastWeek = computed(() => aggregate(addDaysIso(weekStart.value, -7), addDaysIso(weekStart.value, -1)))
 
@@ -100,7 +101,8 @@ const rows = computed(() => {
     donePct: (r.cur.sec / scale) * 100,
     remainPct: (r.remaining / scale) * 100,
     prevPct: (r.prev.sec / scale) * 100,
-    delta: r.prev.sec > 0 ? (r.cur.sec - r.prev.sec) / r.prev.sec : null,
+    // A week that has only just started isn't "−100% vs last week".
+    delta: r.prev.sec > 0 && !(inProgress.value && r.cur.sec === 0) ? (r.cur.sec - r.prev.sec) / r.prev.sec : null,
   }))
 })
 
@@ -137,7 +139,9 @@ function deltaLabel(d: number | null): string {
 }
 
 const totalDelta = computed(() =>
-  totals.value.prevSec > 0 ? (totals.value.sec - totals.value.prevSec) / totals.value.prevSec : null,
+  totals.value.prevSec > 0 && !(inProgress.value && totals.value.sec === 0)
+    ? (totals.value.sec - totals.value.prevSec) / totals.value.prevSec
+    : null,
 )
 
 /** Distance reads best in metres for the pool, km otherwise. */

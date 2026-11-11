@@ -115,6 +115,7 @@ const EXTRA_DESTINATIONS: Array<{ to: string; label: string; keywords: string }>
   { to: '/settings/profile', label: 'Settings · Profile', keywords: 'account name' },
   { to: '/settings/metrics', label: 'Settings · Metrics', keywords: 'ftp css threshold zones lthr' },
   { to: '/settings/integrations', label: 'Settings · Integrations', keywords: 'intervals garmin connect' },
+  { to: '/learn/glossary', label: 'Learn · Glossary', keywords: 'definitions terms metrics meaning what is' },
 ]
 
 const staticCommands = computed<Command[]>(() => {

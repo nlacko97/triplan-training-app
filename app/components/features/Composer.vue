@@ -28,7 +28,7 @@ async function submit() {
   saving.value = true
   error.value = null
   try {
-    const res = await api<{ feature: ApiFeatureDetail }>('/api/admin/features', {
+    const res = await api<{ feature: ApiFeatureDetail }>('/api/features', {
       method: 'POST',
       body: { title: title.value, pitch: pitch.value, body: body.value, category: category.value, effort: effort.value },
     })

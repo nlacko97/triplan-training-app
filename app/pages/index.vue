@@ -33,6 +33,7 @@ import type { ApiDebrief } from '~~/shared/schemas/debrief'
 import type { CoachThreadSummary } from '~~/shared/schemas/coach'
 import type { ApiActivity, ApiWellness } from '~~/shared/types/activity'
 import { addDaysIso } from '~~/shared/planRules'
+import type { RatioZone } from '~~/shared/loadRatio'
 import { METRIC_LABEL, formatThreshold, type ThresholdSuggestion } from '~/components/thresholds/format'
 import { fmtHours, type InboxItem, type WeekDay, type WeekDayItem } from '~/components/home/format'
 import { useFriendsSummary } from '~/components/friends/data'
@@ -40,7 +41,7 @@ import { useFriendsSummary } from '~/components/friends/data'
 definePageMeta({ middleware: 'auth' })
 useHead({ title: 'Home' })
 
-type AcwrZone = 'detraining' | 'optimal' | 'caution' | 'high_risk' | 'unknown'
+type AcwrZone = RatioZone
 type RaceProgress = {
   raceId: number
   raceName: string
@@ -347,8 +348,8 @@ const coachNudge = computed<string | null>(() => {
     return `${race.raceName} is ${race.daysOut} day${race.daysOut === 1 ? '' : 's'} out. Want help with the taper and race-day pacing?`
   }
   const z = progress.value?.trainingStatus.acwrZone
-  if (z === 'high_risk') return 'Your acute load is spiking into the high-risk band. Ask me to reshuffle this week to protect recovery.'
-  if (z === 'caution') return 'The ramp is getting aggressive. Want me to check whether this week is safe to push?'
+  if (z === 'big_jump') return 'This week is a very big jump on your usual one. Ask me to reshuffle it if it is not a planned overload.'
+  if (z === 'jump') return 'This week is a step up on your usual one. Want me to check whether it makes sense to keep pushing?'
   if (readiness.value !== null && readiness.value < 45) return 'Recovery markers are low. I can soften today’s session to keep adaptation on track.'
   const wk = currentWeek.value?.weekNumber
   const last = wk ? progress.value?.weeklyAdherence.find((a) => a.weekNumber === wk - 1) : null

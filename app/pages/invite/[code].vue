@@ -79,7 +79,7 @@ async function accept() {
             {{ info.inviter!.firstName }} invited you to train together on TriPlan
           </h1>
           <p class="mt-3 text-[14px] text-mute leading-relaxed max-w-[38ch] mx-auto">
-            See each other's sessions, cheer with kudos, and plan the same workout with
+            See each other's sessions, react to each other's training, and plan the same workout with
             <span class="text-ink font-medium">your own paces and power</span>.
           </p>
 

@@ -10,6 +10,9 @@
 import type { SportType } from '~~/shared/types/activity'
 import { SPORT_LABELS } from '~~/shared/types/activity'
 import { formatDistance, formatDuration } from '~/composables/useFormat'
+import type { AnnotationsResponse } from '~~/shared/progress'
+import { formZone } from '~/utils/formZones'
+import type { RatioZone } from '~~/shared/loadRatio'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -65,7 +68,7 @@ type ReadinessSignal = {
   sleepScore: number | null
 }
 
-type AcwrZone = 'detraining' | 'optimal' | 'caution' | 'high_risk' | 'unknown'
+type AcwrZone = RatioZone
 type TrainingStatus = {
   ctlNow: number | null
   ctl4wkAgo: number | null
@@ -110,6 +113,8 @@ const api = useApi()
 const range = ref<84 | 28 | 180>(84)
 const data = ref<Summary | null>(null)
 const progress = ref<Progress | null>(null)
+/** Races, tests, threshold changes, illness and phases drawn on the form chart (owner-only). */
+const annotations = ref<AnnotationsResponse | null>(null)
 const loading = ref(false)
 /** Summary (form, totals, heatmap) failed — the page can't render its core. */
 const error = ref<string | null>(null)
@@ -132,6 +137,12 @@ async function load() {
     ])
     if (summary.status === 'fulfilled') data.value = summary.value
     else error.value = errMsg(summary.reason, 'Failed to load stats.')
+    if (data.value) {
+      // Annotations are a nice-to-have: a failure leaves the chart without them.
+      api<AnnotationsResponse>('/api/progress/annotations', { query: { from: data.value.from, to: data.value.to } })
+        .then((a) => (annotations.value = a))
+        .catch(() => (annotations.value = null))
+    }
     if (prog.status === 'fulfilled') progress.value = prog.value
     else progressError.value = errMsg(prog.reason, 'Failed to load training status.')
   } finally {
@@ -140,6 +151,35 @@ async function load() {
 }
 await load()
 watch(range, () => load())
+
+/** Which chart the hero tiles show; kept in the URL (?view=fatigue) so a reload or a shared link lands on it. */
+type FitView = 'fitness' | 'fatigue' | 'form'
+/** Left-to-right order of the tabs (arrow keys follow it). */
+const VIEWS: FitView[] = ['form', 'fitness', 'fatigue']
+const route = useRoute()
+const router = useRouter()
+const view = computed<FitView>(() => {
+  const v = Array.isArray(route.query.view) ? route.query.view[0] : route.query.view
+  return (VIEWS as string[]).includes(v ?? '') ? (v as FitView) : 'fitness'
+})
+function setView(v: FitView) {
+  const query = { ...route.query }
+  if (v === 'fitness') delete query.view
+  else query.view = v
+  router.replace({ query })
+}
+function onTabKey(e: KeyboardEvent) {
+  const i = VIEWS.indexOf(view.value)
+  let next: number | null = null
+  if (e.key === 'ArrowRight') next = (i + 1) % VIEWS.length
+  else if (e.key === 'ArrowLeft') next = (i + VIEWS.length - 1) % VIEWS.length
+  else if (e.key === 'Home') next = 0
+  else if (e.key === 'End') next = VIEWS.length - 1
+  if (next === null) return
+  e.preventDefault()
+  setView(VIEWS[next]!)
+  nextTick(() => document.getElementById(`fit-tab-${VIEWS[next!]}`)?.focus())
+}
 
 const latestForm = computed(() => {
   if (!data.value) return null
@@ -153,11 +193,18 @@ const latestForm = computed(() => {
 const formState = computed(() => {
   const tsb = latestForm.value?.tsb
   if (tsb === null || tsb === undefined) return { label: 'Unknown', tone: 'mute' as const, hint: 'Sync some activities to see your form.' }
-  if (tsb < -25) return { label: 'High strain', tone: 'warn' as const, hint: "You're digging deep — prioritize recovery this week." }
-  if (tsb < -10) return { label: 'Building', tone: 'ink' as const, hint: 'Productive overload — keep an eye on sleep and HRV.' }
-  if (tsb < 5) return { label: 'Neutral', tone: 'mute' as const, hint: 'Solid balance between fatigue and fitness.' }
-  if (tsb < 20) return { label: 'Fresh', tone: 'positive' as const, hint: 'Fresh legs: a good moment to push or race.' }
-  return { label: 'Detrained', tone: 'warn' as const, hint: "You've been resting — fitness may be slipping." }
+  switch (formZone(tsb)) {
+    case 'overreaching':
+      return { label: 'Overreaching', tone: 'warn' as const, hint: "You're digging deep: prioritize recovery this week." }
+    case 'productive':
+      return { label: 'Productive', tone: 'ink' as const, hint: 'The overload that builds fitness. Keep an eye on sleep and HRV.' }
+    case 'neutral':
+      return { label: 'Neutral', tone: 'mute' as const, hint: 'Solid balance between fatigue and fitness.' }
+    case 'fresh':
+      return { label: 'Fresh', tone: 'positive' as const, hint: 'Fresh legs: a good moment to push or race.' }
+    default:
+      return { label: 'Detraining', tone: 'warn' as const, hint: "You've been resting: fitness is slipping." }
+  }
 })
 
 const totalsSorted = computed(() =>
@@ -244,8 +291,24 @@ const hasData = computed(() => totalsSorted.value.length > 0)
   <div v-else-if="hasData" class="stagger space-y-4">
     <!-- Hero form card -->
     <UiCard class="card-raised" padding="p-5 md:p-7">
-      <div class="flex items-start justify-between mb-6 gap-4 flex-wrap">
-        <div class="min-w-0">
+      <!-- The three numbers are the chart tabs: tap one to see its chart -->
+      <div
+        class="flex items-stretch justify-between mb-5 gap-4 flex-wrap"
+        role="tablist"
+        aria-label="Chart view"
+        @keydown="onTabKey"
+      >
+        <button
+          id="fit-tab-form"
+          type="button"
+          role="tab"
+          :aria-selected="view === 'form'"
+          aria-controls="fit-panel"
+          :tabindex="view === 'form' ? 0 : -1"
+          class="min-w-0 text-left rounded-card-tight p-3 -m-3 transition-colors border"
+          :class="view === 'form' ? 'bg-bg/70 border-ink' : 'border-transparent hover:bg-bg/50'"
+          @click="setView('form')"
+        >
           <UiMonoLabel class="mb-2">Form · today</UiMonoLabel>
           <div class="flex items-baseline gap-3 flex-wrap">
             <div
@@ -260,22 +323,44 @@ const hasData = computed(() => totalsSorted.value.length > 0)
             <UiChipLabel :tone="formState.tone" dot>{{ formState.label }}</UiChipLabel>
           </div>
           <p class="text-[13px] text-mute leading-relaxed mt-3 max-w-md">{{ formState.hint }}</p>
-        </div>
-        <div class="grid grid-cols-2 gap-2 min-w-[200px]">
-          <div class="card-tight p-3 bg-bg/60">
+        </button>
+        <div class="grid grid-cols-2 gap-2 min-w-[200px] w-full sm:w-auto">
+          <button
+            id="fit-tab-fitness"
+            type="button"
+            role="tab"
+            :aria-selected="view === 'fitness'"
+            aria-controls="fit-panel"
+            :tabindex="view === 'fitness' ? 0 : -1"
+            class="card-tight p-3 text-left transition-colors border"
+            :class="view === 'fitness' ? 'bg-bg/70 border-ink' : 'bg-bg/30 hover:bg-bg/60'"
+            @click="setView('fitness')"
+          >
             <div class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1">Fitness</div>
             <div class="font-display font-bold text-[24px] leading-none tnum">{{ latestForm?.ctl?.toFixed(1) ?? '—' }}</div>
             <div class="text-[11px] font-mono text-mute-2 mt-1">CTL · 42d</div>
-          </div>
-          <div class="card-tight p-3 bg-bg/60">
+          </button>
+          <button
+            id="fit-tab-fatigue"
+            type="button"
+            role="tab"
+            :aria-selected="view === 'fatigue'"
+            aria-controls="fit-panel"
+            :tabindex="view === 'fatigue' ? 0 : -1"
+            class="card-tight p-3 text-left transition-colors border"
+            :class="view === 'fatigue' ? 'bg-bg/70 border-ink' : 'bg-bg/30 hover:bg-bg/60'"
+            @click="setView('fatigue')"
+          >
             <div class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1">Fatigue</div>
             <div class="font-display font-bold text-[24px] leading-none text-accent tnum">{{ latestForm?.atl?.toFixed(1) ?? '—' }}</div>
             <div class="text-[11px] font-mono text-mute-2 mt-1">ATL · 7d</div>
-          </div>
+          </button>
         </div>
       </div>
 
-      <StatsFormChart :form="data?.form ?? []" />
+      <div id="fit-panel" role="tabpanel" :aria-labelledby="`fit-tab-${view}`" tabindex="0" class="outline-none focus-visible:ring-2 ring-ink/30 rounded-card-tight">
+        <StatsFormChart :form="data?.form ?? []" :annotations="annotations" :view="view" />
+      </div>
     </UiCard>
 
     <!-- Training volume -->
@@ -283,12 +368,12 @@ const hasData = computed(() => totalsSorted.value.length > 0)
 
     <!-- Is my load right? + consistency -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <StatsLoadGauge v-if="!progressError" :status="progress?.trainingStatus ?? null" />
+      <StatsLoadGauge v-if="!progressError" :status="progress?.trainingStatus ?? null" :form="data?.form ?? []" :annotations="annotations" />
       <UiCard v-else padding="p-5">
-        <UiMonoLabel class="mb-2">Training load</UiMonoLabel>
+        <UiMonoLabel class="mb-2"><MetricTerm k="tss">Training load</MetricTerm></UiMonoLabel>
         <p class="text-[12.5px] text-warn font-mono">Unavailable: {{ progressError }}</p>
       </UiCard>
-      <StatsConsistency :cells="data?.heatmap ?? []" />
+      <StatsConsistency :range="range" />
     </div>
 
     <!-- Race progress -->
@@ -307,7 +392,7 @@ const hasData = computed(() => totalsSorted.value.length > 0)
       <div class="flex items-end justify-between mb-4 gap-3 flex-wrap">
         <UiMonoLabel>By sport · this window</UiMonoLabel>
         <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2 tnum">
-          {{ grandTotal.sessions }} sessions · {{ formatDuration(grandTotal.hours * 3600) }} · {{ formatDistance(grandTotal.distance) }}
+          {{ grandTotal.sessions }} sessions · {{ formatDuration(grandTotal.hours * 3600) }}
         </span>
       </div>
       <ul class="divide-y divide-line/60">

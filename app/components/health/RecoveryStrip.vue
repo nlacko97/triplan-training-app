@@ -21,10 +21,16 @@ const days = computed(() =>
 )
 
 const hoverIdx = ref<number | null>(null)
-const selected = computed(() => {
-  const d = days.value
-  if (d.length === 0) return null
-  return d[hoverIdx.value ?? d.length - 1] ?? null
+/** A hovered day; with nothing hovered the readout summarises the range
+ *  (today's score is already in the ring at the top of the page). */
+const selected = computed(() => (hoverIdx.value === null ? null : days.value[hoverIdx.value] ?? null))
+const summary = computed(() => {
+  const scored = days.value.filter((d) => d.readiness !== null)
+  if (!scored.length) return null
+  const avg = Math.round(scored.reduce((a, d) => a + d.readiness!, 0) / scored.length)
+  const low = scored.reduce((m, d) => (d.readiness! < m.readiness! ? d : m))
+  const lowDays = scored.filter((d) => d.readiness! < 45).length
+  return { avg, low, lowDays, n: scored.length }
 })
 
 function fmtSleep(s: number | null | undefined) {
@@ -88,11 +94,20 @@ function dateLabel(iso: string) {
       </div>
 
       <!-- Detail readout -->
-      <div v-if="selected" class="card-tight bg-bg/60 p-3 w-full sm:w-[150px] shrink-0">
+      <div v-if="!selected && summary" class="card-tight bg-bg/60 p-3 w-full sm:w-[150px] h-[152px] shrink-0 overflow-hidden">
+        <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2 mb-1">Last {{ range }} days</div>
+        <dl class="space-y-1 text-[11px] font-mono">
+          <div class="flex justify-between"><dt class="text-mute">Average</dt><dd class="text-ink-2 tnum">{{ summary.avg }}</dd></div>
+          <div class="flex justify-between"><dt class="text-mute">Lowest</dt><dd class="text-ink-2 tnum">{{ summary.low.readiness }} · {{ new Date(`${summary.low.entry.date}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) }}</dd></div>
+          <div class="flex justify-between"><dt class="text-mute">Low days</dt><dd class="text-ink-2 tnum">{{ summary.lowDays }}</dd></div>
+        </dl>
+        <p class="mt-2 text-[10.5px] font-mono text-mute-2">Hover a day for its numbers.</p>
+      </div>
+      <div v-else-if="selected" class="card-tight bg-bg/60 p-3 w-full sm:w-[150px] h-[152px] shrink-0 overflow-hidden">
         <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2 mb-1">{{ dateLabel(selected.entry.date) }}</div>
-        <div class="flex items-baseline gap-1.5 mb-2">
-          <span class="font-display font-extrabold text-[26px] leading-none tnum" :style="{ color: selected.state.color }">{{ selected.readiness ?? '—' }}</span>
-          <span class="text-[11px] font-mono" :style="{ color: selected.state.color }">{{ selected.state.label }}</span>
+        <div class="mb-2" :style="{ color: selected.state.color }">
+          <div class="font-display font-extrabold text-[26px] leading-none tnum">{{ selected.readiness ?? '—' }}</div>
+          <div class="text-[11px] font-mono truncate mt-0.5">{{ selected.state.label }}</div>
         </div>
         <dl class="space-y-1 text-[11px] font-mono">
           <div class="flex justify-between"><dt class="text-mute">HRV</dt><dd class="text-ink-2 tnum">{{ selected.entry.hrvRmssd?.toFixed(0) ?? '—' }}</dd></div>
@@ -101,6 +116,6 @@ function dateLabel(iso: string) {
         </dl>
       </div>
     </div>
-    <div v-else class="py-6 text-center text-[12px] font-mono uppercase tracking-mono text-mute-2">No recent entries</div>
+    <div v-if="!days.length" class="py-6 text-center text-[12px] font-mono uppercase tracking-mono text-mute-2">No recent entries</div>
   </UiCard>
 </template>

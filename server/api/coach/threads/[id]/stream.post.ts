@@ -1,6 +1,7 @@
 import { requireAuth } from '../../../../utils/require-auth'
 import { consumeRateLimit, releaseRateLimit, RATE_LIMITS } from '../../../../utils/rate-limit'
 import { runThreadTurn } from '../../../../services/coachAgent/turn'
+import { assertAiAvailable } from '../../../../services/consent/garminAi'
 import { sendMessageInputSchema } from '~~/shared/schemas/coach'
 
 /**
@@ -26,6 +27,8 @@ export default defineEventHandler(async (event) => {
   if (!parsed.success) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid message payload', data: parsed.error.flatten() })
   }
+  // Before the stream opens, so a missing Garmin AI consent is a plain 403 the page can show.
+  await assertAiAvailable(user.id)
   const rateLimit = await consumeRateLimit(user.id, RATE_LIMITS.coachMessageDaily)
 
   const stream = createEventStream(event)

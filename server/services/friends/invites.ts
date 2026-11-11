@@ -3,6 +3,7 @@ import { and, eq, gt, isNull } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { appUrl } from '../notifications/send'
 import { isSignupAllowed } from '../../utils/signup-allowlist'
+import { afterFriendshipPairing } from '../pairing/hooks'
 import { ensureAccepted, findFriendship, firstName, getPeople, requestFriend } from './friendships'
 import type { ApiInvite, ApiInviteInfo } from '~~/shared/friends'
 
@@ -108,6 +109,7 @@ export async function redeemInvite(code: string, userId: string): Promise<Redeem
     if (!claimed.length) throw createError({ statusCode: 410, statusMessage: 'This invite link was already used.' })
   }
   const { row: f, wasAccepted } = await ensureAccepted(row.inviterId, userId)
+  if (!wasAccepted) afterFriendshipPairing(row.inviterId, userId)
   return { friendshipId: f.id, inviterId: row.inviterId, alreadyFriends: wasAccepted }
 }
 

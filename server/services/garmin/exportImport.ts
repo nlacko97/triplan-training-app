@@ -4,8 +4,8 @@ import { addDaysIso } from '../../utils/date-tz'
 import {
   exportActivityToSummary,
   exportRecordDate,
-  exportSleepToRaw,
-  exportUdsToSummary,
+  mergeExportDay,
+  type ExportThresholdChange,
   fitFileHeader,
   FIT_MATCH_TOLERANCE_MS,
 } from '~~/shared/garminExport'
@@ -67,10 +67,10 @@ export async function importActivities(userId: string, exported: Obj[]): Promise
   return { inserted: inserted.length, skipped: skipped + rows.length - inserted.length }
 }
 
-export type ExportDay = { date: string; uds?: Obj; sleep?: Obj }
+export type ExportDay = { date: string; uds?: Obj; sleep?: Obj; health?: Obj }
 
-/** Group UDS + sleep records by calendar date. */
-export function groupWellness(uds: Obj[], sleep: Obj[]): ExportDay[] {
+/** Group UDS, sleep and health-status records by calendar date. */
+export function groupWellness(uds: Obj[], sleep: Obj[], health: Obj[] = []): ExportDay[] {
   const byDate = new Map<string, ExportDay>()
   const day = (d: string) => {
     if (!byDate.has(d)) byDate.set(d, { date: d })
@@ -84,31 +84,74 @@ export function groupWellness(uds: Obj[], sleep: Obj[]): ExportDay[] {
     const d = exportRecordDate(s)
     if (d) day(d).sleep = s
   }
+  for (const h of health) {
+    const d = exportRecordDate(h)
+    if (d) day(d).health = h
+  }
   return [...byDate.values()]
 }
 
-/** Export wellness → garmin_daily. Days the API already filled are kept. */
+type ImportedDayRaw = GarminDayRaw & { importedFromExport?: boolean }
+
+/**
+ * Export wellness → garmin_daily. Days the Personal API filled are kept as they
+ * are; days written by an earlier batch of an import get this batch's parts
+ * merged in. Returns the number of days written or updated.
+ */
 export async function importWellness(userId: string, days: ExportDay[]): Promise<number> {
-  const rows = days.map((d) => {
-    const raw: GarminDayRaw = {
-      summary: d.uds ? exportUdsToSummary(d.uds) : null,
-      sleep: d.sleep ? exportSleepToRaw(d.sleep) : null,
-    }
-    return {
-      userId,
-      entryDate: d.date,
+  if (!days.length) return 0
+  const db = useDb()
+  const D = schema.garminDaily
+  const dates = days.map((d) => d.date).sort()
+  const existing = await db
+    .select({ entryDate: D.entryDate, raw: D.raw })
+    .from(D)
+    .where(and(eq(D.userId, userId), gte(D.entryDate, dates[0]!), lte(D.entryDate, dates[dates.length - 1]!)))
+  const byDate = new Map(existing.map((r) => [r.entryDate, r.raw as ImportedDayRaw]))
+
+  let written = 0
+  const fresh: Array<typeof D.$inferInsert> = []
+  for (const d of days) {
+    const prev = byDate.get(d.date)
+    if (prev && !prev.importedFromExport) continue // the API's day is better
+    const raw: GarminDayRaw = mergeExportDay(prev ?? null, d)
+    const row = {
       raw: { ...raw, importedFromExport: true } as Obj,
       payload: normalizeGarminDay(d.date, raw) as unknown as Obj,
       syncedAt: new Date(),
     }
-  })
-  if (!rows.length) return 0
-  const written = await useDb()
-    .insert(schema.garminDaily)
-    .values(rows)
-    .onConflictDoNothing({ target: [schema.garminDaily.userId, schema.garminDaily.entryDate] })
-    .returning({ id: schema.garminDaily.id })
-  return written.length
+    if (prev) {
+      await db.update(D).set(row).where(and(eq(D.userId, userId), eq(D.entryDate, d.date)))
+      written++
+    } else {
+      fresh.push({ userId, entryDate: d.date, ...row })
+    }
+  }
+  if (fresh.length) {
+    const inserted = await db
+      .insert(D)
+      .values(fresh)
+      .onConflictDoNothing({ target: [D.userId, D.entryDate] })
+      .returning({ id: D.id })
+    written += inserted.length
+  }
+  return written
+}
+
+/**
+ * Garmin's dated threshold changes (from userBioMetrics, reduced in the browser
+ * by `exportBiometricsToThresholds`) → athlete_threshold_history, so each old
+ * activity's load uses the thresholds Garmin had on its day. Replaces earlier
+ * `garmin_export` rows; Settings edits (`metrics`) and intervals stamps stay
+ * and win on their own dates. Returns the rows written.
+ */
+export async function importThresholdHistory(userId: string, changes: ExportThresholdChange[]): Promise<number> {
+  const db = useDb()
+  const H = schema.athleteThresholdHistory
+  await db.delete(H).where(and(eq(H.userId, userId), eq(H.source, 'garmin_export')))
+  if (!changes.length) return 0
+  await db.insert(H).values(changes.map((c) => ({ userId, effectiveDate: c.date, payload: c.values, source: 'garmin_export' })))
+  return changes.length
 }
 
 /**

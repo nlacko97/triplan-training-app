@@ -1,14 +1,28 @@
 <script setup lang="ts">
 /**
- * Time in zone — intervals.icu's own zone times (so they match the rest of
- * the athlete's analysis), power for rides with a power meter, else HR or
- * pace. Rows are horizontal bars on a single-hue sequential ramp (zone = an
- * ordered magnitude), each with the time and share printed beside it.
+ * Time in zone. Power and HR are intervals.icu's own zone times (so they match
+ * the rest of the athlete's analysis); run pace uses the app's five pace zones
+ * (Settings → Metrics), computed from the speed stream server-side, so the
+ * page and Settings agree. Every row prints its range (W / bpm / pace) so the
+ * zone number means something, and bars use the shared zone colours.
  */
-import type { ActivityDetail, ActivityExtras } from '~~/server/services/replay/types'
+import type { ActivityDetail, ActivityExtras, StreamsResponse } from '~~/server/services/replay/types'
 import { fmtClock } from '~~/server/services/replay/analysis'
+import { formatPaceSeconds } from '~~/shared/schemas/zones'
 
-const props = defineProps<{ activity: ActivityDetail; extras: ActivityExtras; ftp: number | null }>()
+const props = defineProps<{
+  activity: ActivityDetail
+  extras: ActivityExtras
+  ftp: number | null
+  /** Run: time in the app's pace zones (null until streams load, or without a threshold pace). */
+  paceZones?: StreamsResponse['paceZones']
+  /**
+   * Time in the app's HR zones. `undefined` while streams load (so the card
+   * doesn't flash intervals.icu's zones first), null when unavailable (then
+   * intervals.icu's zone times are the fallback).
+   */
+  hrZones?: StreamsResponse['hrZones']
+}>()
 
 type ZoneRow = { id: string; name: string; range: string | null; secs: number }
 type ZoneSet = { key: 'power' | 'hr' | 'pace'; label: string; rows: ZoneRow[]; sweetSpot: number | null }
@@ -40,8 +54,22 @@ const sets = computed<ZoneSet[]>(() => {
       sweetSpot: a.powerZoneTimesSec?.find((z) => z.id === 'SS')?.secs ?? null,
     })
   }
+  const appHr = props.hrZones
+  if (appHr?.some((z) => z.secs > 0)) {
+    out.push({
+      key: 'hr',
+      label: 'Heart rate',
+      rows: appHr.map((z, i) => ({
+        id: `Z${i + 1}`,
+        name: z.name.replace(/^Z\d\s*·\s*/, ''),
+        range: z.high === null ? `${z.low}+ bpm` : z.low <= 0 ? `< ${z.high} bpm` : `${z.low}–${z.high} bpm`,
+        secs: z.secs,
+      })),
+      sweetSpot: null,
+    })
+  }
   const hz = a.hrZoneTimesSec
-  if (hz && hz.some((s) => s > 0)) {
+  if (props.hrZones === null && hz && hz.some((s) => s > 0)) {
     const b = props.extras.hrZonesBpm
     const names = hz.length >= 7 ? HR_NAMES_7 : HR_NAMES_5
     out.push({
@@ -55,8 +83,22 @@ const sets = computed<ZoneSet[]>(() => {
       sweetSpot: null,
     })
   }
+  const app = props.paceZones
+  if (a.sport === 'run' && app?.some((z) => z.secs > 0)) {
+    out.push({
+      key: 'pace',
+      label: 'Pace',
+      rows: app.map((z, i) => ({
+        id: `Z${i + 1}`,
+        name: z.name.replace(/^Z\d\s*·\s*/, ''),
+        range: z.high === null ? `> ${formatPaceSeconds(z.low)}/km` : z.low <= 0 ? `< ${formatPaceSeconds(z.high)}/km` : `${formatPaceSeconds(z.high)}–${formatPaceSeconds(z.low)}`,
+        secs: z.secs,
+      })),
+      sweetSpot: null,
+    })
+  }
   const qz = a.paceZoneTimesSec
-  if (qz && qz.some((s) => s > 0) && (a.sport === 'run' || a.sport === 'swim')) {
+  if (a.sport === 'swim' && qz && qz.some((s) => s > 0)) {
     out.push({ key: 'pace', label: 'Pace', rows: qz.map((secs, i) => ({ id: `Z${i + 1}`, name: PACE_NAMES[i] ?? `Z${i + 1}`, range: null, secs })), sweetSpot: null })
   }
   return out
@@ -77,9 +119,6 @@ const maxSecs = computed(() => Math.max(1, ...(set.value?.rows.map((r) => r.secs
 function share(r: ZoneRow): number {
   return total.value > 0 ? r.secs / total.value : 0
 }
-function alpha(i: number, n: number): number {
-  return 0.4 + 0.6 * (n > 1 ? i / (n - 1) : 1)
-}
 
 const split = computed(() => {
   const rows = set.value?.rows ?? []
@@ -91,23 +130,25 @@ const split = computed(() => {
 })
 
 const tone = computed(() => 'neutral' as const)
+// Rendered after the note so the labels can carry their explainers.
+const pi = computed(() => {
+  const v = props.activity.polarizationIndex
+  return v && which.value !== 'pace' ? { v: v.toFixed(2), polarized: v >= 2 } : null
+})
 const note = computed(() => {
   const s = split.value
   if (!s) return ''
-  const pi = props.activity.polarizationIndex
   const parts: string[] = []
   if (s.easy >= 0.8) parts.push('Almost all of it below tempo — a clean aerobic stimulus.')
   else if (s.hard >= 0.2) parts.push(`${fmtClock(s.hardSecs)} at or above threshold — a genuine quality stimulus.`)
   else if (s.mid >= 0.25) parts.push(`${Math.round(s.mid * 100)}% in Z3 — the grey zone: too hard to recover from quickly, too easy to drive threshold.`)
   else parts.push('Mixed intensity across the zones.')
-  if (pi && which.value !== 'pace') parts.push(`Polarization index ${pi.toFixed(2)}${pi >= 2 ? ' (polarized)' : ''}.`)
-  if (set.value?.sweetSpot) parts.push(`Sweet spot: ${fmtClock(set.value.sweetSpot)}.`)
   return parts.join(' ')
 })
 </script>
 
 <template>
-  <ActivityInsightCard v-if="set" eyebrow="Time in zone" :tone="tone">
+  <ActivityInsightCard v-if="set" eyebrow="Time in zone" :tone="tone" why="intensity-zones">
     <template #headline>
       {{ split ? Math.round(split.easy * 100) : 0 }}%<span class="ml-1.5 font-sans text-[14px] font-medium tracking-normal text-mute">easy · Z1–Z2</span>
     </template>
@@ -129,17 +170,22 @@ const note = computed(() => {
       <tbody>
         <tr v-for="(r, i) in set.rows" :key="r.id" class="text-[11px] font-mono tnum">
           <th scope="row" class="w-9 py-[3px] pr-2 text-left font-semibold text-ink">{{ r.id }}</th>
-          <td class="max-w-0 w-[34%] py-[3px] pr-2 text-[11px] text-mute">
-            <span class="block truncate" :title="r.range ?? undefined">{{ r.name }}</span>
+          <td class="max-w-0 w-[36%] py-[3px] pr-2 text-[11px]">
+            <span class="block truncate" :class="r.range ? 'text-ink-2' : 'text-mute'" :title="r.range ? r.name : undefined">{{ r.range ?? r.name }}</span>
+            <span v-if="r.range" class="sr-only">{{ r.name }}</span>
           </td>
           <td class="py-[3px] pr-3">
-            <div class="h-[10px] rounded-[3px]" :style="{ width: `${Math.max(r.secs > 0 ? 2 : 0, (r.secs / maxSecs) * 100)}%`, background: sportColor(activity.sport), opacity: alpha(i, set.rows.length) }" />
+            <div class="h-[10px] rounded-[3px]" :style="{ width: `${Math.max(r.secs > 0 ? 2 : 0, (r.secs / maxSecs) * 100)}%`, background: zoneColor(i + 1) }" />
           </td>
           <td class="w-14 py-[3px] text-right text-ink-2">{{ r.secs > 0 ? fmtClock(r.secs) : '—' }}</td>
           <td class="w-10 py-[3px] text-right text-mute">{{ Math.round(share(r) * 100) }}%</td>
         </tr>
       </tbody>
     </table>
-    <template #note>{{ note }}</template>
+    <template #note>
+      {{ note }}
+      <template v-if="split && pi">{{ ' ' }}<MetricTerm k="polarization-index">Polarization index</MetricTerm> {{ pi.v }}{{ pi.polarized ? ' (polarized)' : '' }}.</template>
+      <template v-if="split && set.sweetSpot">{{ ' ' }}<MetricTerm k="sweet-spot">Sweet spot</MetricTerm>: {{ fmtClock(set.sweetSpot) }}.</template>
+    </template>
   </ActivityInsightCard>
 </template>

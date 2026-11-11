@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { insightConfidence } from '~~/shared/health'
 /**
  * Per-metric trend panel. One metric at a time (selector chips), one of four
  * windows (7 / 30 / 90 / 365 d). Chart: 7-day rolling mean (line), daily
@@ -123,7 +124,9 @@ const verdictDetail = computed(() => {
   const w = win.value
   if (!w) return ''
   if (w.days === 7) return 'Compared with the 60 days before (±0.75 SD)'
-  return w.mkZ !== null ? `Mann-Kendall Z = ${w.mkZ}${w.significant ? ' (significant)' : ' (below 1.96)'}` : 'Needs 8+ readings'
+  // Plain words first; the statistic stays in the footnote (and the tooltip).
+  if (w.mkZ === null) return 'Needs 8+ readings'
+  return w.significant ? `${insightConfidence({ z: w.mkZ })} · ${w.n} readings` : `could be noise · ${w.n} readings`
 })
 </script>
 
@@ -229,7 +232,7 @@ const verdictDetail = computed(() => {
         <div>
           <dt class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1">Trend</dt>
           <dd class="text-[13px] font-medium" :style="{ color: win.significant ? deltaColor : 'var(--ink)' }">{{ verdict }}</dd>
-          <dd class="text-[11px] font-mono text-mute-2 mt-0.5">{{ verdictDetail }}</dd>
+          <dd class="text-[11px] font-mono text-mute-2 mt-0.5" :title="win?.mkZ != null ? `Mann-Kendall Z = ${win.mkZ}` : undefined">{{ verdictDetail }}</dd>
         </div>
         <div>
           <dt class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1">Personal range</dt>

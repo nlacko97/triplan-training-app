@@ -4,7 +4,7 @@
  * clears a minimum sample size and an effect-size / significance bar.
  * Ranked by `strength` (0..1; test-statistic based, see each block).
  */
-import type { HealthDay, Insight, MetricTrend } from '../../../shared/health'
+import { insightConfidence, type HealthDay, type Insight, type MetricTrend } from '../../../shared/health'
 import { mean, nums, pearson, percentile, round, sd, welchT } from './stats'
 
 const WEEK = 7
@@ -76,10 +76,12 @@ export function computeInsights(all: HealthDay[], opts: InsightOptions): Insight
       tone: good ? 'positive' : 'warn',
       category: 'baseline',
       title: `${name} is ${Math.abs(round(pct, 0))}% ${dirWord} your 60-day baseline${trendStreak}`,
-      detail: `7-day average ${round(cm, 1)} ${unit} vs ${round(bm, 1)} ${unit} baseline (${sign(z, 1)} SD, ${cur.length} readings this week, ${base.length} in the baseline).${
+      detail: `7-day average ${round(cm, 1)} ${unit} vs ${round(bm, 1)} ${unit} over the 60 days before.${
         m === 'hrv' && !good ? ' A sustained dip usually means accumulated fatigue, illness or stress.' : ''
       }`,
       n: cur.length + base.length,
+      confidence: Math.abs(z) >= 2 ? 'very likely real' : Math.abs(z) >= 1.25 ? 'likely real' : 'worth watching',
+      numbers: `${sign(z, 1)} SD from the baseline mean · ${cur.length} readings this week, ${base.length} in the baseline`,
       strength: clamp01(Math.abs(z) / 2.5),
     })
   }
@@ -102,8 +104,10 @@ export function computeInsights(all: HealthDay[], opts: InsightOptions): Insight
           tone: diff < 0 ? 'warn' : 'info',
           category: 'sleep',
           title: `Sleep under 7 h is followed by HRV ${sign(diff, 0)}% vs normal-sleep mornings`,
-          detail: `After ${short.length} short nights HRV averaged ${sign(mean(short)!, 1)}% vs the 60-day baseline; after ${ok.length} nights of 7 h+ it averaged ${sign(mean(ok)!, 1)}% (${rangeLabel}, t = ${round(t, 1)}).`,
+          detail: `After ${short.length} short nights HRV averaged ${sign(mean(short)!, 1)}% vs the 60-day baseline; after ${ok.length} nights of 7 h+ it averaged ${sign(mean(ok)!, 1)}% (${rangeLabel}).`,
           n: short.length + ok.length,
+          confidence: insightConfidence({ t }),
+          numbers: `Welch's t = ${round(t, 1)} · ${short.length} short vs ${ok.length} normal nights · ${rangeLabel}`,
           strength: clamp01(Math.abs(t) / 5),
         })
       }
@@ -142,8 +146,10 @@ export function computeInsights(all: HealthDay[], opts: InsightOptions): Insight
             : `Hard days (load ≥ ${thr}) are followed by HRV ${sign(diff, 0)}%`,
         detail: `Morning after ${after.length} hard days vs ${rest.length} other days: ${
           m === 'rhr' ? `${sign(diff, 1)} bpm vs baseline` : `${sign(diff, 1)}% vs baseline`
-        } (${rangeLabel}, t = ${round(t, 1)}). Threshold is your top-20% training load.`,
+        } (${rangeLabel}). Hard = your top 20% of training days by load.`,
         n: after.length + rest.length,
+        confidence: insightConfidence({ t }),
+        numbers: `Welch's t = ${round(t, 1)} · ${after.length} hard days vs ${rest.length} others · load threshold ${thr} (80th percentile) · ${rangeLabel}`,
         strength: clamp01(Math.abs(t) / 5),
       })
     }
@@ -174,10 +180,12 @@ export function computeInsights(all: HealthDay[], opts: InsightOptions): Insight
         title: negative
           ? `Your HRV responds to training load ${best.lag} day${best.lag > 1 ? 's' : ''} later`
           : `Higher training load goes with higher HRV ${best.lag} day${best.lag > 1 ? 's' : ''} later`,
-        detail: `Correlation between daily load and HRV (vs baseline) ${best.lag} day${best.lag > 1 ? 's' : ''} afterwards: r = ${round(best.r, 2)} over ${best.n} days (${rangeLabel}). ${
+        detail: `${negative ? 'The bigger the day, the lower your HRV' : 'Bigger days go with higher HRV'} ${best.lag} day${best.lag > 1 ? 's' : ''} later, across ${best.n} days (${rangeLabel}). ${
           negative ? 'Bigger days cost you more recovery; use this lag when you stack hard sessions.' : 'You tend to rebound rather than suffer after big days.'
         }`,
         n: best.n,
+        confidence: insightConfidence({ r: best.r, n: best.n }),
+        numbers: `Pearson r = ${round(best.r, 2)} between daily load and HRV vs baseline ${best.lag} day${best.lag > 1 ? 's' : ''} later · ${best.n} day pairs · ${rangeLabel}`,
         strength: clamp01(Math.abs(best.r) / 0.5),
       })
     }
@@ -201,10 +209,12 @@ export function computeInsights(all: HealthDay[], opts: InsightOptions): Insight
           tone: 'info',
           category: 'pattern',
           title: `Weekend sleep is ${hm(diff)} ${diff > 0 ? 'longer' : 'shorter'} than weekdays`,
-          detail: `Sat/Sun mornings average ${hm(mean(we)!)} (n=${we.length}) vs ${hm(mean(wd)!)} on weekdays (n=${wd.length}; ${rangeLabel}, t = ${round(t, 1)}).${
+          detail: `Sat/Sun mornings average ${hm(mean(we)!)} (n=${we.length}) vs ${hm(mean(wd)!)} on weekdays (n=${wd.length}; ${rangeLabel}).${
             diff > 0 ? ' A consistent gap suggests weekday sleep debt.' : ''
           }`,
           n: we.length + wd.length,
+          confidence: insightConfidence({ t }),
+          numbers: `Welch's t = ${round(t, 1)} · ${we.length} weekend vs ${wd.length} weekday mornings · ${rangeLabel}`,
           strength: clamp01(Math.abs(t) / 5),
         })
       }
@@ -242,9 +252,12 @@ export function computeInsights(all: HealthDay[], opts: InsightOptions): Insight
             : `You sleep ${hm(found.diff)} ${found.diff < 0 ? 'less' : 'more'} on ${day} mornings`,
         detail:
           m === 'hrv'
-            ? `HRV on ${day}s averages ${sign(found.avg, 1)}% vs your 60-day baseline across ${found.n} ${day}s (${rangeLabel}, t = ${round(found.t, 1)}). Look at what happens the day before.`
-            : `${day}-morning records average ${hm(found.avg)} across ${found.n} ${day}s (${rangeLabel}, t = ${round(found.t, 1)}).`,
+            ? `HRV on ${day}s averages ${sign(found.avg, 1)}% vs your 60-day baseline across ${found.n} ${day}s (${rangeLabel}). Look at what happens the day before.`
+            : `${day}-morning records average ${hm(found.avg)} across ${found.n} ${day}s (${rangeLabel}).`,
         n: found.n,
+        // Seven weekdays were tested: hold the pattern to a stricter bar.
+        confidence: insightConfidence({ t: Math.abs(found.t) - 0.7 }),
+        numbers: `Welch's t = ${round(found.t, 1)} (${day} vs the other six days; best of 7 comparisons, so the bar is |t| ≥ 2.7) · ${found.n} ${day}s · ${rangeLabel}`,
         strength: clamp01(Math.abs(found.t) / 6),
       })
     }
@@ -300,7 +313,7 @@ export function computeInsights(all: HealthDay[], opts: InsightOptions): Insight
     const dispUnit = t.key === 'sleepSec' ? 'h' : t.unit
     const nm = t.label
     let title = `${nm} ${total > 0 ? 'up' : 'down'} ${Math.abs(round(total, t.decimals === 0 ? 0 : 1))}${dispUnit ? ` ${dispUnit}` : ''} over 90 days`
-    let detail = `Fitted change across 90 days: ${sign(total, t.decimals === 0 ? 0 : 1)}${dispUnit ? ` ${dispUnit}` : ''} (Mann-Kendall Z = ${w.mkZ}, ${w.n} readings). The 90-day average is ${round(w.mean!, t.decimals)}${w.prevMean !== null ? ` (previous 90 days: ${round(w.prevMean, t.decimals)})` : ''}; the trend is measured within the window, so it can differ from that comparison.`
+    let detail = `Fitted change across 90 days: ${sign(total, t.decimals === 0 ? 0 : 1)}${dispUnit ? ` ${dispUnit}` : ''} (${w.n} readings). The 90-day average is ${round(w.mean!, t.decimals)}${w.prevMean !== null ? ` (previous 90 days: ${round(w.prevMean, t.decimals)})` : ''}; the trend is measured within the window, so it can differ from that comparison.`
     if (t.key === 'rhr' && ctlDelta !== null && Math.abs(ctlDelta) >= 5) {
       title += ` as fitness ${ctlDelta > 0 ? 'rose' : 'fell'} (CTL ${sign(ctlDelta, 0)})`
       detail += ` CTL moved ${sign(ctlDelta, 0)} (${round(ctl90ago!, 0)} → ${round(ctlNow!, 0)}) over the same period.`
@@ -312,6 +325,8 @@ export function computeInsights(all: HealthDay[], opts: InsightOptions): Insight
       title,
       detail,
       n: w.n,
+      confidence: insightConfidence({ z: w.mkZ }),
+      numbers: `Mann-Kendall Z = ${w.mkZ} (trend test; |Z| ≥ 1.96 counts as significant) · ${w.n} readings in 90 days`,
       strength: clamp01(Math.abs(w.mkZ) / 6),
     })
   }

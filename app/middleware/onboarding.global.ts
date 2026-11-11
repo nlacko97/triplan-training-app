@@ -18,6 +18,8 @@ export default defineNuxtRouteMiddleware((to) => {
   if (to.path.startsWith('/onboarding')) return
   // A brand-new user can accept a friend invite before finishing onboarding.
   if (to.path.startsWith('/invite/')) return
+  // Learn articles are public reading, mid-onboarding included.
+  if (to.path === '/learn' || to.path.startsWith('/learn/')) return
   // Public Season Wrapped links must open for anyone, mid-onboarding included.
   if (to.path.startsWith('/wrapped/s/')) return
 

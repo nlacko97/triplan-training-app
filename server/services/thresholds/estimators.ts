@@ -27,6 +27,28 @@ export type EstimatorInput = {
   stored: StoredMetrics
   /** YYYY-MM-DD "today" used for recency maths. */
   today: string
+  /**
+   * Max HR from outside the app's metrics (profile, Garmin's own HR zone setup)
+   * for athletes whose metrics aren't set yet, e.g. a new Garmin user whose
+   * import runs detection before onboarding asks for max HR.
+   */
+  maxHrHint?: number | null
+}
+
+/**
+ * Max HR to gate "hard" sessions with: stored, else the hint, else the
+ * second-highest session max HR of the lookback (one spike can't set it).
+ */
+export function lthrGateMaxHr(input: Pick<EstimatorInput, 'stored' | 'workouts' | 'maxHrHint'>): number | null {
+  const { stored, workouts, maxHrHint } = input
+  const fromStored = stored.maxHr ?? (stored.hrZone4Bpm ? Math.round(stored.hrZone4Bpm / 0.92) : null)
+  if (fromStored) return fromStored
+  if (maxHrHint) return maxHrHint
+  const seen = workouts
+    .filter((w) => (w.sportType === 'run' || w.sportType === 'bike') && w.maxHr && w.maxHr >= 120 && w.maxHr <= 220)
+    .map((w) => w.maxHr!)
+    .sort((a, b) => b - a)
+  return seen.length >= 2 ? seen[1]! : null
 }
 
 const DAY_MS = 86_400_000
@@ -313,9 +335,9 @@ const LTHR_LAST_S = 10 * 60
 const MAX_LTHR_SESSIONS = 6
 
 export async function estimateLthr(input: EstimatorInput): Promise<ThresholdEstimate | null> {
-  const { source, workouts, stored, today } = input
+  const { source, workouts, today } = input
   if (!source) return null
-  const maxHrRef = stored.maxHr ?? (stored.hrZone4Bpm ? Math.round(stored.hrZone4Bpm / 0.92) : null)
+  const maxHrRef = lthrGateMaxHr(input)
   const gate = maxHrRef ? maxHrRef * 0.85 : 0
 
   // Hardest-looking long-ish sessions of the last 8 weeks, run and bike.

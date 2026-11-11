@@ -1,0 +1,2646 @@
+# Learn sources. Every [@key] in an article must be here, and every number in
+# an article body must appear in the `note` (or `year`) of a source it cites,
+# or be marked {=derived}. Notes say what the source actually found, in 2–3
+# lines, in our own words. Verified against the paper (abstract or full text)
+# before an article cites it. Tiers: 1 consensus, 2 reviews/key studies,
+# 3 books, 4 docs, 0 = TriPlan's own code.
+
+# ─── Training load and the fitness–fatigue model ─────────────────────────────
+
+calvert-1976:
+  citation: "Calvert TW, Banister EW, Savage MV, Bach T. A systems model of the effects of training on physical performance. IEEE Transactions on Systems, Man, and Cybernetics. 1976;SMC-6(2):94–102."
+  year: 1976
+  kind: model
+  tier: 2
+  doi: 10.1109/TSMC.1976.5409179
+  note: >
+    The original impulse-response ("fitness–fatigue") model: each training dose
+    adds a positive fitness effect and a negative fatigue effect that decay at
+    different rates, and performance is their difference. Built and illustrated
+    on a swimmer's season.
+  why: Where the whole idea starts. Short, mathematical, historically important.
+
+allen-coggan-2019:
+  citation: "Allen H, Coggan AR, McGregor S. Training and Racing with a Power Meter. 3rd ed. Boulder, CO: VeloPress; 2019."
+  year: 2019
+  kind: book
+  tier: 3
+  isbn: "9781937715939"
+  note: >
+    Defines TSS (an hour at FTP scores 100), normalized power and intensity
+    factor, and Coggan's Performance Manager: chronic training load (CTL) is an
+    exponentially weighted average of daily TSS over 42 days, acute training
+    load (ATL) over 7 days, and training stress balance (TSB) = CTL − ATL.
+    Load is scaled to your FTP, so a wrong FTP skews every number.
+  why: The original explanation of the chart, by the people who built it.
+
+hellard-2006:
+  citation: "Hellard P, Avalos M, Lacoste L, Barale F, Chatard JC, Millet GP. Assessing the limitations of the Banister model in monitoring training. Journal of Sports Sciences. 2006;24(5):509–520."
+  year: 2006
+  kind: study
+  tier: 2
+  doi: 10.1080/02640410500244697
+  note: >
+    Fitted the Banister model to nine elite swimmers over one season. It
+    related training to performance well (R² 0.79), but the parameters were
+    very uncertain: one time constant came out at 38 days with a 95% interval
+    of 17 to 59, and some parameters were too correlated to interpret.
+  why: A short, readable case for not over-trusting the model.
+
+intervals-form-zones:
+  citation: "intervals.icu forum. Zones of 'Form %' in Fitness chart (developer replies). 2020."
+  year: 2020
+  kind: docs
+  tier: 4
+  url: https://forum.intervals.icu/t/zones-of-form-in-fitness-chart/3623
+  note: >
+    intervals.icu shades form into Transition, Fresh, Grey, Optimal and High
+    Risk zones, with High Risk below −30. Its developer says the zones come
+    from Joe Friel and are a rule of thumb, not science.
+
+triplan-fitness:
+  citation: "TriPlan source: server/services/insights/fitness.ts and the activity Fitness impact card."
+  year: 2026
+  kind: app
+  tier: 0
+  path: server/services/insights/fitness.ts
+  note: >
+    CTL is a 42-day and ATL a 7-day exponentially weighted average of daily
+    load (intervals.icu's defaults); TSB = CTL − ATL. TriPlan prefers the daily
+    values intervals.icu computes. Form zones: above +25 detraining, +5 to +25
+    fresh, −10 to +5 neutral, −30 to −10 productive, below −30 overreaching.
+
+# ─── HRV ─────────────────────────────────────────────────────────────────────
+
+shaffer-2017:
+  citation: "Shaffer F, Ginsberg JP. An overview of heart rate variability metrics and norms. Frontiers in Public Health. 2017;5:258."
+  year: 2017
+  kind: review
+  tier: 2
+  doi: 10.3389/fpubh.2017.00258
+  note: >
+    Defines the common HRV metrics. rMSSD, the root mean square of successive
+    differences between normal heartbeats, is the main time-domain measure of
+    vagally mediated (rest-and-digest) changes in HRV. Stresses that context,
+    age and recording length shape baseline values.
+
+plews-2012:
+  citation: "Plews DJ, Laursen PB, Kilding AE, Buchheit M. Heart rate variability in elite triathletes, is variation in variability the key to effective training? A case comparison. European Journal of Applied Physiology. 2012;112(11):3729–3741."
+  year: 2012
+  kind: case-study
+  tier: 2
+  doi: 10.1007/s00421-012-2354-4
+  note: >
+    Daily HRV in two elite triathletes over 77 days. In the one who became
+    non-functionally overreached, the 7-day rolling average of Ln rMSSD fell
+    steadily toward a poor race; in the other it stayed stable. Day-to-day
+    variation also shrank in the overreached athlete.
+  why: Two athletes, one overreached; the trend-not-day argument in one study.
+
+plews-2013:
+  citation: "Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M. Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. Sports Medicine. 2013;43(9):773–781."
+  year: 2013
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-013-0071-8
+  note: >
+    Review: falling vagal HRV is often read as poor adaptation and rising HRV as
+    good, but in elite athletes both rises and falls have come with negative
+    adaptation, and HRV can fall even as resting heart rate falls ("saturation").
+    Recommends rolling averages and learning each athlete's own pattern.
+  why: The best overview of how HRV is read in elite endurance sport.
+
+plews-2014:
+  citation: "Plews DJ, Laursen PB, Le Meur Y, Hausswirth C, Kilding AE, Buchheit M. Monitoring training with heart-rate variability: how much compliance is needed for valid assessment? International Journal of Sports Physiology and Performance. 2014;9(5):783–790."
+  year: 2014
+  kind: study
+  tier: 2
+  doi: 10.1123/ijspp.2013-0455
+  note: >
+    In trained triathletes, averaging Ln rMSSD over 1 to 7 random days a week:
+    the signal for overreaching levelled off after 3 to 4 days. Recommends at
+    least 3 valid readings a week.
+
+kiviniemi-2007:
+  citation: "Kiviniemi AM, Hautala AJ, Kinnunen H, Tulppo MP. Endurance training guided individually by daily heart rate variability measurements. European Journal of Applied Physiology. 2007;101(6):743–751."
+  year: 2007
+  kind: trial
+  tier: 2
+  doi: 10.1007/s00421-007-0552-2
+  note: >
+    26 moderately fit men, 4 weeks of running. The HRV-guided group trained hard
+    when morning HRV held and easy or rested when it dropped. Its VO2peak rose
+    from 56 to 60 ml/kg/min (no change with a fixed plan), and its maximal
+    running speed improved more.
+
+manresa-rocamora-2021:
+  citation: "Manresa-Rocamora A, Sarabia JM, Javaloyes A, Flatt AA, Moya-Ramón M. Heart rate variability-guided training for enhancing cardiac-vagal modulation, aerobic fitness, and endurance performance: a methodological systematic review with meta-analysis. International Journal of Environmental Research and Public Health. 2021;18(19):10299."
+  year: 2021
+  kind: meta-analysis
+  tier: 2
+  doi: 10.3390/ijerph181910299
+  note: >
+    Compared with fixed plans, HRV-guided training clearly raised vagal HRV, and
+    showed small but not statistically significant gains in VO2max, threshold
+    capacity and endurance performance. How to set the baseline is still
+    unsettled.
+
+triplan-readiness:
+  citation: "TriPlan source: shared/readiness.ts (readiness model)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: shared/readiness.ts
+  note: >
+    HRV: the 7-day rolling mean is compared with a 60-day baseline from the days
+    before that week; normal range = baseline mean ± 0.75 SD; at least 7
+    baseline readings. Readiness weights HRV 40%, resting HR 30%, sleep 30%,
+    and scores 65 when everything sits on baseline. HRV is rMSSD. Resting HR gets the same 7-day vs 60-day treatment, inverted (lower is better). Sleep is scored on a fixed scale: the sleep score when the watch gives one, else duration against 7.5 h.
+
+# ─── Fuelling ────────────────────────────────────────────────────────────────
+
+thomas-2016:
+  citation: "Thomas DT, Erdman KA, Burke LM. American College of Sports Medicine Joint Position Statement. Nutrition and Athletic Performance. Medicine & Science in Sports & Exercise. 2016;48(3):543–568."
+  year: 2016
+  kind: consensus
+  tier: 1
+  doi: 10.1249/MSS.0000000000000852
+  note: >
+    Carbs during exercise by duration: under 45 min not needed; 45–75 min small
+    amounts, including a mouth rinse; 1–2.5 h 30–60 g/h; over 2.5–3 h up to
+    90 g/h. Choose foods to suit the event and the gut, and practise the plan.
+  why: The position stand itself. Read the table on eating during exercise.
+
+burke-2011:
+  citation: "Burke LM, Hawley JA, Wong SH, Jeukendrup AE. Carbohydrates for training and competition. Journal of Sports Sciences. 2011;29(Suppl 1):S17–S27."
+  year: 2011
+  kind: review
+  tier: 2
+  doi: 10.1080/02640414.2011.585473
+  note: >
+    Carbohydrate availability comes from eating in the hours and days before,
+    during, and after sessions. During exercise: small amounts or a mouth rinse
+    for about 1 h, 30–60 g/h for longer, up to 90 g/h for events over 2.5 h,
+    using blends of different carbohydrates.
+
+jeukendrup-2014:
+  citation: "Jeukendrup A. A step towards personalized sports nutrition: carbohydrate intake during exercise. Sports Medicine. 2014;44(Suppl 1):S25–S33."
+  year: 2014
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-014-0148-z
+  note: >
+    A single carbohydrate source (glucose) is absorbed and burned at up to about
+    60 g/h; going higher, toward 90 g/h for the longest events, needs multiple
+    transportable carbs (glucose + fructose, which use different gut
+    transporters). Advice scales with duration, not body weight.
+  why: The clearest explanation of why the numbers rise with duration.
+
+stellingwerff-2014:
+  citation: "Stellingwerff T, Cox GR. Systematic review: carbohydrate supplementation on exercise performance or capacity of varying durations. Applied Physiology, Nutrition, and Metabolism. 2014;39(9):998–1011."
+  year: 2014
+  kind: systematic-review
+  tier: 2
+  doi: 10.1139/apnm-2014-0027
+  note: >
+    61 placebo-controlled performance studies: 82% found a benefit from
+    carbohydrate, and the benefit grew with exercise duration. Beyond about 2 h,
+    where muscle glycogen runs low, high delivery rates and glucose + fructose
+    mixes matter.
+
+podlogar-2022:
+  citation: "Podlogar T, Bokal Š, Cirnski S, Wallis GA. Increased exogenous but unaltered endogenous carbohydrate oxidation with combined fructose-maltodextrin ingested at 120 g h−1 versus 90 g h−1 at different ratios. European Journal of Applied Physiology. 2022;122(11):2393–2401."
+  year: 2022
+  kind: trial
+  tier: 2
+  doi: 10.1007/s00421-022-05019-w
+  note: >
+    11 trained male cyclists, 3 h rides. 120 g/h (fructose:maltodextrin 0.8:1)
+    raised oxidation of the ingested carbs versus 90 g/h (1:2), but did not
+    spare the body's own carbohydrate further. Performance was not measured.
+
+miall-2018:
+  citation: "Miall A, Khoo A, Rauch C, Snipe RMJ, Camões-Costa VL, Gibson PR, Costa RJS. Two weeks of repetitive gut-challenge reduce exercise-associated gastrointestinal symptoms and malabsorption. Scandinavian Journal of Medicine & Science in Sports. 2018;28(2):630–640."
+  year: 2018
+  kind: trial
+  tier: 2
+  doi: 10.1111/sms.12912
+  note: >
+    18 endurance runners. Two weeks of daily 1 h runs taking 90 g/h (versus a
+    placebo) reduced gut symptoms and carbohydrate malabsorption in a 2 h
+    gut-challenge run (30 g every 20 min), and they ran further in the test after.
+
+# ─── Phase 1: your data explained ────────────────────────────────────────────
+
+morton-1990:
+  citation: "Morton RH, Fitz-Clarke JR, Banister EW. Modeling human performance in running. Journal of Applied Physiology. 1990;69(3):1171–1177."
+  year: 1990
+  kind: model
+  tier: 2
+  doi: 10.1152/jappl.1990.69.3.1171
+  note: >
+    Sets out the fitness–fatigue model with a quantified training impulse
+    (TRIMP): each dose of training produces a fitness and a fatigue response
+    that decay exponentially. Model-predicted performance correlated with real
+    performance during training and tapering.
+  why: The clearest statement of the model behind heart-rate load.
+
+foster-2001:
+  citation: "Foster C, Florhaug JA, Franklin J, et al. A new approach to monitoring exercise training. Journal of Strength and Conditioning Research. 2001;15(1):109–115."
+  year: 2001
+  kind: study
+  tier: 2
+  doi: 10.1519/1533-4287(2001)015<0109:ANATME>2.0.CO;2
+  note: >
+    Session RPE (how hard the whole session felt, on a 0–10 scale, × its minutes) tracked a
+    heart-rate-based load closely in steady and interval cycling and in
+    basketball, though it scored higher in absolute terms. A valid, mode-free
+    way to quantify training.
+
+triplan-load:
+  citation: "TriPlan source: shared/load/index.ts (training load engine)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: shared/load/index.ts
+  note: >
+    Power TSS = moving hours × (NP ÷ FTP)² × 100; pace load = moving hours ×
+    (grade-adjusted speed ÷ threshold speed)² × 100; HR load = Banister TRIMP ÷
+    TRIMP of 60 min at LTHR × 100. NP: 30-second rolling mean, raised to the
+    4th power, averaged, 4th root. Bikes use power then HR, runs pace then HR,
+    swims HR then pace; no data at all scores 36 per hour. HR load counts only moving samples, matching the moving-time basis of the other two.
+
+gabbett-2016:
+  citation: "Gabbett TJ. The training-injury prevention paradox: should athletes be training smarter and harder? British Journal of Sports Medicine. 2016;50(5):273–280."
+  year: 2016
+  kind: review
+  tier: 2
+  doi: 10.1136/bjsports-2015-095788
+  note: >
+    Team-sport data: high chronic workloads and well-developed fitness were
+    linked to fewer injuries, while rapid spikes in load relative to what the
+    athlete was used to were linked to more. Argues for training hard, built up
+    gradually, rather than simply training less.
+
+impellizzeri-2020:
+  citation: "Impellizzeri FM, Tenan MS, Kempton T, Novak A, Coutts AJ. Acute:chronic workload ratio: conceptual issues and fundamental pitfalls. International Journal of Sports Physiology and Performance. 2020;15(6):907–913."
+  year: 2020
+  kind: review
+  tier: 2
+  doi: 10.1123/ijspp.2019-0864
+  note: >
+    No study has properly estimated a causal effect of the acute:chronic
+    workload ratio on injury, so steering training by the ratio to change
+    injury risk is conjecture. Ratio data also carry statistical problems.
+
+williams-2017:
+  citation: "Williams S, West S, Cross MJ, Stokes KA. Better way to determine the acute:chronic workload ratio? British Journal of Sports Medicine. 2017;51(3):209–210."
+  year: 2017
+  kind: review
+  tier: 2
+  doi: 10.1136/bjsports-2016-096589
+  note: >
+    Argues that the usual rolling-average ratio ignores how fitness and fatigue
+    fade with time, and proposes exponentially weighted averages instead.
+
+murray-2017:
+  citation: "Murray NB, Gabbett TJ, Townshend AD, Blanch P. Calculating acute:chronic workload ratios using exponentially weighted moving averages provides a more sensitive indicator of injury likelihood than rolling averages. British Journal of Sports Medicine. 2017;51(9):749–754."
+  year: 2017
+  kind: study
+  tier: 2
+  doi: 10.1136/bjsports-2016-097152
+  note: >
+    In professional Australian football, ratios built from exponentially
+    weighted moving averages were a more sensitive indicator of injury
+    likelihood than rolling-average ratios. Observational, one sport.
+
+triplan-load-ratio:
+  citation: "TriPlan source: shared/loadRatio.ts."
+  year: 2026
+  kind: app
+  tier: 0
+  path: shared/loadRatio.ts
+  note: >
+    The Fitness page's load dial shows fatigue (ATL) divided by fitness (CTL).
+    Below 0.8 reads "lighter than usual", 0.8 to 1.3 "usual", 1.3 to 1.5 "big
+    jump" and above 1.5 "very big jump". The cut-offs describe the size of the
+    change, not an injury-risk line.
+
+triplan-coach-rules:
+  citation: "TriPlan source: server/services/coachAgent/prompt.ts and shared/planRules.ts."
+  year: 2026
+  kind: app
+  tier: 0
+  path: shared/planRules.ts
+  note: >
+    The coach ramps fitness (CTL) by at most about 5–7 points a week. The plan
+    rules cap the week-to-week load increase at 18% in base, 12% in build and
+    peak, and 8% in taper and recovery weeks; at most 3 hard days a week.
+
+borszcz-2018:
+  citation: "Borszcz FK, Tramontin AF, Bossi AH, Carminatti LJ, Costa VP. Functional threshold power in cyclists: validity of the concept and physiological responses. International Journal of Sports Medicine. 2018;39(10):737–742."
+  year: 2018
+  kind: study
+  tier: 2
+  doi: 10.1055/s-0044-101546
+  note: >
+    23 trained cyclists. FTP from 95% of a 20-min test, a 60-min test and a lab
+    threshold agreed on average (bias 1 to 5 W) but differed a lot for
+    individuals (limits up to about 60 W). Time to exhaustion at the 20-min FTP
+    was 50.9 min on average, not an hour.
+
+jones-vanhatalo-2017:
+  citation: "Jones AM, Vanhatalo A. The 'critical power' concept: applications to sports performance with a focus on intermittent high-intensity exercise. Sports Medicine. 2017;47(Suppl 1):65–78."
+  year: 2017
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-017-0688-0
+  note: >
+    Power and the time it can be held follow a curve that levels off at
+    critical power (CP). Below CP, lactate and oxygen uptake settle; above it
+    they keep rising until you stop. Work above CP (W′) is a fixed reserve used
+    faster the further above CP you go.
+
+poole-2016:
+  citation: "Poole DC, Burnley M, Vanhatalo A, Rossiter HB, Jones AM. Critical power: an important fatigue threshold in exercise physiology. Medicine & Science in Sports & Exercise. 2016;48(11):2320–2334."
+  year: 2016
+  kind: review
+  tier: 2
+  doi: 10.1249/MSS.0000000000000939
+  note: >
+    The power–duration curve has the same shape across species and exercise
+    types. Two numbers describe it: critical power (or critical speed for
+    running) and W′, the work possible above it. Setting intensity relative to
+    CP lines up the body's responses better than lactate threshold or VO2max.
+
+galan-rioja-2020:
+  citation: "Galán-Rioja MÁ, González-Mohíno F, Poole DC, González-Ravé JM. Relative proximity of critical power and metabolic/ventilatory thresholds: systematic review and meta-analysis. Sports Medicine. 2020;50(10):1771–1783."
+  year: 2020
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1007/s40279-020-01314-8
+  note: >
+    9 studies, 104 people. CP correlated with lab thresholds but was not the
+    same number: maximal lactate steady state sat 11% below CP on average, the
+    first ventilatory threshold 30% below. Thresholds are not interchangeable.
+
+wakayoshi-1992:
+  citation: "Wakayoshi K, Ikuta K, Yoshida T, et al. Determination and validity of critical velocity as an index of swimming performance in the competitive swimmer. European Journal of Applied Physiology. 1992;64(2):153–157."
+  year: 1992
+  kind: study
+  tier: 2
+  doi: 10.1007/BF00717953
+  note: >
+    9 college swimmers in a flume. Distance and time to exhaustion fell on a
+    straight line; its slope, critical swimming velocity, worked as an index of
+    endurance swimming performance.
+
+wakayoshi-1993:
+  citation: "Wakayoshi K, Yoshida T, Udo M, et al. Does critical swimming velocity represent exercise intensity at maximal lactate steady state? European Journal of Applied Physiology. 1993;66(1):90–95."
+  year: 1993
+  kind: study
+  tier: 2
+  doi: 10.1007/BF00863406
+  note: >
+    8 swimmers. Critical velocity from just a maximal 200 m and 400 m matched
+    400 m race speed closely. Lactate held steady at 100% of it over 4 × 400 m,
+    fell at 98% and kept rising at 102%: close to maximal lactate steady state.
+
+triplan-thresholds:
+  citation: "TriPlan source: server/services/thresholds/math.ts (threshold detection)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: server/services/thresholds/math.ts
+  note: >
+    FTP = the higher of best 20 min × 0.95 and best 8 min × 0.90. CSS from a
+    200 and 400: speed = 200 m ÷ (t400 − t200). Critical speed from two
+    efforts: CS = Δdistance ÷ Δtime. LTHR = average HR over the last 10 min of
+    the best 20-min hard effort. Training efforts are rarely maximal, so each
+    estimate is treated as a lower bound.
+
+seiler-2010:
+  citation: "Seiler S. What is best practice for training intensity and duration distribution in endurance athletes? International Journal of Sports Physiology and Performance. 2010;5(3):276–291."
+  year: 2010
+  kind: review
+  tier: 2
+  doi: 10.1123/ijspp.5.3.276
+  note: >
+    Successful endurance athletes do about 80% of sessions at low intensity
+    (around 2 mM lactate) and about 20% with hard work near 90% of VO2max.
+    Adding more high-intensity work to already well-trained athletes shows no
+    convincing long-term gain.
+  why: The paper that made "80/20" mainstream, by the researcher who described it.
+
+achten-2003:
+  citation: "Achten J, Jeukendrup AE. Heart rate monitoring: applications and limitations. Sports Medicine. 2003;33(7):517–538."
+  year: 2003
+  kind: review
+  tier: 2
+  doi: 10.2165/00007256-200333070-00004
+  note: >
+    Heart rate is cheap and easy to use for setting intensity, but many things
+    move it besides effort. After overreaching, maximal HR is lower in almost
+    every study, while changes in submaximal HR are inconsistent.
+
+maunder-2021:
+  citation: "Maunder E, Seiler S, Mildenhall MJ, Kilding AE, Plews DJ. The importance of 'durability' in the physiological profiling of endurance athletes. Sports Medicine. 2021;51(8):1619–1628."
+  year: 2021
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-021-01459-0
+  note: >
+    Thresholds measured in rested athletes shift during prolonged exercise.
+    Defines durability as when, and by how much, those markers deteriorate over
+    a long session, and argues profiling should measure it.
+  why: Where "durability" got its definition.
+
+jones-2024:
+  citation: "Jones AM. The fourth dimension: physiological resilience as an independent determinant of endurance exercise performance. Journal of Physiology. 2024;602(17):4113–4128."
+  year: 2024
+  kind: review
+  tier: 2
+  doi: 10.1113/JP284205
+  note: >
+    VO2max, economy and threshold all deteriorate during long exercise. Critical
+    power can fall by about 10% on average after 2 h of heavy cycling, ranging
+    from under 1% to about 32% between people. Resilience is a fourth factor.
+
+triplan-durability:
+  citation: "TriPlan source: server/services/durability/metrics.ts and the activity Aerobic durability card."
+  year: 2026
+  kind: app
+  tier: 0
+  path: server/services/durability/metrics.ts
+  note: >
+    Efficiency = output ÷ heart rate (watts, or grade-adjusted speed for runs).
+    Decoupling = how much efficiency dropped from the first half to the second,
+    after a 10-min warm-up. Needs 90 min (bike) or 60 min (run). Labels: under
+    5% durable, 5–10% some drift, 10% or more faded. Interval sessions over-read.
+
+bosquet-2008:
+  citation: "Bosquet L, Merkari S, Arvisais D, Aubert AE. Is heart rate a convenient tool to monitor over-reaching? A systematic review of the literature. British Journal of Sports Medicine. 2008;42(9):709–714."
+  year: 2008
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1136/bjsm.2007.042200
+  note: >
+    In competitive athletes, short overload blocks (up to 2 weeks) moderately
+    raised resting HR and lowered maximal HR; longer blocks didn't change
+    resting HR. The shifts are small enough to sit inside day-to-day noise, so
+    read them alongside other signs.
+
+buchheit-2014:
+  citation: "Buchheit M. Monitoring training status with HR measures: do all roads lead to Rome? Frontiers in Physiology. 2014;5:73."
+  year: 2014
+  kind: review
+  tier: 2
+  doi: 10.3389/fphys.2014.00073
+  note: >
+    Most contradictions in HR monitoring come from method, not the measure.
+    Short, near-daily resting recordings and steady submaximal exercise HR are
+    the most useful markers, read against their measurement error and the
+    training context.
+
+walsh-2021:
+  citation: "Walsh NP, Halson SL, Sargent C, et al. Sleep and the athlete: narrative review and 2021 expert consensus recommendations. British Journal of Sports Medicine. 2021;55(7):356–368."
+  year: 2021
+  kind: consensus
+  tier: 1
+  doi: 10.1136/bjsports-2020-102025
+  note: >
+    Athletes often sleep under 7 hours. A night without sleep hurts performance;
+    the effect of 1 to 3 short nights is less clear. In the wider population,
+    habitually under 7 hours raises respiratory-infection risk. 7 to 9 hours
+    for everyone is unlikely ideal: individualise to the athlete's own need.
+  why: The current expert consensus on athletes' sleep, with a practical toolbox.
+
+chinoy-2021:
+  citation: "Chinoy ED, Cuellar JA, Huwa KE, et al. Performance of seven consumer sleep-tracking devices compared with polysomnography. Sleep. 2021;44(5):zsaa291."
+  year: 2021
+  kind: study
+  tier: 2
+  doi: 10.1093/sleep/zsaa291
+  note: >
+    34 adults, three nights in a sleep lab. Devices detected sleep well but
+    were poor at detecting wake, sleep stages were inconsistent, and accuracy
+    dropped on disrupted nights. The two Garmin devices did worse than the rest.
+
+de-zambotti-2019:
+  citation: "de Zambotti M, Cellini N, Goldstone A, Colrain IM, Baker FC. Wearable sleep technology in clinical and research settings. Medicine & Science in Sports & Exercise. 2019;51(7):1538–1557."
+  year: 2019
+  kind: review
+  tier: 2
+  doi: 10.1249/MSS.0000000000001947
+  note: >
+    Consumer sleep trackers use proprietary algorithms that change with
+    firmware updates, and validation is patchy. Promising for tracking sleep
+    over time, but not a replacement for clinical sleep testing.
+
+triplan-sleep:
+  citation: "TriPlan source: shared/readiness.ts (sleep part of readiness)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: shared/readiness.ts
+  note: >
+    Sleep counts 30% of readiness. TriPlan uses the watch's sleep score when
+    there is one; otherwise sleep duration against a 7.5-hour target.
+
+triplan-ride-cards:
+  citation: "TriPlan source: app/components/activity/insight/Durability.vue and Peaks.vue (ride analysis cards)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: app/components/activity/insight/Durability.vue
+  note: >
+    IF = NP ÷ FTP, so 1.0 is a threshold effort. VI = NP ÷ average power; the
+    activity card calls a VI under 1.05 very even, under 1.12 fairly steady,
+    and above that surgy, typical of hills or intervals.
+
+molina-garcia-2022:
+  citation: "Molina-Garcia P, Notbohm HL, Schumann M, et al. Validity of estimating the maximal oxygen consumption by consumer wearables: a systematic review with meta-analysis and expert statement of the INTERLIVE network. Sports Medicine. 2022;52(7):1577–1597."
+  year: 2022
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1007/s40279-021-01639-y
+  note: >
+    14 validation studies. Wearables that estimate VO2max from resting data
+    overestimated it (bias 2.17 ml/kg/min, limits −13.07 to 17.41). Those using
+    exercise data were unbiased on average (−0.09) but still varied a lot for
+    individuals (limits −9.92 to 9.74).
+  why: The best summary of how far to trust a watch's VO2max.
+
+firstbeat-te-2012:
+  citation: "Firstbeat Technologies. EPOC based training effect assessment. White paper. 2005, updated 2012."
+  year: 2012
+  kind: docs
+  tier: 4
+  url: https://www.firstbeat.com/wp-content/uploads/2015/10/white_paper_training_effect.pdf
+  note: >
+    Training effect estimates EPOC (the after-burn of a session) from heart rate,
+    then rates the session from 1 to 5 against your activity level: maintaining,
+    improving, highly improving, overreaching. A manufacturer's model, described
+    by its maker rather than tested independently.
+
+firstbeat-recovery-2012:
+  citation: "Firstbeat Technologies. Heart beat based recovery analysis for athletic training. White paper. 2009, updated 2012."
+  year: 2012
+  kind: docs
+  tier: 4
+  url: https://www.firstbeat.com/wp-content/uploads/2015/10/white_paper_recovery.pdf
+  note: >
+    Describes the HRV-based model behind Firstbeat's stress and recovery
+    readings: beat-to-beat heart data, especially during sleep, classified into
+    stress and recovery states and read against the person's own reference
+    values. The basis of Garmin's stress and Body Battery.
+
+heiderscheit-2011:
+  citation: "Heiderscheit BC, Chumanov ES, Michalski MP, Wille CM, Ryan MB. Effects of step rate manipulation on joint mechanics during running. Medicine & Science in Sports & Exercise. 2011;43(2):296–302."
+  year: 2011
+  kind: study
+  tier: 2
+  doi: 10.1249/MSS.0b013e3181ebedf4
+  note: >
+    45 recreational runners at a fixed speed with step rate changed by 5% and
+    10% either way. Raising step rate reduced the energy absorbed at the knee
+    and hip, suggesting small cadence increases may reduce joint loading.
+
+moore-2016:
+  citation: "Moore IS. Is there an economical running technique? A review of modifiable biomechanical factors affecting running economy. Sports Medicine. 2016;46(6):793–807."
+  year: 2016
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-016-0474-4
+  note: >
+    Running economy was better with a self-chosen stride length (or up to 3%
+    shorter), lower vertical oscillation and stiffer legs. Many other form
+    factors showed inconsistent links, and studies had recurring method problems.
+
+cerezuela-espejo-2021:
+  citation: "Cerezuela-Espejo V, Hernández-Belmonte A, Courel-Ibáñez J, et al. Are we ready to measure running power? Repeatability and concurrent validity of five commercial technologies. European Journal of Sport Science. 2021;21(3):341–350."
+  year: 2021
+  kind: study
+  tier: 2
+  doi: 10.1080/17461391.2020.1748117
+  note: >
+    12 trained runners, five running-power devices against oxygen uptake. Stryd
+    was the most repeatable (variation 4.3% or less) and tracked oxygen uptake
+    best; the other systems, Garmin's included, were less consistent. Readings
+    from different devices are not interchangeable.
+
+craig-1979:
+  citation: "Craig AB, Pendergast DR. Relationships of stroke rate, distance per stroke, and velocity in competitive swimming. Medicine and Science in Sports. 1979;11(3):278–283."
+  year: 1979
+  kind: study
+  tier: 2
+  url: https://pubmed.ncbi.nlm.nih.gov/522640/
+  note: >
+    Swimmers sped up by raising stroke rate while distance per stroke fell. In
+    front crawl, the fastest swimmers had the longest distance per stroke at
+    slow rates. Speed = stroke rate × distance per stroke.
+
+minetti-2002:
+  citation: "Minetti AE, Moia C, Roi GS, Susta D, Ferretti G. Energy cost of walking and running at extreme uphill and downhill slopes. Journal of Applied Physiology. 2002;93(3):1039–1046."
+  year: 2002
+  kind: study
+  tier: 2
+  doi: 10.1152/japplphysiol.01177.2001
+  note: >
+    10 runners on a treadmill from −45% to +45% slope. Running cost 3.40 J/kg/m
+    on the flat, rose to 18.93 at +45% and fell to a minimum of 1.73 at −20%
+    before rising again on steeper descents. The basis of most grade-adjusted pace.
+
+treff-2019:
+  citation: "Treff G, Winkert K, Sareban M, Steinacker JM, Sperlich B. The polarization-index: a simple calculation to distinguish polarized from non-polarized training intensity distributions. Frontiers in Physiology. 2019;10:707."
+  year: 2019
+  kind: model
+  tier: 2
+  doi: 10.3389/fphys.2019.00707
+  note: >
+    Polarization index = log10(zone 1 share ÷ zone 2 share × zone 3 share × 100),
+    using time in low, middle and high intensity. Above 2.00 counts as polarized.
+    A hypothesis paper proposing a definition, not an outcome study.
+
+stoggl-2014:
+  citation: "Stöggl T, Sperlich B. Polarized training has greater impact on key endurance variables than threshold, high intensity, or high volume training. Frontiers in Physiology. 2014;5:33."
+  year: 2014
+  kind: trial
+  tier: 2
+  doi: 10.3389/fphys.2014.00033
+  note: >
+    48 well-trained endurance athletes, 9 weeks, four training models. The
+    polarized group improved VO2peak most (11.7%); threshold-heavy and
+    high-volume training gave no further gains in key variables.
+
+pinot-2011:
+  citation: "Pinot J, Grappe F. The record power profile to assess performance in elite cyclists. International Journal of Sports Medicine. 2011;32(11):839–844."
+  year: 2011
+  kind: study
+  tier: 2
+  doi: 10.1055/s-0031-1279773
+  note: >
+    17 elite and pro cyclists over a 10-month season. Best power against
+    duration formed a smooth curve whose shape matched each rider's strengths:
+    sprinters highest at short durations, climbers in the middle.
+
+haddad-2017:
+  citation: "Haddad M, Stylianides G, Djaoui L, Dellal A, Chamari K. Session-RPE method for training load monitoring: validity, ecological usefulness, and influencing factors. Frontiers in Neuroscience. 2017;11:612."
+  year: 2017
+  kind: review
+  tier: 2
+  doi: 10.3389/fnins.2017.00612
+  note: >
+    36 studies checked session RPE (CR-10 rating × minutes) against other load
+    measures across sports, sexes and ages: valid, reliable and usable on its
+    own. Mood, environment and the rating's timing can shift RPE.
+
+triplan-technique:
+  citation: "TriPlan source: server/services/technique/analysis.ts (running form)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: server/services/technique/analysis.ts
+  note: >
+    Running dynamics change with speed, so each metric is regressed on your own
+    pace and judged by what pace doesn't explain. Runs under 3 km are skipped.
+    The run card warns when fewer than 15 earlier runs back the comparison.
+
+triplan-session-data:
+  citation: "TriPlan source: server/services/sync/normalize.ts and CLAUDE.md data notes."
+  year: 2026
+  kind: app
+  tier: 0
+  path: server/services/sync/normalize.ts
+  note: >
+    Paces use moving time; elapsed time is kept separately. Elevation prefers
+    the watch's own total ascent; intervals.icu's gain over-reads flat runs
+    about 3 times. RPE is 1–10; session RPE = RPE × minutes. Run power is the
+    watch's lap power; intervals.icu sends none. SWOLF uses only freestyle
+    lengths with strokes logged.
+
+triplan-records:
+  citation: "TriPlan source: server/services/records/ (PR wall)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: server/services/records/compute.ts
+  note: >
+    Bike power bests are re-derived from the power streams, because intervals.icu
+    curves truncate to whole watts. Swim bests faster than CSS by more than 35 s
+    per 100 m (100 m efforts) or 25 s (longer) are rejected as pool-length
+    glitches.
+
+# ─── Phase 2: start here, methodology, fuelling ──────────────────────────────
+
+meeusen-2013:
+  citation: "Meeusen R, Duclos M, Foster C, et al. Prevention, diagnosis, and treatment of the overtraining syndrome: joint consensus statement of the European College of Sport Science and the American College of Sports Medicine. Medicine & Science in Sports & Exercise. 2013;45(1):186–205."
+  year: 2013
+  kind: consensus
+  tier: 1
+  doi: 10.1249/MSS.0b013e318279a10a
+  note: >
+    Training must overload, but overload plus too little recovery backfires. A
+    short dip that bounces back after rest (functional overreaching) leads to
+    improvement; ignoring the balance leads to non-functional overreaching and
+    overtraining syndrome, diagnosed only after ruling out illness and low intake. Functional overreaching recovers in days to about two weeks; non-functional overreaching takes weeks to months; overtraining syndrome months or longer.
+  why: The consensus on how training stress turns into fitness, or into trouble.
+
+hawley-2014:
+  citation: "Hawley JA, Hargreaves M, Joyner MJ, Zierath JR. Integrative biology of exercise. Cell. 2014;159(4):738–749."
+  year: 2014
+  kind: review
+  tier: 2
+  doi: 10.1016/j.cell.2014.10.029
+  note: >
+    Exercise disturbs the body's balance in muscles and many other organs. The
+    integrated responses that restore that balance are what produce the health
+    and performance benefits of training.
+
+mujika-2000:
+  citation: "Mujika I, Padilla S. Detraining: loss of training-induced physiological and performance adaptations. Part I: short term insufficient training stimulus. Sports Medicine. 2000;30(2):79–87."
+  year: 2000
+  kind: review
+  tier: 2
+  doi: 10.2165/00007256-200030020-00002
+  note: >
+    With less than 4 weeks of too little training, highly trained athletes lose
+    VO2max and blood volume quickly, and lactate threshold and muscle oxidative
+    enzymes fall. Losses are more moderate in the recently trained.
+
+jamnick-2020:
+  citation: "Jamnick NA, Pettitt RW, Granata C, Pyne DB, Bishop DJ. An examination and critique of current methods to determine exercise intensity. Sports Medicine. 2020;50(10):1729–1756."
+  year: 2020
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-020-01322-8
+  note: >
+    Fixed percentages of VO2max, max heart rate or max power put people in
+    different intensity domains. Threshold anchors work better: the first
+    lactate or ventilatory threshold marks moderate to heavy, and critical
+    power or speed marks heavy to severe.
+
+etxebarria-2019:
+  citation: "Etxebarria N, Mujika I, Pyne DB. Training and competition readiness in triathlon. Sports. 2019;7(5):101."
+  year: 2019
+  kind: review
+  tier: 2
+  doi: 10.3390/sports7050101
+  note: >
+    Triathletes' many sessions raise the risk of injury, illness and excess
+    fatigue. Individual plans, periodization and work/rest balance limit lost
+    training; spread intensity sensibly, monitor both felt and measured load,
+    and add strength work to help avoid overuse injuries.
+
+rosenblat-2019:
+  citation: "Rosenblat MA, Perrotta AS, Vicenzino B. Polarized vs. threshold training intensity distribution on endurance sport performance: a systematic review and meta-analysis of randomized controlled trials. Journal of Strength and Conditioning Research. 2019;33(12):3491–3500."
+  year: 2019
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1519/JSC.0000000000002618
+  note: >
+    4 trials in trained athletes, 3 pooled. Polarized training beat threshold
+    training on time trials with a moderate effect (effect size −0.66). The
+    studies were few and of modest quality (4 to 5 out of 10).
+
+casado-2022:
+  citation: "Casado A, González-Mohíno F, González-Ravé JM, Foster C. Training periodization, methods, intensity distribution, and volume in highly trained and elite distance runners: a systematic review. International Journal of Sports Physiology and Performance. 2022;17(6):820–833."
+  year: 2022
+  kind: systematic-review
+  tier: 2
+  doi: 10.1123/ijspp.2021-0435
+  note: >
+    10 studies of elite distance runners. Most trained pyramidal: most time
+    easy, less at threshold, least above it. Threshold and interval sessions
+    each appeared at least once a week.
+
+mujika-padilla-2003:
+  citation: "Mujika I, Padilla S. Scientific bases for precompetition tapering strategies. Medicine & Science in Sports & Exercise. 2003;35(7):1182–1187."
+  year: 2003
+  kind: review
+  tier: 2
+  doi: 10.1249/01.MSS.0000074448.73931.11
+  note: >
+    Taper by keeping intensity, cutting volume by 60–90% and frequency by no
+    more than 20%, over 4 to more than 28 days; progressive cuts beat a sudden
+    drop. Performance typically improves about 3% (range 0.5–6.0%).
+  why: The classic review of how to taper.
+
+bosquet-2007:
+  citation: "Bosquet L, Montpetit J, Arvisais D, Mujika I. Effects of tapering on performance: a meta-analysis. Medicine & Science in Sports & Exercise. 2007;39(8):1358–1365."
+  year: 2007
+  kind: meta-analysis
+  tier: 1
+  doi: 10.1249/mss.0b013e31806010e0
+  note: >
+    27 studies in competitive athletes. The most effective taper lasted about 2
+    weeks and cut training volume by 41–60% in a progressive, exponential way.
+  why: The meta-analysis behind most taper advice.
+
+kiely-2012:
+  citation: "Kiely J. Periodization paradigms in the 21st century: evidence-led or tradition-driven? International Journal of Sports Physiology and Performance. 2012;7(3):242–250."
+  year: 2012
+  kind: review
+  tier: 2
+  doi: 10.1123/ijspp.7.3.242
+  note: >
+    Classic periodization models rest on old assumptions that are no longer
+    scientifically justified, and training responses vary widely between
+    people. Not a case to scrap periodization, but to apply it flexibly.
+
+raysmith-drew-2016:
+  citation: "Raysmith BP, Drew MK. Performance success or failure is influenced by weeks lost to injury and illness in elite Australian track and field athletes: a 5-year prospective study. Journal of Science and Medicine in Sport. 2016;19(10):778–783."
+  year: 2016
+  kind: study
+  tier: 2
+  doi: 10.1016/j.jsams.2015.12.515
+  note: >
+    33 international athletes over 5 seasons. Those who completed more than 80%
+    of planned training weeks were 7 times more likely to hit their performance
+    goal; training availability accounted for 86% of successful seasons.
+  why: The best evidence that turning up beats heroics.
+
+currell-2008:
+  citation: "Currell K, Jeukendrup AE. Validity, reliability and sensitivity of measures of sporting performance. Sports Medicine. 2008;38(4):297–316."
+  year: 2008
+  kind: review
+  tier: 2
+  doi: 10.2165/00007256-200838040-00003
+  note: >
+    Time trials mimic real performance and are reliable (coefficient of
+    variation under 5%); ride- or run-to-exhaustion tests are much less
+    reliable (over 10%). A good test is valid, reliable and sensitive.
+
+impey-2018:
+  citation: "Impey SG, Hearris MA, Hammond KM, et al. Fuel for the work required: a theoretical framework for carbohydrate periodization and the glycogen threshold hypothesis. Sports Medicine. 2018;48(5):1031–1048."
+  year: 2018
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-018-0867-7
+  note: >
+    Training with low carbohydrate boosts muscle signalling, but performance
+    improved in only 37% of 11 studies (63% no change). Proposes matching carbs
+    to each session's demands: enough to do the work, not more.
+  why: The framework behind "fuel for the work required".
+
+thomas-2016-daily:
+  citation: "Thomas DT, Erdman KA, Burke LM. Nutrition and Athletic Performance (ACSM/AND/DC joint position statement), daily carbohydrate targets. Medicine & Science in Sports & Exercise. 2016;48(3):543–568."
+  year: 2016
+  kind: consensus
+  tier: 1
+  doi: 10.1249/MSS.0000000000000852
+  note: >
+    Daily carbohydrate by load: light or skill work 3–5 g/kg body weight;
+    moderate programme (about 1 h a day) 5–7 g/kg; endurance programme (1 to 3 h
+    a day) 6–10 g/kg; extreme loads 8–12 g/kg.
+
+mountjoy-2023:
+  citation: "Mountjoy M, Ackerman KE, Bailey DM, et al. 2023 International Olympic Committee's (IOC) consensus statement on Relative Energy Deficiency in Sport (REDs). British Journal of Sports Medicine. 2023;57(17):1073–1097."
+  year: 2023
+  kind: consensus
+  tier: 1
+  doi: 10.1136/bjsports-2023-106994
+  note: >
+    Low energy availability, eating too little for the training done, harms
+    health and performance in women and men (REDs). Low carbohydrate
+    availability and mental health are increasingly recognised parts of it.
+  why: The current consensus on under-fuelling.
+
+jeukendrup-2017:
+  citation: "Jeukendrup AE. Training the gut for athletes. Sports Medicine. 2017;47(Suppl 1):101–110."
+  year: 2017
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-017-0690-6
+  note: >
+    The gut is adaptable: stomach emptying and comfort can be trained. A
+    high-carbohydrate diet increases the gut's glucose transporters (SGLT1),
+    raising carbohydrate absorption and oxidation during exercise.
+  why: The review that put gut training on the map.
+
+cox-2010:
+  citation: "Cox GR, Clark SA, Cox AJ, et al. Daily training with high carbohydrate availability increases exogenous carbohydrate oxidation during endurance cycling. Journal of Applied Physiology. 2010;109(1):126–134."
+  year: 2010
+  kind: trial
+  tier: 2
+  doi: 10.1152/japplphysiol.00950.2009
+  note: >
+    16 trained cyclists and triathletes, 28 days. Those taking carbohydrate
+    during daily training burned more ingested glucose afterwards (54.6 to 63.6
+    g over a steady ride); the low-carb group didn't change. Performance gains
+    were similar in both groups.
+
+sawka-2007:
+  citation: "American College of Sports Medicine; Sawka MN, Burke LM, Eichner ER, et al. Exercise and fluid replacement (position stand). Medicine & Science in Sports & Exercise. 2007;39(2):377–390."
+  year: 2007
+  kind: consensus
+  tier: 1
+  doi: 10.1249/mss.0b013e31802ca597
+  note: >
+    Drink to avoid losing more than 2% of body weight to sweat. Sweat rates and
+    sweat electrolytes vary a lot between people, so plans should be
+    individual; estimate sweat rate by weighing before and after exercise.
+
+hew-butler-2015:
+  citation: "Hew-Butler T, Rosner MH, Fowkes-Godek S, et al. Statement of the 3rd International Exercise-Associated Hyponatremia Consensus Development Conference, Carlsbad, California, 2015. British Journal of Sports Medicine. 2015;49(22):1432–1446."
+  year: 2015
+  kind: consensus
+  tier: 1
+  doi: 10.1136/bjsports-2015-095004
+  note: >
+    Exercise-associated hyponatraemia (blood sodium below 135 mmol/L) is mainly
+    caused by sustained overdrinking. Drinking to thirst limits that risk while
+    preventing excessive dehydration. Sodium can slow the fall but can't prevent
+    it when people overdrink. Severe signs: vomiting, headache, confusion.
+  why: The consensus that changed "drink before you're thirsty".
+
+schwellnus-2009:
+  citation: "Schwellnus MP. Cause of exercise associated muscle cramps (EAMC): altered neuromuscular control, dehydration or electrolyte depletion? British Journal of Sports Medicine. 2009;43(6):401–408."
+  year: 2009
+  kind: review
+  tier: 2
+  doi: 10.1136/bjsm.2008.050401
+  note: >
+    The dehydration and salt-loss theories of cramp rest on anecdotes, 18 case
+    reports and one study of 10 people; four prospective cohort studies don't
+    support them. Altered neuromuscular control from fatigue fits better.
+  why: Why "cramps = salt" is mostly a myth.
+
+baker-2017:
+  citation: "Baker LB. Sweating rate and sweat sodium concentration in athletes: a review of methodology and intra/interindividual variability. Sports Medicine. 2017;47(Suppl 1):111–128."
+  year: 2017
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-017-0691-5
+  note: >
+    Sweat rate and sweat sodium vary a lot between athletes and within one
+    athlete. Weight change before and after exercise is the simplest accurate
+    way to measure sweat rate; sweat sodium results depend on the test method.
+
+triplan-plan-rules:
+  citation: "TriPlan source: shared/planRules.ts (plan rules)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: shared/planRules.ts
+  note: >
+    The plan rules flag hard sessions on back-to-back days and allow at most 3
+    hard days a week. A run of 75 min or a ride of 150 min counts as long.
+
+# ─── Phase 3: recovery, racing, mind ─────────────────────────────────────────
+
+mah-2011:
+  citation: "Mah CD, Mah KE, Kezirian EJ, Dement WC. The effects of sleep extension on the athletic performance of collegiate basketball players. Sleep. 2011;34(7):943–950."
+  year: 2011
+  kind: study
+  tier: 2
+  doi: 10.5665/SLEEP.1132
+  note: >
+    11 varsity basketball players aimed for at least 10 h in bed for 5 to 7
+    weeks and slept about 110.9 min more a night. Sprint time fell from 16.2 to
+    15.5 s, free-throw and 3-point accuracy rose about 9%, and mood, alertness
+    and well-being improved. No control group.
+  why: The study that made "sleep extension" a performance tool.
+
+fullagar-2015:
+  citation: "Fullagar HH, Skorski S, Duffield R, et al. Sleep and athletic performance: the effects of sleep loss on exercise performance, and physiological and cognitive responses to exercise. Sports Medicine. 2015;45(2):161–186."
+  year: 2015
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-014-0260-0
+  note: >
+    Sleep loss before competition is common. Some maximal efforts survive it,
+    but sport-specific performance and thinking tend to suffer, and short or
+    poor sleep may unbalance the nervous system and immune function.
+
+prather-2015:
+  citation: "Prather AA, Janicki-Deverts D, Hall MH, Cohen S. Behaviorally assessed sleep and susceptibility to the common cold. Sleep. 2015;38(9):1353–1359."
+  year: 2015
+  kind: study
+  tier: 2
+  doi: 10.5665/sleep.4968
+  note: >
+    164 healthy adults had a week of sleep measured, then cold virus put in
+    their noses. Those sleeping under 5 h (odds ratio 4.50) or 5 to 6 h (4.24)
+    were more likely to catch a cold than those sleeping over 7 h; 6 to 7 h
+    was no different.
+
+javaloyes-2019:
+  citation: "Javaloyes A, Sarabia JM, Lamberts RP, Moya-Ramon M. Training prescription guided by heart-rate variability in cycling. International Journal of Sports Physiology and Performance. 2019;14(1):23–32."
+  year: 2019
+  kind: trial
+  tier: 2
+  doi: 10.1123/ijspp.2018-0122
+  note: >
+    17 well-trained cyclists, 8 weeks. The HRV-guided group improved peak power
+    (5.1%), threshold power (13.9%) and a 40-min time trial (7.3%); the fixed
+    plan group didn't improve significantly, though the groups didn't differ
+    statistically.
+
+duking-2021:
+  citation: "Düking P, Zinner C, Trabelsi K, et al. Monitoring and adapting endurance training on the basis of heart rate variability monitored by wearable technologies: a systematic review with meta-analysis. Journal of Science and Medicine in Sport. 2021;24(11):1180–1192."
+  year: 2021
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1016/j.jsams.2021.04.012
+  note: >
+    8 studies, 198 people. HRV-guided plans usually had fewer hard sessions.
+    They improved submaximal fitness markers more than fixed plans, but effects
+    on performance and VO2peak were small and not significant; there were
+    fewer non-responders.
+
+schwellnus-2016:
+  citation: "Schwellnus M, Soligard T, Alonso JM, et al. How much is too much? (Part 2) International Olympic Committee consensus statement on load in sport and risk of illness. British Journal of Sports Medicine. 2016;50(17):1043–1052."
+  year: 2016
+  kind: consensus
+  tier: 1
+  doi: 10.1136/bjsports-2016-096572
+  note: >
+    Poorly managed load, including rapid changes in training, packed race
+    calendars, psychological stress and travel, raises the risk of acute
+    illness and overtraining. Recommends managing load and monitoring
+    well-being and illness.
+
+snyders-2022:
+  citation: "Snyders C, Pyne DB, Sewry N, et al. Acute respiratory illness and return to sport: a systematic review and meta-analysis by a subgroup of the IOC consensus on 'acute respiratory illness in the athlete'. British Journal of Sports Medicine. 2022;56(4):223–231."
+  year: 2022
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1136/bjsports-2021-104719
+  note: >
+    54 studies, 31,065 athletes. Respiratory illness symptoms lasted 7.1 days
+    on average; in 80% of cases no training days were lost, and about 20% cost
+    more than a day.
+
+schwellnus-2022:
+  citation: "Schwellnus M, Adami PE, Bougault V, et al. International Olympic Committee (IOC) consensus statement on acute respiratory illness in athletes part 1: acute respiratory infections. British Journal of Sports Medicine. 2022;56(19):1066–1088."
+  year: 2022
+  kind: consensus
+  tier: 1
+  doi: 10.1136/bjsports-2022-105759
+  note: >
+    The IOC's clinical guide to respiratory infections in athletes: how they
+    present, how to manage them, the medical risks of exercising while
+    infected, and graded return-to-sport guidance.
+  why: The clinical reference for colds, flu and return to training.
+
+loucks-2003:
+  citation: "Loucks AB, Thuma JR. Luteinizing hormone pulsatility is disrupted at a threshold of energy availability in regularly menstruating women. Journal of Clinical Endocrinology & Metabolism. 2003;88(1):297–311."
+  year: 2003
+  kind: trial
+  tier: 2
+  doi: 10.1210/jc.2002-020369
+  note: >
+    29 women, 5 days of controlled diet and exercise. Reproductive hormone
+    pulses were normal at an energy availability of 30 kcal per kg of lean mass
+    a day, and disrupted below it.
+
+heikura-2018:
+  citation: "Heikura IA, Uusitalo ALT, Stellingwerff T, et al. Low energy availability is difficult to assess but outcomes have large impact on bone injury rates in elite distance athletes. International Journal of Sport Nutrition and Exercise Metabolism. 2018;28(4):403–411."
+  year: 2018
+  kind: study
+  tier: 2
+  doi: 10.1123/ijsnem.2017-0313
+  note: >
+    Elite distance runners and walkers. Women without periods and men with low
+    testosterone had lower bone density and about 4.5 times more bone injuries.
+    Energy availability itself was hard to measure from food and training diaries.
+
+abbiss-2008:
+  citation: "Abbiss CR, Laursen PB. Describing and understanding pacing strategies during athletic competition. Sports Medicine. 2008;38(3):239–252."
+  year: 2008
+  kind: review
+  tier: 2
+  doi: 10.2165/00007256-200838030-00004
+  note: >
+    For longer events, a more even distribution of pace tends to improve
+    performance. In ultra-endurance events over 4 hours, trained athletes
+    usually start fastest and slow progressively. Pace seems to be set in the
+    brain from body signals and the work still to come.
+
+wu-2015:
+  citation: "Wu SS, Peiffer JJ, Brisswalter J, Nosaka K, Lau WY, Abbiss CR. Pacing strategies during the swim, cycle and run disciplines of sprint, Olympic and half-Ironman triathlons. European Journal of Applied Physiology. 2015;115(5):1147–1154."
+  year: 2015
+  kind: study
+  tier: 2
+  doi: 10.1007/s00421-014-3096-2
+  note: >
+    8 trained triathletes raced all three distances. Swims were evenly paced.
+    In the half-Ironman, only 20.9% of bike time was over 10% above average
+    power (43.8% in the sprint). Runs were negative-split in the sprint and
+    slowed through the Olympic and half-Ironman.
+
+thomas-2016-race:
+  citation: "Thomas DT, Erdman KA, Burke LM. Nutrition and Athletic Performance (ACSM/AND/DC joint position statement), competition fuelling. Medicine & Science in Sports & Exercise. 2016;48(3):543–568."
+  year: 2016
+  kind: consensus
+  tier: 1
+  doi: 10.1249/MSS.0000000000000852
+  note: >
+    Carbohydrate loading for events over 90 min: 10–12 g/kg body weight per day
+    for 36–48 h. Before exercise over 60 min: 1–4 g/kg in the 1–4 h before.
+    Choose low-fibre, easy foods for gut comfort and practise the plan.
+
+marcora-2010:
+  citation: "Marcora SM, Staiano W. The limit to exercise tolerance in humans: mind over muscle? European Journal of Applied Physiology. 2010;109(4):763–770."
+  year: 2010
+  kind: study
+  tier: 2
+  doi: 10.1007/s00421-010-1418-6
+  note: >
+    10 fit men rode to exhaustion at 242 W (80% of peak power), then
+    immediately produced 731 W of maximal power: far more than the task
+    needed. Exhaustion was tied to perceived effort (r = −0.82), not muscles
+    that could no longer produce the power.
+  why: The experiment behind "the brain sets the limit".
+
+mccormick-2015:
+  citation: "McCormick A, Meijen C, Marcora S. Psychological determinants of whole-body endurance performance. Sports Medicine. 2015;45(7):997–1015."
+  year: 2015
+  kind: systematic-review
+  tier: 2
+  doi: 10.1007/s40279-015-0319-6
+  note: >
+    Systematic review of experiments: imagery, self-talk and goal setting
+    consistently improved endurance performance. Whether learning several
+    mental skills beats learning one is unclear.
+
+blanchfield-2014:
+  citation: "Blanchfield AW, Hardy J, De Morree HM, Staiano W, Marcora SM. Talking yourself out of exhaustion: the effects of self-talk on endurance performance. Medicine & Science in Sports & Exercise. 2014;46(5):998–1007."
+  year: 2014
+  kind: trial
+  tier: 2
+  doi: 10.1249/MSS.0000000000000184
+  note: >
+    24 people, 2 weeks of motivational self-talk practice. Time to exhaustion
+    at 80% of peak power rose from 637 to 750 s, and the effort felt easier;
+    the control group didn't change.
+
+van-cutsem-2017:
+  citation: "Van Cutsem J, Marcora S, De Pauw K, et al. The effects of mental fatigue on physical performance: a systematic review. Sports Medicine. 2017;47(8):1569–1588."
+  year: 2017
+  kind: systematic-review
+  tier: 2
+  doi: 10.1007/s40279-016-0672-0
+  note: >
+    11 studies. Mental fatigue from long, demanding thinking tasks reduced
+    endurance performance and made exercise feel harder, while heart rate,
+    lactate and oxygen uptake were unchanged. Strength and power were unaffected.
+
+# ─── Phase 4, batch 1: overreaching, returning, missed sessions, deloads,
+#     bricks, easy days, strength, heat ──────────────────────────────────────
+
+halson-2004:
+  citation: "Halson SL, Jeukendrup AE. Does overtraining exist? An analysis of overreaching and overtraining research. Sports Medicine. 2004;34(14):967–981."
+  year: 2004
+  kind: review
+  tier: 2
+  doi: 10.2165/00007256-200434140-00003
+  note: >
+    Most research has studied overreached, not overtrained, athletes.
+    Overreaching after intensified training needs about 2 weeks to recover;
+    overtraining syndrome, months to years. No reliable test yet separates
+    plain fatigue from overreaching or overtraining, and there's no hard
+    evidence that one always leads to the other.
+  why: A sober look at how little the labels can be told apart.
+
+aubry-2014:
+  citation: "Aubry A, Hausswirth C, Louis J, Coutts AJ, Le Meur Y. Functional overreaching: the key to peak performance during the taper? Medicine & Science in Sports & Exercise. 2014;46(9):1769–1777."
+  year: 2014
+  kind: trial
+  tier: 2
+  doi: 10.1249/MSS.0000000000000301
+  note: >
+    33 trained triathletes; 23 did a 3-week overload, then a 4-week taper. 11
+    became functionally overreached (performance down, fatigue high), 12 were
+    only acutely fatigued. The acutely fatigued group gained most after the
+    taper (2.6% more than the others). Infections: 70% of the overreached
+    group, 20% of the fatigued, 10% of controls.
+  why: The trial behind "tired is fine, overreached isn't".
+
+saw-2016:
+  citation: "Saw AE, Main LC, Gastin PB. Monitoring the athlete training response: subjective self-reported measures trump commonly used objective measures: a systematic review. British Journal of Sports Medicine. 2016;50(5):281–291."
+  year: 2016
+  kind: systematic-review
+  tier: 2
+  doi: 10.1136/bjsports-2015-094758
+  note: >
+    56 studies that measured athletes' well-being both ways. Self-reported
+    measures (mood, stress, soreness, fatigue) and objective ones (blood
+    markers, heart rate) generally didn't agree, and the self-reports tracked
+    both short- and long-term training load more sensitively and consistently.
+  why: Why your own ratings are worth logging.
+
+coyle-1984:
+  citation: "Coyle EF, Martin WH, Sinacore DR, Joyner MJ, Hagberg JM, Holloszy JO. Time course of loss of adaptations after stopping prolonged intense endurance training. Journal of Applied Physiology. 1984;57(6):1857–1864."
+  year: 1984
+  kind: study
+  tier: 2
+  doi: 10.1152/jappl.1984.57.6.1857
+  note: >
+    7 endurance-trained people stopped training completely. VO2max fell 7% in
+    the first 21 days, then levelled off after 56 days at 16% below where it
+    started, still above untrained people. Muscle aerobic enzymes fell with a
+    half-time of 12 days; capillaries didn't fall at all.
+  why: The classic time course of losing fitness.
+
+hickson-1981:
+  citation: "Hickson RC, Rosenkoetter MA. Reduced training frequencies and maintenance of increased aerobic power. Medicine & Science in Sports & Exercise. 1981;13(1):13–16."
+  year: 1981
+  kind: trial
+  tier: 2
+  url: https://pubmed.ncbi.nlm.nih.gov/7219129/
+  note: >
+    12 young adults trained 6 days a week for 10 weeks, then cut to 4 or 2 days
+    a week for 15 weeks, keeping the same intensity and session length. VO2max
+    stayed at its trained level in both groups: it takes more training to gain
+    fitness than to keep it.
+
+hickson-1985:
+  citation: "Hickson RC, Foster C, Pollock ML, Galassi TM, Rich S. Reduced training intensities and loss of aerobic power, endurance, and cardiac growth. Journal of Applied Physiology. 1985;58(2):492–499."
+  year: 1985
+  kind: trial
+  tier: 2
+  doi: 10.1152/jappl.1985.58.2.492
+  note: >
+    The companion study: after 10 weeks of training, cutting intensity by a
+    third or two-thirds for 15 weeks (same frequency and duration) lost VO2max,
+    and long endurance fell by 21% and 30%. Intensity is what keeps fitness
+    when training is reduced.
+
+bell-2023:
+  citation: "Bell L, Strafford BW, Coleman M, Androulakis Korakakis P, Nolan D. Integrating deloading into strength and physique sports training programmes: an international Delphi consensus approach. Sports Medicine – Open. 2023;9:87."
+  year: 2023
+  kind: consensus
+  tier: 3
+  doi: 10.1186/s40798-023-00633-0
+  note: >
+    Expert coaches (34 in round one, 21 by the end) agreed a definition: a
+    deload is a period of reduced training stress meant to lower physical and
+    mental fatigue, promote recovery and prepare for the next block. Deloading
+    is common but under-researched; this is expert opinion, not trial data.
+
+foster-1998:
+  citation: "Foster C. Monitoring training in athletes with reference to overtraining syndrome. Medicine & Science in Sports & Exercise. 1998;30(7):1164–1168."
+  year: 1998
+  kind: study
+  tier: 2
+  doi: 10.1097/00005768-199807000-00023
+  note: >
+    25 experienced athletes logged session RPE × minutes. Most illnesses came
+    when an athlete passed their own threshold of training strain: weekly load
+    multiplied by monotony (how little the daily load varied). Hard, unvarying
+    training was the risky pattern.
+
+triplan-deload:
+  citation: "TriPlan source: server/services/plan/skeleton.ts (plan skeleton)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: server/services/plan/skeleton.ts
+  note: >
+    Generated plans place a lighter week at the end of every build cycle: after
+    3 build weeks by default (also 2 or 4, or none for a steady ramp). A deload
+    week targets 65% of the usual hours (multiplier 0.65) and still holds real
+    sessions.
+
+millet-vleck-2000:
+  citation: "Millet GP, Vleck VE. Physiological and biomechanical adaptations to the cycle to run transition in Olympic triathlon: review and practical recommendations for training. British Journal of Sports Medicine. 2000;34(5):384–390."
+  year: 2000
+  kind: review
+  tier: 2
+  doi: 10.1136/bjsm.34.5.384
+  note: >
+    Running off the bike raises breathing and heart rate, and the energy cost
+    of running rises by 1.6% to 11.6%, more in less skilled triathletes. Most
+    running mechanics stay the same; a more forward-leaning trunk is the main
+    change. The higher an athlete is placed after the bike, the more a quick
+    transition and adjustment to running matter.
+  why: The review of what the bike does to your run.
+
+hue-1998:
+  citation: "Hue O, Le Gallais D, Chollet D, Boussana A, Préfaut C. The influence of prior cycling on biomechanical and cardiorespiratory response profiles during running in triathletes. European Journal of Applied Physiology. 1998;77(1–2):98–105."
+  year: 1998
+  kind: study
+  tier: 2
+  doi: 10.1007/s004210050306
+  note: >
+    7 triathletes ran 10 km at the same speed with and without a 40 km ride
+    first. Off the bike, oxygen use, breathing and heart rate were higher (HR
+    175 vs 168), most of all in the first minutes; stride length and frequency
+    didn't change.
+
+bonacci-2010:
+  citation: "Bonacci J, Blanch P, Chapman AR, Vicenzino B. Altered movement patterns but not muscle recruitment in moderately trained triathletes during running after cycling. Journal of Sports Sciences. 2010;28(13):1477–1487."
+  year: 2010
+  kind: study
+  tier: 2
+  doi: 10.1080/02640414.2010.514279
+  note: >
+    15 moderately trained triathletes ran after a 15-minute ride. Muscle
+    recruitment changed in only 1 of them; joint angles shifted in 5, and in 1
+    the change lasted beyond 5 minutes of running. Some athletes struggle to
+    find their normal stride straight off the bike.
+
+esteve-lanao-2007:
+  citation: "Esteve-Lanao J, Foster C, Seiler S, Lucia A. Impact of training intensity distribution on performance in endurance athletes. Journal of Strength and Conditioning Research. 2007;21(3):943–949."
+  year: 2007
+  kind: trial
+  tier: 2
+  doi: 10.1519/R-19725.1
+  note: >
+    12 sub-elite runners, 5 months, same amount of hard training (about 8%).
+    One group did about 80% of its time below the first threshold, the other
+    about 67%, with more in the middle zone. The easier group improved its
+    10.4 km race time more: 157 s against 121 s.
+  why: A rare controlled test of "more easy, less moderate".
+
+woltmann-2015:
+  citation: "Woltmann ML, Foster C, Porcari JP, et al. Evidence that the talk test can be used to regulate exercise intensity. Journal of Strength and Conditioning Research. 2015;29(5):1248–1254."
+  year: 2015
+  kind: study
+  tier: 2
+  doi: 10.1519/JSC.0000000000000811
+  note: >
+    16 active adults ran 30 minutes paced only by the talk test. Running at the
+    fastest pace where they could still talk comfortably gave heart rate,
+    lactate and effort suited to recovery or long sessions; where speech got
+    hard, intensity matched harder training.
+
+ronnestad-mujika-2014:
+  citation: "Rønnestad BR, Mujika I. Optimizing strength training for running and cycling endurance performance: a review. Scandinavian Journal of Medicine & Science in Sports. 2014;24(4):603–612."
+  year: 2014
+  kind: review
+  tier: 2
+  doi: 10.1111/sms.12104
+  note: >
+    Adding heavy or explosive strength training to endurance training improves
+    running economy; heavy strength training is the choice for cycling economy.
+    It can raise speed or power at VO2max and improve performance. Effects at
+    lactate threshold are mixed. Suggested reasons include better
+    neuromuscular efficiency and stiffer muscles and tendons.
+  why: The practical review for runners and cyclists.
+
+balsalobre-2016:
+  citation: "Balsalobre-Fernández C, Santos-Concejero J, Grivas GV. Effects of strength training on running economy in highly trained runners: a systematic review with meta-analysis of controlled trials. Journal of Strength and Conditioning Research. 2016;30(8):2361–2368."
+  year: 2016
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1519/JSC.0000000000001316
+  note: >
+    5 controlled trials, 93 high-level distance runners. Strength programmes
+    of 2–4 lower-body exercises plus jumps and short sprints, 2–3 times a week
+    for 8–12 weeks, gave a large improvement in running economy.
+
+lauersen-2014:
+  citation: "Lauersen JB, Bertelsen DM, Andersen LB. The effectiveness of exercise interventions to prevent sports injuries: a systematic review and meta-analysis of randomised controlled trials. British Journal of Sports Medicine. 2014;48(11):871–877."
+  year: 2014
+  kind: meta-analysis
+  tier: 1
+  doi: 10.1136/bjsports-2013-092538
+  note: >
+    25 trials, 26,610 people. Strength training cut sports injuries to less
+    than a third, and overuse injuries could be almost halved. Stretching had
+    no clear effect.
+
+racinais-2015:
+  citation: "Racinais S, Alonso JM, Coutts AJ, et al. Consensus recommendations on training and competing in the heat. British Journal of Sports Medicine. 2015;49(18):1164–1173."
+  year: 2015
+  kind: consensus
+  tier: 1
+  doi: 10.1136/bjsports-2015-094915
+  note: >
+    Heat strain impairs endurance. The most important step is to acclimatise:
+    repeated exercise in the heat over 1–2 weeks. Start hydrated, limit
+    dehydration, and use cooling (cold drinks, ice, vests) before and during
+    exercise.
+  why: The consensus on training and racing in the heat.
+
+periard-2015:
+  citation: "Périard JD, Racinais S, Sawka MN. Adaptations and mechanisms of human heat acclimation: applications for competitive athletes and sports. Scandinavian Journal of Medicine & Science in Sports. 2015;25(Suppl 1):20–38."
+  year: 2015
+  kind: review
+  tier: 2
+  doi: 10.1111/sms.12408
+  note: >
+    Heat acclimation improves sweating and skin blood flow, lowers body
+    temperature and heart rate strain, improves fluid balance and lowers the
+    risk of serious heat illness. How much you adapt depends on how hard, long
+    and often the heat sessions are, and on dry vs humid heat.
+
+tyler-2016:
+  citation: "Tyler CJ, Reeve T, Hodges GJ, Cheung SS. The effects of heat adaptation on physiology, perception and exercise performance in the heat: a meta-analysis. Sports Medicine. 2016;46(11):1699–1724."
+  year: 2016
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1007/s40279-016-0538-5
+  note: >
+    96 studies. Most heat programmes lasted 7–14 days. Heat adaptation gave a
+    moderate gain in performance in the heat; programmes under 14 days already
+    helped, longer ones helped most. It lowered core temperature and made
+    effort and heat feel easier.
+
+daanen-2018:
+  citation: "Daanen HAM, Racinais S, Périard JD. Heat acclimation decay and re-induction: a systematic review and meta-analysis. Sports Medicine. 2018;48(2):409–430."
+  year: 2018
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1007/s40279-017-0808-x
+  note: >
+    12 studies. 5 or more days of heat exposure are enough for heart rate and
+    core temperature to adapt. About 2.5% of those adaptations are lost per
+    day without heat, and re-acclimating is 8–12 times faster than the first
+    time.
+
+triplan-bricks:
+  citation: "TriPlan source: server/services/plan/generator.ts and shared/planRules.ts."
+  year: 2026
+  kind: app
+  tier: 0
+  path: server/services/plan/generator.ts
+  note: >
+    The plan generator schedules a brick (bike, then run) after the long ride
+    on build and peak weekends. The plan rules count a brick as a moderate
+    session, not an easy one.
+
+# ─── Phase 4, batch 2: race build-up and fuelling ────────────────────────────
+
+hawley-1997:
+  citation: "Hawley JA, Schabort EJ, Noakes TD, Dennis SC. Carbohydrate-loading and exercise performance: an update. Sports Medicine. 1997;24(2):73–81."
+  year: 1997
+  kind: review
+  tier: 2
+  doi: 10.2165/00007256-199724020-00001
+  note: >
+    Raising muscle glycogen above normal does nothing for efforts under 5
+    minutes or for steady running or cycling of 60 to 90 minutes, where plenty
+    of glycogen is left at the end. In events over 90 minutes it delays fatigue
+    by about 20%, and in races over a set distance high-carb diets improved
+    performance by 2 to 3%.
+  why: The review that sets out when loading helps and when it doesn't.
+
+bussau-2002:
+  citation: "Bussau VA, Fairchild TJ, Rao A, Steele P, Fournier PA. Carbohydrate loading in human muscle: an improved 1 day protocol. European Journal of Applied Physiology. 2002;87(3):290–295."
+  year: 2002
+  kind: study
+  tier: 2
+  doi: 10.1007/s00421-002-0621-5
+  note: >
+    8 endurance-trained men rested and ate 10 g of carbohydrate per kg body
+    weight a day. Muscle glycogen nearly doubled (95 to 180 mmol/kg) after just
+    1 day and didn't rise further over the next 2: with rest and enough carbs,
+    24 h is enough to fill the tank.
+
+rehrer-1992:
+  citation: "Rehrer NJ, van Kemenade M, Meester W, Brouns F, Saris WH. Gastrointestinal complaints in relation to dietary intake in triathletes. International Journal of Sport Nutrition. 1992;2(1):48–59."
+  year: 1992
+  kind: study
+  tier: 2
+  doi: 10.1123/ijsn.2.1.48
+  note: >
+    55 triathletes surveyed after a half-Ironman. Symptoms were worst on the
+    run. Everyone who ate within 30 min of the start vomited during the swim.
+    Those who vomited had eaten more fat and protein and mostly drank strongly
+    concentrated drinks; everyone with intestinal cramps had eaten a high-fibre
+    pre-race meal, against 10% of those without.
+
+de-oliveira-2014:
+  citation: "de Oliveira EP, Burini RC, Jeukendrup A. Gastrointestinal complaints during exercise: prevalence, etiology, and nutritional recommendations. Sports Medicine. 2014;44(Suppl 1):S79–S85."
+  year: 2014
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-014-0153-2
+  note: >
+    30–50% of endurance athletes get gut complaints. Most are mild, but some
+    (bleeding, ischaemic bowel) are serious. Causes are physiological (less
+    blood to the gut in hard efforts, worse when dehydrated), mechanical and
+    nutritional. Practising race nutrition and using mixed carbohydrates may
+    help.
+
+pfeiffer-2012:
+  citation: "Pfeiffer B, Stellingwerff T, Hodgson AB, et al. Nutritional intake and gastrointestinal problems during competitive endurance events. Medicine & Science in Sports & Exercise. 2012;44(2):344–351."
+  year: 2012
+  kind: study
+  tier: 2
+  doi: 10.1249/MSS.0b013e31822dc809
+  note: >
+    221 athletes across Ironmans, a 70.3, a marathon and bike races. Serious
+    gut symptoms hit about 31% in the Ironmans and 14% in the 70.3, and were
+    linked to a history of gut trouble. Carbs ranged from 6 to 136 g/h; more
+    carbs meant more nausea and wind, but also faster Ironman finishes.
+  why: Real race-day data on what athletes ate and how their guts coped.
+
+costa-2017:
+  citation: "Costa RJS, Snipe RMJ, Kitic CM, Gibson PR. Systematic review: exercise-induced gastrointestinal syndrome—implications for health and intestinal disease. Alimentary Pharmacology & Therapeutics. 2017;46(3):246–265."
+  year: 2017
+  kind: systematic-review
+  tier: 2
+  doi: 10.1111/apt.14157
+  note: >
+    Harder and longer exercise disturbs the gut more: slower emptying and
+    transit, poorer absorption, a leakier gut lining. About 2 hours at 60% of
+    VO2max seems to be where it becomes significant, whatever your fitness;
+    heat and running make it worse. The effects are reversible.
+
+guest-2021:
+  citation: "Guest NS, VanDusseldorp TA, Nelson MT, et al. International Society of Sports Nutrition position stand: caffeine and exercise performance. Journal of the International Society of Sports Nutrition. 2021;18(1):1."
+  year: 2021
+  kind: consensus
+  tier: 2
+  doi: 10.1186/s12970-020-00383-4
+  note: >
+    Caffeine improves endurance most consistently, though responses vary.
+    Effective doses are 3–6 mg per kg body weight, possibly as low as 2 mg/kg;
+    9 mg/kg brings frequent side effects without extra benefit. Usually taken
+    60 min before; gum acts faster. Genes, habitual intake, sleep and anxiety
+    shape the response.
+
+southward-2018:
+  citation: "Southward K, Rutherfurd-Markwick KJ, Ali A. The effect of acute caffeine ingestion on endurance performance: a systematic review and meta-analysis. Sports Medicine. 2018;48(8):1913–1928."
+  year: 2018
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1007/s40279-018-0939-8
+  note: >
+    44 placebo-controlled studies. Moderate doses (3–6 mg/kg) gave a small but
+    clear gain: about 2.9% more power and 2.3% faster time trials on average.
+    A few studies found people slower on caffeine, so individuals differ.
+
+drake-2013:
+  citation: "Drake C, Roehrs T, Shambroom J, Roth T. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. Journal of Clinical Sleep Medicine. 2013;9(11):1195–1200."
+  year: 2013
+  kind: trial
+  tier: 2
+  doi: 10.5664/jcsm.3170
+  note: >
+    400 mg of caffeine taken at bedtime, 3 hours or 6 hours before bed all
+    disturbed sleep compared with placebo, measured at home. Even 6 hours
+    before bed it cut sleep enough to matter, supporting no large doses within
+    6 hours of bedtime.
+
+jager-2017:
+  citation: "Jäger R, Kerksick CM, Campbell BI, et al. International Society of Sports Nutrition position stand: protein and exercise. Journal of the International Society of Sports Nutrition. 2017;14:20."
+  year: 2017
+  kind: consensus
+  tier: 2
+  doi: 10.1186/s12970-017-0177-8
+  note: >
+    1.4–2.0 g of protein per kg body weight a day is enough for most exercising
+    people. Per meal: about 0.25 g/kg, or 20–40 g, spread evenly every 3–4
+    hours. Timing around a session matters less than the daily total; whole
+    foods can cover it, supplements are a convenience.
+
+morton-2018:
+  citation: "Morton RW, Murphy KT, McKellar SR, et al. A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. British Journal of Sports Medicine. 2018;52(6):376–384."
+  year: 2018
+  kind: meta-analysis
+  tier: 1
+  doi: 10.1136/bjsports-2017-097608
+  note: >
+    49 trials, 1,863 people doing resistance training. Extra protein added a
+    little strength and muscle. Beyond a total of about 1.6 g per kg body
+    weight a day it added no more muscle. The effect shrank with age.
+
+areta-2013:
+  citation: "Areta JL, Burke LM, Ross ML, et al. Timing and distribution of protein ingestion during prolonged recovery from resistance exercise alters myofibrillar protein synthesis. Journal of Physiology. 2013;591(9):2319–2331."
+  year: 2013
+  kind: trial
+  tier: 2
+  doi: 10.1113/jphysiol.2012.244897
+  note: >
+    24 trained men took 80 g of protein over 12 hours after lifting: 10 g every
+    1.5 h, 20 g every 3 h, or 40 g every 6 h. 20 g every 3 h built the most
+    muscle protein.
+
+vickers-2016:
+  citation: "Vickers AJ, Vertosick EA. An empirical study of race times in recreational endurance runners. BMC Sports Science, Medicine and Rehabilitation. 2016;8:26."
+  year: 2016
+  kind: study
+  tier: 2
+  doi: 10.1186/s13102-016-0052-y
+  note: >
+    2,303 recreational runners. The Riegel formula (time₂ = time₁ ×
+    (distance₂ ÷ distance₁)^k, k about 1.06–1.07) predicted 10 km and half
+    marathon times well, but marathon times at least 10 minutes too fast for
+    half the runners. Adding weekly mileage gave a much better prediction.
+  why: Why race calculators flatter you over long distances.
+
+triplan-races:
+  citation: "TriPlan source: server/services/plan/skeleton.ts (race placement)."
+  year: 2026
+  kind: app
+  tier: 0
+  path: server/services/plan/skeleton.ts
+  note: >
+    A plan needs one A race. Only the A race gets a peak week and a taper week
+    before it. Every race week (A, B or C) drops to 40% of the usual hours
+    (multiplier 0.4), and the week after a race is a recovery week at 55%
+    (0.55), unless another race is close.
+
+neubauer-2008:
+  citation: "Neubauer O, König D, Wagner KH. Recovery after an Ironman triathlon: sustained inflammatory responses and muscular stress. European Journal of Applied Physiology. 2008;104(3):417–426."
+  year: 2008
+  kind: study
+  tier: 2
+  doi: 10.1007/s00421-008-0787-6
+  note: >
+    42 well-trained triathletes sampled before and 1, 5 and 19 days after an
+    Ironman. Muscle damage and inflammation markers soared and were still
+    raised 5 days later; by 19 days most were back to normal. Low-grade
+    inflammation for at least 5 days suggests muscles weren't fully recovered.
+
+nieman-1990:
+  citation: "Nieman DC, Johanssen LM, Lee JW, Arabatzis K. Infectious episodes in runners before and after the Los Angeles Marathon. Journal of Sports Medicine and Physical Fitness. 1990;30(3):316–328."
+  year: 1990
+  kind: study
+  tier: 2
+  url: https://pubmed.ncbi.nlm.nih.gov/2266764/
+  note: >
+    2,311 marathon applicants surveyed. In the week after the race, 12.9% of
+    runners reported an infection, against 2.2% of similar runners who didn't
+    race: about 6 times the odds. Heavy training (97 km a week or more) also
+    doubled the odds beforehand.
+
+# ─── Phase 4, batch 3: health ────────────────────────────────────────────────
+
+sim-2019:
+  citation: "Sim M, Garvican-Lewis LA, Cox GR, et al. Iron considerations for the athlete: a narrative review. European Journal of Applied Physiology. 2019;119(7):1463–1478."
+  year: 2019
+  kind: review
+  tier: 2
+  doi: 10.1007/s00421-019-04157-y
+  note: >
+    Iron carries oxygen and runs energy metabolism. Iron deficiency is common
+    in athletes: about 15–35% of female and 5–11% of male athlete groups.
+    Exercise raises hepcidin, the hormone that controls iron, one reason
+    athletes' iron balance is altered. Sex hormones, diet, training load and
+    altitude all play a part.
+
+clenin-2015:
+  citation: "Clénin G, Cordes M, Huber A, et al. Iron deficiency in sports: definition, influence on performance and therapy. Swiss Medical Weekly. 2015;145:w14196."
+  year: 2015
+  kind: consensus
+  tier: 2
+  doi: 10.4414/smw.2015.14196
+  note: >
+    Swiss expert consensus. Baseline tests: haemoglobin, haematocrit, MCV, MCH
+    and serum ferritin, repeated twice a year. In adults, ferritin below 15
+    µg/L means empty stores, 15–30 low; 30 is the cut-off. Aim for 50 before
+    altitude camps. Long-term iron with normal ferritin makes no sense and may
+    harm.
+  why: Clear cut-offs and which tests to ask for.
+
+burden-2015:
+  citation: "Burden RJ, Morton K, Richards T, Whyte GP, Pedlar CR. Is iron treatment beneficial in iron-deficient but non-anaemic (IDNA) endurance athletes? A systematic review and meta-analysis. British Journal of Sports Medicine. 2015;49(21):1389–1397."
+  year: 2015
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1136/bjsports-2014-093624
+  note: >
+    17 studies of endurance athletes low in iron but not anaemic. Iron
+    treatment raised ferritin and blood iron a lot and improved haemoglobin and
+    VO2max moderately.
+
+lopes-2012:
+  citation: "Lopes AD, Hespanhol Júnior LC, Yeung SS, Costa LO. What are the main running-related musculoskeletal injuries? A systematic review. Sports Medicine. 2012;42(10):891–905."
+  year: 2012
+  kind: systematic-review
+  tier: 2
+  doi: 10.1007/BF03262301
+  note: >
+    8 studies, 3,500 runners. The most common running injuries were medial
+    tibial stress syndrome (shin splints, up to 20.0% incidence), Achilles
+    tendinopathy (up to 10.9%) and plantar fasciitis (up to 10.0%). In
+    ultra-marathoners, Achilles and kneecap (patellofemoral) pain led.
+
+nielsen-2012:
+  citation: "Nielsen RO, Buist I, Sørensen H, Lind M, Rasmussen S. Training errors and running related injuries: a systematic review. International Journal of Sports Physical Therapy. 2012;7(1):58–75."
+  year: 2012
+  kind: systematic-review
+  tier: 2
+  url: https://pubmed.ncbi.nlm.nih.gov/22389869/
+  note: >
+    31 studies of runners. Results on volume, duration, intensity and frequency
+    conflicted, so it wasn't possible to say which training errors cause
+    running injuries. Study quality was mostly low.
+
+mcnulty-2020:
+  citation: "McNulty KL, Elliott-Sale KJ, Dolan E, et al. The effects of menstrual cycle phase on exercise performance in eumenorrheic women: a systematic review and meta-analysis. Sports Medicine. 2020;50(10):1813–1827."
+  year: 2020
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1007/s40279-020-01319-3
+  note: >
+    78 studies of women with regular cycles. Performance might be trivially
+    lower in the early follicular phase (around the period) than in other
+    phases. The effect was tiny, studies varied widely and quality was low, so
+    no general rules: a personal approach is recommended.
+  why: The biggest pooled look at the cycle and performance.
+
+bruinvels-2021:
+  citation: "Bruinvels G, Goldsmith E, Blagrove R, et al. Prevalence and frequency of menstrual cycle symptoms are associated with availability to train and compete: a study of 6812 exercising women recruited using the Strava exercise app. British Journal of Sports Medicine. 2021;55(8):438–443."
+  year: 2021
+  kind: study
+  tier: 2
+  doi: 10.1136/bjsports-2020-102792
+  note: >
+    6,812 exercising women not on combined hormonal contraception. The most
+    common symptoms were mood changes or anxiety (90.6%), tiredness (86.2%),
+    stomach cramps (84.2%) and breast pain (83.1%). More symptoms meant more
+    missed or changed training and missed events.
+
+barnes-2014:
+  citation: "Barnes MJ. Alcohol: impact on sports performance and recovery in male athletes. Sports Medicine. 2014;44(7):909–919."
+  year: 2014
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-014-0192-8
+  note: >
+    Heavy drinking after exercise may impair muscle repair, hormones, immune
+    function and protein synthesis; rehydration and glycogen refilling suffer
+    less. About 0.5 g of alcohol per kg body weight is unlikely to affect most
+    of recovery.
+
+parr-2014:
+  citation: "Parr EB, Camera DM, Areta JL, et al. Alcohol ingestion impairs maximal post-exercise rates of myofibrillar protein synthesis following a single bout of concurrent training. PLoS One. 2014;9(2):e88384."
+  year: 2014
+  kind: trial
+  tier: 2
+  doi: 10.1371/journal.pone.0088384
+  note: >
+    8 active men did weights plus cycling, then drank alcohol (1.5 g/kg, about
+    12 standard drinks) or not. Muscle protein synthesis was 24% lower with
+    alcohol plus protein and 37% lower with alcohol plus carbs.
+
+pietila-2018:
+  citation: "Pietilä J, Helander E, Korhonen I, et al. Acute effect of alcohol intake on cardiovascular autonomic regulation during the first hours of sleep in a large real-world sample of Finnish employees: observational study. JMIR Mental Health. 2018;5(1):e23."
+  year: 2018
+  kind: study
+  tier: 2
+  doi: 10.2196/mental.9519
+  note: >
+    4,098 people wore heart monitors at home. On drinking days, HRV-based
+    recovery in the first 3 hours of sleep fell by 9.3, 24.0 and 39.2
+    percentage points with low, moderate and high intake. Being active or young
+    didn't protect.
+
+dupuy-2018:
+  citation: "Dupuy O, Douzi W, Theurot D, Bosquet L, Dugué B. An evidence-based approach for choosing post-exercise recovery techniques to reduce markers of muscle damage, soreness, fatigue, and inflammation: a systematic review with meta-analysis. Frontiers in Physiology. 2018;9:403."
+  year: 2018
+  kind: meta-analysis
+  tier: 2
+  doi: 10.3389/fphys.2018.00403
+  note: >
+    99 studies. Active recovery, massage, compression, cold or contrast water
+    and cryotherapy reduced muscle soreness a little to a lot; other methods,
+    such as stretching, didn't. Massage worked best for soreness and fatigue;
+    compression and water immersion helped perceived fatigue.
+
+roberts-2015:
+  citation: "Roberts LA, Raastad T, Markworth JF, et al. Post-exercise cold water immersion attenuates acute anabolic signalling and long-term adaptations in muscle to strength training. Journal of Physiology. 2015;593(18):4285–4301."
+  year: 2015
+  kind: trial
+  tier: 2
+  doi: 10.1113/JP270570
+  note: >
+    21 active men strength-trained twice a week for 12 weeks, with 10 minutes
+    of cold water or an active cool-down after each session. Strength and
+    muscle grew more without the ice bath. Regular cold water after training
+    may blunt adaptation.
+
+maughan-2018:
+  citation: "Maughan RJ, Burke LM, Dvorak J, et al. IOC consensus statement: dietary supplements and the high-performance athlete. International Journal of Sport Nutrition and Exercise Metabolism. 2018;28(2):104–125."
+  year: 2018
+  kind: consensus
+  tier: 1
+  doi: 10.1123/ijsnem.2018-0020
+  note: >
+    Only a few performance supplements have good evidence: caffeine, creatine,
+    buffering agents (such as bicarbonate) and nitrate, and responses vary.
+    Assess the whole diet first; treat proven deficiencies; test supplements
+    in training; some products carry banned substances.
+  why: The IOC's verdict on what works and what's risky.
+
+geyer-2004:
+  citation: "Geyer H, Parr MK, Mareck U, et al. Analysis of non-hormonal nutritional supplements for anabolic-androgenic steroids: results of an international study. International Journal of Sports Medicine. 2004;25(2):124–129."
+  year: 2004
+  kind: study
+  tier: 2
+  doi: 10.1055/s-2004-819955
+  note: >
+    634 ordinary supplements (vitamins, minerals, amino acids and so on)
+    bought in 13 countries. 94 of them (14.8%) contained anabolic steroids not
+    on the label.
+
+tanaka-seals-2008:
+  citation: "Tanaka H, Seals DR. Endurance exercise performance in Masters athletes: age-associated changes and underlying physiological mechanisms. Journal of Physiology. 2008;586(1):55–63."
+  year: 2008
+  kind: review
+  tier: 2
+  doi: 10.1113/jphysiol.2007.141879
+  note: >
+    Peak endurance holds until about 35, falls modestly until 50–60, then
+    more steeply. Falling VO2max is the main reason; lactate threshold drops
+    too, but economy doesn't change in trained people. Much of the decline
+    comes from training less hard and less often.
+  why: The clearest summary of what age does to endurance.
+
+lepers-2013:
+  citation: "Lepers R, Knechtle B, Stapley PJ. Trends in triathlon performance: effects of sex and age. Sports Medicine. 2013;43(9):851–863."
+  year: 2013
+  kind: review
+  tier: 2
+  doi: 10.1007/s40279-013-0067-4
+  note: >
+    Elite races last about 2 h (Olympic distance: 1.5 km swim, 40 km bike,
+    10 km run) to 8 h (Ironman: 3.8 km, 180 km, 42 km).
+    Masters triathletes (over 40) are a growing share of the field, and their
+    performances have improved relative to younger athletes over the years. Triathlon times slow in a curve with
+    age; cycling declines less than running and swimming, and the decline is
+    steeper over the Ironman distance than shorter races.
+
+# ─── Phase 4, batch 4: myths and debates ─────────────────────────────────────
+
+gladden-2004:
+  citation: "Gladden LB. Lactate metabolism: a new paradigm for the third millennium. Journal of Physiology. 2004;558(1):5–30."
+  year: 2004
+  kind: review
+  tier: 2
+  doi: 10.1113/jphysiol.2003.058701
+  note: >
+    For most of the 20th century lactate was seen as a waste product and a
+    cause of fatigue. It is now known to be a mobile fuel that cells pass to
+    each other (the lactate shuttle) and burn aerobically. Its role in muscle
+    fatigue is being re-evaluated.
+  why: How lactate went from villain to fuel.
+
+robergs-2004:
+  citation: "Robergs RA, Ghiasvand F, Parker D. Biochemistry of exercise-induced metabolic acidosis. American Journal of Physiology: Regulatory, Integrative and Comparative Physiology. 2004;287(3):R502–R516."
+  year: 2004
+  kind: review
+  tier: 2
+  doi: 10.1152/ajpregu.00114.2004
+  note: >
+    There is no biochemical support for lactate production causing acidosis.
+    Lactate production slows acidosis rather than causing it; the acid comes
+    from other reactions, such as breaking down ATP faster than the
+    mitochondria can use the protons.
+
+cheung-2003:
+  citation: "Cheung K, Hume P, Maxwell L. Delayed onset muscle soreness: treatment strategies and performance factors. Sports Medicine. 2003;33(2):145–164."
+  year: 2003
+  kind: review
+  tier: 2
+  doi: 10.2165/00007256-200333020-00005
+  note: >
+    Delayed onset muscle soreness (DOMS) is most common when returning to
+    training or starting a new activity. Eccentric work (lowering, downhill
+    running) causes the most micro-injury. Six theories have been proposed,
+    lactic acid among them; muscle damage and inflammation, in combination,
+    best explain it.
+
+achten-2002:
+  citation: "Achten J, Gleeson M, Jeukendrup AE. Determination of the exercise intensity that elicits maximal fat oxidation. Medicine & Science in Sports & Exercise. 2002;34(1):92–97."
+  year: 2002
+  kind: study
+  tier: 2
+  doi: 10.1097/00005768-200201000-00015
+  note: >
+    18 moderately trained cyclists. Fat burning peaked at 64% of VO2max (74%
+    of max heart rate) and stayed within 10% of that peak between 55% and 72%
+    of VO2max. Above about 89% of VO2max, fat supplied almost none of the
+    energy.
+
+schoenfeld-2014:
+  citation: "Schoenfeld BJ, Aragon AA, Wilborn CD, Krieger JW, Sonmez GT. Body composition changes associated with fasted versus non-fasted aerobic exercise. Journal of the International Society of Sports Nutrition. 2014;11:54."
+  year: 2014
+  kind: trial
+  tier: 2
+  doi: 10.1186/s12970-014-0054-7
+  note: >
+    20 young women on a calorie deficit did 1 hour of steady cardio 3 days a
+    week for 4 weeks, either fasted or after a meal. Both groups lost weight
+    and fat, with no difference between them.
+
+lolli-2019:
+  citation: "Lolli L, Batterham AM, Hawkins R, et al. Mathematical coupling causes spurious correlation within the conventional acute-to-chronic workload ratio calculations. British Journal of Sports Medicine. 2019;53(15):921–922."
+  year: 2019
+  kind: study
+  tier: 2
+  doi: 10.1136/bjsports-2017-098110
+  note: >
+    In the usual acute:chronic workload ratio, the acute week is also part of
+    the chronic average, so the two are mathematically coupled. That coupling
+    alone creates correlations that look meaningful but aren't.
+
+schwellnus-2011:
+  citation: "Schwellnus MP, Drew N, Collins M. Increased running speed and previous cramps rather than dehydration or serum sodium changes predict exercise-associated muscle cramping: a prospective cohort study in 210 Ironman triathletes. British Journal of Sports Medicine. 2011;45(8):650–656."
+  year: 2011
+  kind: study
+  tier: 2
+  doi: 10.1136/bjsm.2010.078535
+  note: >
+    210 Ironman triathletes, 43 of whom cramped. Blood electrolytes and body
+    weight changes didn't differ between those who cramped and those who
+    didn't. Faster race times (and bike times) and a history of cramping were
+    the only independent risk factors.
+  why: The best race-day test of the salt theory.
+
+miller-2010:
+  citation: "Miller KC, Mack GW, Knight KL, et al. Reflex inhibition of electrically induced muscle cramps in hypohydrated humans. Medicine & Science in Sports & Exercise. 2010;42(5):953–961."
+  year: 2010
+  kind: trial
+  tier: 2
+  doi: 10.1249/MSS.0b013e3181c0647e
+  note: >
+    Dehydrated men had cramps triggered electrically. A swig of pickle juice
+    (1 mL per kg) cut cramp time by 49.1 s compared with water, but barely
+    changed blood composition 5 min later: too fast to be salt replacement,
+    pointing to a reflex from the mouth or throat.
+
+buist-2008:
+  citation: "Buist I, Bredeweg SW, van Mechelen W, et al. No effect of a graded training program on the number of running-related injuries in novice runners: a randomized controlled trial. American Journal of Sports Medicine. 2008;36(1):33–39."
+  year: 2008
+  kind: trial
+  tier: 2
+  doi: 10.1177/0363546507307505
+  note: >
+    532 novice runners training for a 6.7 km race. A 13-week programme built
+    on the 10% rule gave no fewer injuries than a standard 8-week programme:
+    20.8% against 20.3%.
+
+nielsen-2014:
+  citation: "Nielsen RØ, Parner ET, Nohr EA, et al. Excessive progression in weekly running distance and risk of running-related injuries: an association which varies according to type of injury. Journal of Orthopaedic & Sports Physical Therapy. 2014;44(10):739–747."
+  year: 2014
+  kind: study
+  tier: 2
+  doi: 10.2519/jospt.2014.5164
+  note: >
+    874 novice runners with GPS watches for a year. Overall injury rates didn't
+    differ between those increasing weekly distance by under 10%, 10–30% or
+    more than 30%. But more than 30% over 2 weeks was linked to more
+    distance-related injuries (hazard ratio 1.59, not quite significant).
+
+pope-2000:
+  citation: "Pope RP, Herbert RD, Kirwan JD, Graham BJ. A randomized trial of preexercise stretching for prevention of lower-limb injury. Medicine & Science in Sports & Exercise. 2000;32(2):271–277."
+  year: 2000
+  kind: trial
+  tier: 2
+  doi: 10.1097/00005768-200002000-00004
+  note: >
+    1,538 army recruits, 12 weeks. Adding one 20-second static stretch for each
+    of six leg muscle groups to the warm-up didn't meaningfully reduce
+    injuries: 158 in the stretch group, 175 in the control group. Fitness
+    predicted injury risk.
+
+behm-2016:
+  citation: "Behm DG, Blazevich AJ, Kay AD, McHugh M. Acute effects of muscle stretching on physical performance, range of motion, and injury incidence in healthy active individuals: a systematic review. Applied Physiology, Nutrition, and Metabolism. 2016;41(1):1–11."
+  year: 2016
+  kind: systematic-review
+  tier: 2
+  doi: 10.1139/apnm-2015-0235
+  note: >
+    Static stretching just before exercise cut performance a little (−3.7%),
+    more with holds of 60 s or longer per muscle (−4.6%) than shorter
+    (−1.1%); dynamic stretching helped slightly (+1.3%). Static stretching had
+    no clear effect on all-cause or overuse injuries. Range-of-motion gains
+    typically lasted under 30 min.
+
+esteve-lanao-2005:
+  citation: "Esteve-Lanao J, San Juan AF, Earnest CP, Foster C, Lucia A. How do endurance runners actually train? Relationship with competition performance. Medicine & Science in Sports & Exercise. 2005;37(3):496–504."
+  year: 2005
+  kind: study
+  tier: 2
+  doi: 10.1249/01.mss.0000155393.78744.86
+  note: >
+    8 sub-elite runners tracked for 6 months. Most of their time was easy
+    (about 71% below the first threshold), and the more easy time they
+    logged, the faster they raced: correlations of −0.79 and −0.97 with
+    short and long cross-country race times.
+
+carrier-2025:
+  citation: "Carrier B, Marten Chaves S, Navalta JW. Validation of aerobic capacity (VO2max) and pulse oximetry in wearable technology. Sensors. 2025;25(1):275."
+  year: 2025
+  kind: study
+  tier: 2
+  doi: 10.3390/s25010275
+  note: >
+    19 healthy adults. A Garmin fēnix 6's VO2max estimate was within about
+    7.05% of a lab test on average, meeting the study's accuracy bar. Its
+    blood-oxygen readings failed it.
+
+howard-2026:
+  citation: "Howard J, Ellis R, Fortner CK, Doyle JA, Otis J. Validity of the Garmin Forerunner 265 to predict VO2max and race performance times. Journal of Medical Engineering & Technology. 2026:1–12."
+  year: 2026
+  kind: study
+  tier: 2
+  doi: 10.1080/03091902.2026.2741912
+  note: >
+    20 runners, 12 weeks of half-marathon training. The watch's VO2max read
+    about 2.6–2.9 ml/kg/min too high, with a similar gap before and after.
+    Its half-marathon prediction was about 7.6 minutes too fast. Errors stayed
+    under 10%: fine for trends.
+
+# ─── Phase 4, batch 5: gear ──────────────────────────────────────────────────
+
+maier-2017:
+  citation: "Maier T, Schmid L, Müller B, Steiner T, Wehrlin JP. Accuracy of cycling power meters against a mathematical model of treadmill cycling. International Journal of Sports Medicine. 2017;38(6):456–461."
+  year: 2017
+  kind: study
+  tier: 2
+  doi: 10.1055/s-0043-102945
+  note: >
+    54 power meters from 9 brands, as used by 32 cyclists, checked against a
+    physics-based reference. On average they read 0.9% low, but spread widely
+    (SD 3.2%), and 6 were off by more than 5%. Precision ride to ride was
+    good (about 1.2%). Calibrating against a reference is advised.
+  why: How far off real-world power meters are.
+
+bouillod-2017:
+  citation: "Bouillod A, Pinot J, Soto-Romero G, Bertucci W, Grappe F. Validity, sensitivity, reproducibility, and robustness of the PowerTap, Stages, and Garmin Vector power meters in comparison with the SRM device. International Journal of Sports Physiology and Performance. 2017;12(8):1023–1030."
+  year: 2017
+  kind: study
+  tier: 2
+  doi: 10.1123/ijspp.2016-0436
+  note: >
+    Three power meters against an SRM. All were reproducible, but some read
+    about 4.5–5.1% low at certain intensities, one read 4.4% lower standing
+    than seated, and vibration (rough roads) lowered readings. Treat accuracy
+    with caution depending on conditions.
+
+gillinov-2017:
+  citation: "Gillinov S, Etiwy M, Wang R, et al. Variable accuracy of wearable heart rate monitors during aerobic exercise. Medicine & Science in Sports & Exercise. 2017;49(8):1697–1703."
+  year: 2017
+  kind: study
+  tier: 2
+  doi: 10.1249/MSS.0000000000001284
+  note: >
+    50 adults on a treadmill, bike and elliptical, against an ECG. A chest
+    strap agreed almost perfectly (0.996); wrist devices ranged from 0.92 down
+    to 0.67. All did well on the treadmill; on the bike only some were
+    acceptable, and none was accurate with arm movement on the elliptical.
+  why: The clearest head-to-head of strap vs wrist.
+
+bent-2020:
+  citation: "Bent B, Goldstein BA, Kibbe WA, Dunn JP. Investigating sources of inaccuracy in wearable optical heart rate sensors. npj Digital Medicine. 2020;3:18."
+  year: 2020
+  kind: study
+  tier: 2
+  doi: 10.1038/s41746-020-0226-6
+  note: >
+    Optical (wrist) heart rate errors come from skin type, motion and signal
+    crossover. Accuracy didn't differ significantly across skin tones, but did
+    between devices and activities: error during activity was about 30% higher
+    than at rest, and devices differed most when activity changed.
+
+gloersen-2018:
+  citation: "Gløersen Ø, Kocbach J, Gilgien M. Tracking performance in endurance racing sports: evaluation of the accuracy offered by three commercial GNSS receivers aimed at the sports market. Frontiers in Physiology. 2018;9:1425."
+  year: 2018
+  kind: study
+  tier: 2
+  doi: 10.3389/fphys.2018.01425
+  note: >
+    A 1-second (1 Hz) wrist GPS watch against survey-grade GPS on a ski
+    course: horizontal position errors of about 5.29 m, vertical precision
+    13.35 m and speed precision 0.66 m/s, several times worse than dedicated
+    10 Hz units.
+
+debraux-2011:
+  citation: "Debraux P, Grappe F, Manolova AV, Bertucci W. Aerodynamic drag in cycling: methods of assessment. Sports Biomechanics. 2011;10(3):197–218."
+  year: 2011
+  kind: review
+  tier: 2
+  doi: 10.1080/14763141.2011.592209
+  note: >
+    On flat ground above about 14 m/s (50 km/h), air resistance takes about 90%
+    of a cyclist's power. Drag depends on the effective frontal area: frontal
+    area times drag coefficient (CdA), set by the rider's position. Cheap field
+    methods give valid estimates against the wind tunnel.
+
+fintelman-2014:
+  citation: "Fintelman DM, Sterling M, Hemida H, Li FX. Optimal cycling time trial position models: aerodynamics versus power output and metabolic energy. Journal of Biomechanics. 2014;47(8):1894–1898."
+  year: 2014
+  kind: model
+  tier: 2
+  doi: 10.1016/j.jbiomech.2014.02.029
+  note: >
+    Data from 19 time-trial cyclists at torso angles of 0–24°. A lower torso
+    cuts drag but also power. The best angle depends on speed: aero gains
+    outweigh power losses above 46 km/h, a fully flat back is never optimal,
+    and below 30 km/h a more upright position is better.
+
+bini-2011:
+  citation: "Bini R, Hume PA, Croft JL. Effects of bicycle saddle height on knee injury risk and cycling performance. Sports Medicine. 2011;41(6):463–476."
+  year: 2011
+  kind: review
+  tier: 2
+  doi: 10.2165/11588740-000000000-00000
+  note: >
+    62 references. Methods for setting saddle height are varied and not well
+    established. A 5% change in saddle height changed knee angles by about 35%
+    and knee loads by 16%; evidence on injury risk is limited.
+
+hoogkamer-2018:
+  citation: "Hoogkamer W, Kipp S, Frank JH, et al. A comparison of the energetic cost of running in marathon racing shoes. Sports Medicine. 2018;48(4):1009–1019."
+  year: 2018
+  kind: trial
+  tier: 2
+  doi: 10.1007/s40279-017-0811-2
+  note: >
+    18 high-calibre runners at 14–18 km/h. Prototype carbon-plated shoes with
+    a new foam cut the energy cost of running by 4% on average against
+    established racing shoes, in all 18 runners. Funded by the shoe's maker.
+
+barnes-kilding-2019:
+  citation: "Barnes KR, Kilding AE. A randomized crossover study investigating the running economy of highly-trained male and female distance runners in marathon racing shoes versus track spikes. Sports Medicine. 2019;49(2):331–342."
+  year: 2019
+  kind: trial
+  tier: 2
+  doi: 10.1007/s40279-018-1012-3
+  note: >
+    24 highly trained men and women. The carbon-plated shoe improved running
+    economy by 4.2% against a standard racing shoe and 2.6% against track
+    spikes, but individual gains ranged from about 1.72% to 7.15%.
+
+hunter-2019:
+  citation: "Hunter I, McLeod A, Valentine D, et al. Running economy, mechanics, and marathon racing shoes. Journal of Sports Sciences. 2019;37(20):2367–2373."
+  year: 2019
+  kind: trial
+  tier: 2
+  doi: 10.1080/02640414.2019.1633837
+  note: >
+    19 runners at 4.44 m/s (about 3:45/km). The consumer carbon-plated shoe
+    used 2.8% and 1.9% less oxygen than two popular racing shoes. How much
+    each runner gained varied and was only partly explained by their running
+    mechanics.
+
+langley-2023:
+  citation: "Langley JO, Langley B. The effect of advanced footwear technology on elite male marathon race speed. European Journal of Applied Physiology. 2024;124(4):1143–1149."
+  year: 2023
+  kind: study
+  tier: 2
+  doi: 10.1007/s00421-023-05341-x
+  note: >
+    971 marathon performances by 99 world-class men, 2012–2021. In advanced
+    footwear they ran 1.0% faster, about 79 s over a marathon: smaller than
+    the lab economy gains predicted.
+
+# ─── Phase 4, batch 6: the mental side (research + books) ────────────────────
+
+hatzigeorgiadis-2011:
+  citation: "Hatzigeorgiadis A, Zourbanos N, Galanis E, Theodorakis Y. Self-talk and sports performance: a meta-analysis. Perspectives on Psychological Science. 2011;6(4):348–356."
+  year: 2011
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1177/1745691611413136
+  note: >
+    32 studies, 62 effect sizes. Self-talk interventions improved sport
+    performance by a moderate amount (effect size 0.48). They worked best for
+    fine-skill and newly learned tasks, instructional cues suited fine skills,
+    and programmes that practised self-talk beat one-off instructions.
+  why: The pooled evidence that what you say to yourself matters.
+
+brooks-2014:
+  citation: "Brooks AW. Get excited: reappraising pre-performance anxiety as excitement. Journal of Experimental Psychology: General. 2014;143(3):1144–1158."
+  year: 2014
+  kind: trial
+  tier: 2
+  doi: 10.1037/a0035325
+  note: >
+    Most people believe calming down is the best way to handle nerves. Across
+    experiments with singing, public speaking and maths, people who reframed
+    their nerves as excitement (for example saying "I am excited") felt more
+    excited, saw the task as an opportunity, and performed better than those
+    who tried to calm down.
+
+jamieson-2012:
+  citation: "Jamieson JP, Nock MK, Mendes WB. Mind over matter: reappraising arousal improves cardiovascular and cognitive responses to stress. Journal of Experimental Psychology: General. 2012;141(3):417–422."
+  year: 2012
+  kind: trial
+  tier: 2
+  doi: 10.1037/a0025719
+  note: >
+    People told that their racing heart during a stressful task was useful,
+    helping them perform, had healthier cardiovascular responses (a more
+    efficient heart, more relaxed blood vessels) and paid less attention to
+    negative information than controls.
+
+lochbaum-2026:
+  citation: "Lochbaum M, Arendt F. A meta-analysis of the CSAI-2 and CSAI-2R with objective sport performance from 1985–2026. Sports. 2026;14(8):334."
+  year: 2026
+  kind: meta-analysis
+  tier: 2
+  doi: 10.3390/sports14080334
+  note: >
+    48 studies, 3,659 athletes. Pre-competition worry, physical nerves and
+    self-confidence were all linked to performance in the directions theory
+    predicts, with small to medium effects, but results varied widely between
+    studies, so the scores say little about any one athlete on any one day.
+
+mosewich-2013:
+  citation: "Mosewich AD, Crocker PRE, Kowalski KC, DeLongis A. Applying self-compassion in sport: an intervention with women athletes. Journal of Sport & Exercise Psychology. 2013;35(5):514–524."
+  year: 2013
+  kind: trial
+  tier: 2
+  doi: 10.1123/jsep.35.5.514
+  note: >
+    51 self-critical university women athletes, randomly assigned. A 7-day
+    self-compassion programme (one teaching session plus writing exercises)
+    reduced self-criticism, rumination and concern over mistakes, with
+    moderate-to-strong effects at 1 week and still at 4 weeks.
+  why: A short, practical self-compassion programme that worked.
+
+kaushal-2015:
+  citation: "Kaushal N, Rhodes RE. Exercise habit formation in new gym members: a longitudinal study. Journal of Behavioral Medicine. 2015;38(4):652–663."
+  year: 2015
+  kind: study
+  tier: 2
+  doi: 10.1007/s10865-015-9640-7
+  note: >
+    111 new gym members followed for 12 weeks. At least 4 sessions a week for
+    6 weeks was the minimum to form an exercise habit. Consistency, keeping
+    the routine simple, the setting, and enjoying it predicted how strong the
+    habit became.
+
+gollwitzer-sheeran-2006:
+  citation: "Gollwitzer PM, Sheeran P. Implementation intentions and goal achievement: a meta-analysis of effects and processes. Advances in Experimental Social Psychology. 2006;38:69–119."
+  year: 2006
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1016/S0065-2601(06)38002-1
+  note: >
+    94 tests. Plans that spell out when, where and how ("if situation Y, then
+    I will do X") had a medium-to-large effect on reaching goals (d = 0.65).
+    They help people get started and stay on track when distractions come up.
+
+teixeira-2012:
+  citation: "Teixeira PJ, Carraça EV, Markland D, Silva MN, Ryan RM. Exercise, physical activity, and self-determination theory: a systematic review. International Journal of Behavioral Nutrition and Physical Activity. 2012;9:78."
+  year: 2012
+  kind: systematic-review
+  tier: 2
+  doi: 10.1186/1479-5868-9-78
+  note: >
+    66 studies. Exercising for reasons you own (autonomous motivation) was
+    consistently linked to exercising more. Valuing the benefits predicted
+    getting started; enjoying exercise for itself predicted keeping it up long
+    term.
+
+ivarsson-2017:
+  citation: "Ivarsson A, Johnson U, Andersen MB, et al. Psychosocial factors and sport injuries: meta-analyses for prediction and prevention. Sports Medicine. 2017;47(2):353–365."
+  year: 2017
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1007/s40279-016-0578-x
+  note: >
+    48 studies. How strongly athletes react to stress (r = 0.27) and how many
+    stressful life events they'd had (r = 0.13) were the psychological factors
+    most linked to injury. All 7 studies of psychological interventions saw
+    fewer injuries in the treated groups.
+
+stults-2014:
+  citation: "Stults-Kolehmainen MA, Bartholomew JB, Sinha R. Chronic psychological stress impairs recovery of muscular function and somatic sensations over a 96-hour period. Journal of Strength and Conditioning Research. 2014;28(7):2007–2017."
+  year: 2014
+  kind: study
+  tier: 2
+  doi: 10.1519/JSC.0000000000000335
+  note: >
+    31 students did a hard leg session. Over the next 96 hours, those with
+    more life stress recovered strength, energy, fatigue and soreness more
+    slowly, even after allowing for fitness and workload.
+
+hutchinson-2018:
+  citation: "Hutchinson A. Endure: Mind, Body, and the Curiously Elastic Limits of Human Performance. New York: William Morrow; 2018."
+  year: 2018
+  kind: book
+  tier: 3
+  isbn: "9780062499868"
+  note: >
+    A science journalist and former elite runner tours endurance research.
+    His case: the limits we hit are set by the brain weighing effort against
+    what we're willing to bear, not by a fixed physical wall. Chapters cover
+    pain, heat, thirst, fuel, oxygen and mental fatigue.
+  why: The most readable book on why your limits are partly in your head.
+
+fitzgerald-2015:
+  citation: "Fitzgerald M. How Bad Do You Want It? Mastering the Psychology of Mind over Muscle. Boulder, CO: VeloPress; 2015."
+  year: 2015
+  kind: book
+  tier: 3
+  isbn: "9781937715410"
+  note: >
+    Each chapter pairs a famous endurance race with a mental skill. The
+    thread: athletes slow or stop when effort feels more than they're willing
+    to bear, so coping skills that raise that tolerance (acceptance,
+    self-trust, letting go of outcomes) improve performance.
+  why: Race stories that make the psychology stick.
+
+marshall-paterson-2017:
+  citation: "Marshall S, Paterson L. The Brave Athlete: Calm the F*ck Down and Rise to the Occasion. Boulder, CO: VeloPress; 2017."
+  year: 2017
+  kind: book
+  tier: 3
+  isbn: "9781937715731"
+  note: >
+    A sport psychologist and a world-champion off-road triathlete write a
+    practical workbook for endurance athletes: why the mind gets in the way,
+    and exercises for self-doubt, nerves, self-talk, pain, confidence and
+    motivation.
+  why: Hands-on exercises, written for triathletes.
+
+clear-2018:
+  citation: "Clear J. Atomic Habits: Tiny Changes, Remarkable Results. New York: Avery; 2018."
+  year: 2018
+  kind: book
+  tier: 3
+  isbn: "9780735211292"
+  note: >
+    Small habits compound. Make the habit obvious, attractive, easy and
+    satisfying; shape your surroundings instead of relying on willpower; and
+    tie habits to who you want to be ("I'm someone who trains"). A popular
+    book drawing on research, not a research review.
+  why: The practical guide to building routines that last.
+
+stulberg-magness-2017:
+  citation: "Stulberg B, Magness S. Peak Performance: Elevate Your Game, Avoid Burnout, and Thrive with the New Science of Success. New York: Rodale; 2017."
+  year: 2017
+  kind: book
+  tier: 3
+  isbn: "9781623367930"
+  note: >
+    A writer and a running coach argue that growth in sport, work and life
+    follows one pattern: stress plus rest. Too much stress without rest leads
+    to burnout. Covers recovery, routines and having a purpose beyond results.
+  why: How to fit hard training into a full life without burning out.
+
+# ─── Phase 4, batch 6: methodology, start here, racing, nutrition ────────────
+
+costill-1985:
+  citation: "Costill DL, Kovaleski J, Porter D, et al. Energy expenditure during front crawl swimming: predicting success in middle-distance events. International Journal of Sports Medicine. 1985;6(5):266–270."
+  year: 1985
+  kind: study
+  tier: 2
+  doi: 10.1055/s-2008-1025849
+  note: >
+    39 competitive swimmers. The single best predictor of 400-yard front crawl
+    performance was distance per stroke (r = 0.88); adding VO2max raised it to
+    0.97. Stroke technique shapes the energy cost of swimming.
+
+lucia-2001:
+  citation: "Lucía A, Hoyos J, Chicharro JL. Preferred pedalling cadence in professional cycling. Medicine & Science in Sports & Exercise. 2001;33(8):1361–1366."
+  year: 2001
+  kind: study
+  tier: 2
+  doi: 10.1097/00005768-200108000-00018
+  note: >
+    7 professionals in Grand Tours chose about 90 rpm on flat stages and time
+    trials (89 and 92 rpm), higher than lab studies call most economical, but
+    about 70 rpm on long mountain climbs.
+
+foss-hallen-2004:
+  citation: "Foss Ø, Hallén J. The most economical cadence increases with increasing workload. European Journal of Applied Physiology. 2004;92(4–5):443–451."
+  year: 2004
+  kind: study
+  tier: 2
+  doi: 10.1007/s00421-004-1175-5
+  note: >
+    6 elite road cyclists at 60, 80, 100 and 120 rpm. The most economical
+    cadence rose with power, from 60 rpm at 0 W to 80 rpm at 350 W, and the
+    best short test performance came at the most economical cadence.
+
+hansen-ronnestad-2017:
+  citation: "Hansen EA, Rønnestad BR. Effects of cycling training at imposed low cadences: a systematic review. International Journal of Sports Physiology and Performance. 2017;12(9):1127–1136."
+  year: 2017
+  kind: systematic-review
+  tier: 2
+  doi: 10.1123/ijspp.2016-0574
+  note: >
+    7 studies. No strong evidence that training at low cadences (below the
+    cadence you'd choose) improves performance; some studies found freely
+    chosen cadence as good or better. Low-cadence bouts at moderate to hard
+    intensity are, at most, a tentative option.
+
+mieras-2014:
+  citation: "Mieras ME, Heesch MW, Slivka DR. Physiological and psychological responses to outdoor vs. laboratory cycling. Journal of Strength and Conditioning Research. 2014;28(8):2324–2329."
+  year: 2014
+  kind: trial
+  tier: 2
+  doi: 10.1519/JSC.0000000000000384
+  note: >
+    12 trained cyclists rode 40 km at the same perceived effort indoors and
+    outdoors. Outdoors they produced more power (208 vs 163 W) at a higher
+    heart rate (152 vs 143), with cooler skin. Indoors, the same effort gave
+    less power.
+
+jones-doust-1996:
+  citation: "Jones AM, Doust JH. A 1% treadmill grade most accurately reflects the energetic cost of outdoor running. Journal of Sports Sciences. 1996;14(4):321–327."
+  year: 1996
+  kind: study
+  tier: 2
+  doi: 10.1080/02640419608727717
+  note: >
+    9 trained runners. With no air resistance, treadmill running costs less
+    than road running at the same speed; a 1% incline matched the outdoor
+    energy cost at speeds of 2.92 to 5.0 m/s (about 5:42 to 3:20 per km).
+
+yeo-2008:
+  citation: "Yeo WK, Paton CD, Garnham AP, et al. Skeletal muscle adaptation and performance responses to once a day versus twice every second day endurance training regimens. Journal of Applied Physiology. 2008;105(5):1462–1470."
+  year: 2008
+  kind: trial
+  tier: 2
+  doi: 10.1152/japplphysiol.90882.2008
+  note: >
+    14 trained cyclists and triathletes, 3 weeks. Doing an endurance ride and
+    intervals 1–2 hours apart every second day raised some muscle adaptation
+    markers more than training once a day, but cut the quality of the
+    intervals; time-trial performance improved about 10% in both groups.
+
+wilson-2012:
+  citation: "Wilson JM, Marin PJ, Rhea MR, et al. Concurrent training: a meta-analysis examining interference of aerobic and resistance exercises. Journal of Strength and Conditioning Research. 2012;26(8):2293–2307."
+  year: 2012
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1519/JSC.0b013e31823a3e2d
+  note: >
+    21 studies. Adding endurance work to strength training reduced strength,
+    muscle and especially power gains. Running interfered with strength and
+    muscle gains; cycling didn't. More frequent and longer endurance sessions
+    interfered more.
+
+irwin-2013:
+  citation: "Irwin BC, Feltz DL, Kerr NL. Silence is golden: effect of encouragement in motivating the weak link in an online exercise video game. Journal of Medical Internet Research. 2013;15(6):e104."
+  year: 2013
+  kind: trial
+  tier: 2
+  doi: 10.2196/jmir.2551
+  note: >
+    115 people held plank exercises alone or as a team with an online
+    partner who was a bit stronger. Team members held on about 78.8 s longer
+    than those exercising alone. Encouragement from the stronger partner
+    reduced the gain.
+
+chatard-wilson-2003:
+  citation: "Chatard JC, Wilson B. Drafting distance in swimming. Medicine & Science in Sports & Exercise. 2003;35(7):1176–1181."
+  year: 2003
+  kind: study
+  tier: 2
+  doi: 10.1249/01.MSS.0000074564.06106.1F
+  note: >
+    11 swimmers at 95% of 1500 m pace. Swimming directly behind another
+    swimmer cut oxygen use, heart rate, lactate and perceived effort. Drag fell
+    21% at 0–50 cm behind the leader's toes, and 6–7% when swimming alongside
+    their hips (50–100 cm back from the hands).
+
+cordain-kopriva-1991:
+  citation: "Cordain L, Kopriva R. Wetsuits, body density and swimming performance. British Journal of Sports Medicine. 1991;25(1):31–33."
+  year: 1991
+  kind: study
+  tier: 2
+  doi: 10.1136/bjsm.25.1.31
+  note: >
+    14 competitive swimmers. Wetsuits cut 400 m times by 4.96% and 1500 m times
+    by 3.23%, mainly through buoyancy; leaner swimmers gained more.
+
+knechtle-2012:
+  citation: "Knechtle B, Rüst CA, Rosemann T, Lepers R. Age and gender differences in half-Ironman triathlon performances: the Ironman 70.3 Switzerland from 2007 to 2010. Open Access Journal of Sports Medicine. 2012;3:59–66."
+  year: 2012
+  kind: study
+  tier: 2
+  doi: 10.2147/OAJSM.S32922
+  note: >
+    The half-Ironman (Ironman 70.3) covers a 1.9 km swim, 90 km bike and 21.1
+    km run. Across 6,303 finishers, women were fastest between 25 and 39, men
+    between 18 and 39.
+
+papavassiliou-2019:
+  citation: "Papavassiliou T, Zacharogiannis E, Soultanakis H, Paradisis G, Dagli Pagotto F. Contribution of select physiological variables to sprint triathlon performance. Journal of Sports Medicine and Physical Fitness. 2019;59(8):1311–1318."
+  year: 2019
+  kind: study
+  tier: 2
+  doi: 10.23736/S0022-4707.19.09190-4
+  note: >
+    15 moderately trained triathletes raced a sprint triathlon (750 m swim,
+    20 km bike, 5 km run). VO2max on the bike and on the run was strongly
+    linked to overall race time.
+
+gulbin-gaffney-1999:
+  citation: "Gulbin JP, Gaffney PT. Ultraendurance triathlon participation: typical race preparation of lower level triathletes. Journal of Sports Medicine and Physical Fitness. 1999;39(1):12–15."
+  year: 1999
+  kind: study
+  tier: 2
+  url: https://pubmed.ncbi.nlm.nih.gov/10230162/
+  note: >
+    242 age-group finishers of Ironman Lanzarote. On average they had 6.0 years
+    of triathlon, prepared for 21.5 weeks and trained about 8.8 km swimming,
+    270 km cycling and 58.2 km running a week; mean finish 11.76 hours.
+    Finishing needed less training than earlier studies of faster athletes
+    suggested.
+
+burke-2017:
+  citation: "Burke LM, Ross ML, Garvican-Lewis LA, et al. Low carbohydrate, high fat diet impairs exercise economy and negates the performance benefit from intensified training in elite race walkers. Journal of Physiology. 2017;595(9):2785–2807."
+  year: 2017
+  kind: trial
+  tier: 2
+  doi: 10.1113/JP273230
+  note: >
+    Elite race walkers, 3 weeks of hard training on high-carb, periodised-carb
+    or ketogenic low-carb high-fat diets. Low-carb markedly increased fat
+    burning but made walking less economical; the carb groups improved 10 km
+    times by 6.6% and 5.3%, the low-carb group didn't improve.
+  why: The best-controlled test of keto in elite endurance athletes.
+
+aird-2018:
+  citation: "Aird TP, Davies RW, Carson BP. Effects of fasted vs fed-state exercise on performance and post-exercise metabolism: a systematic review and meta-analysis. Scandinavian Journal of Medicine & Science in Sports. 2018;28(5):1476–1493."
+  year: 2018
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1111/sms.13054
+  note: >
+    46 studies. Eating before exercise improved prolonged aerobic performance
+    but not shorter efforts. Fasted exercise raised fat use and some muscle
+    signals linked to adaptation; whether that improves performance long term
+    is unclear.
+
+# ─── Validation studies for the Measure-B explainers (11 Nov) ────────────────
+
+wallace-2014:
+  citation: "Wallace LK, Slattery KM, Coutts AJ. A comparison of methods for quantifying training load: relationships between modelled and actual training responses. European Journal of Applied Physiology. 2014;114(1):11–20."
+  year: 2014
+  kind: study
+  tier: 2
+  doi: 10.1007/s00421-013-2745-1
+  note: >
+    7 trained runners, 15 weeks. Feeding pace-based (rTSS), session-RPE or
+    heart-rate (TRIMP) load into a fitness–fatigue model, modelled performance
+    tracked each runner's real 1,500 m times (r = 0.70, 0.60 and 0.65). Modelled
+    fatigue matched HRV moderately. All three load methods were judged valid.
+  why: A direct test of whether the fitness–fatigue model follows real performance.
+
+sanders-2017:
+  citation: "Sanders D, Abt G, Hesselink MKC, Myers T, Akubat I. Methods of monitoring training load and their relationships to changes in fitness and performance in competitive road cyclists. International Journal of Sports Physiology and Performance. 2017;12(5):668–675."
+  year: 2017
+  kind: study
+  tier: 2
+  doi: 10.1123/ijspp.2016-0454
+  note: >
+    15 well-trained cyclists, 10 weeks. Every load method (TSS, several TRIMPs,
+    session RPE) was strongly linked to gains in power at fixed lactate levels
+    (r = 0.54–0.81). Power-based TSS (r = 0.75–0.79) and individualised TRIMP
+    (up to 0.81) were among the strongest.
+
+borszcz-2019:
+  citation: "Borszcz FK, Tramontin AF, Costa VP. Is the functional threshold power interchangeable with the maximal lactate steady state in trained cyclists? International Journal of Sports Physiology and Performance. 2019;14(8):1029–1035."
+  year: 2019
+  kind: study
+  tier: 2
+  doi: 10.1123/ijspp.2018-0572
+  note: >
+    15 trained cyclists. FTP (95% of a 20-minute test) agreed with the lab's
+    maximal lactate steady state on average (1.4% higher) and correlated
+    closely (r = 0.91), but limits of agreement were about ±9.2%, wider in the
+    less trained riders.
+
+wong-2022:
+  citation: "Wong S, Burnley M, Mauger A, Fenghua S, Hopker J. Functional threshold power is not a valid marker of the maximal metabolic steady state. Journal of Sports Sciences. 2022;40(23):2578–2584."
+  year: 2022
+  kind: study
+  tier: 2
+  doi: 10.1080/02640414.2023.2176045
+  note: >
+    13 cyclists rode to failure at FTP and 15 W above it. They lasted 33.7
+    minutes at FTP, not an hour, and lactate rose to about 6.7 mM. FTP behaved
+    more like a hard sustainable effort than a physiological threshold.
+
+dekerle-2005:
+  citation: "Dekerle J, Pelayo P, Clipet B, et al. Critical swimming speed does not represent the speed at maximal lactate steady state. International Journal of Sports Medicine. 2005;26(7):524–530."
+  year: 2005
+  kind: study
+  tier: 2
+  doi: 10.1055/s-2004-821227
+  note: >
+    8 well-trained swimmers. CSS (92.7% of maximal aerobic speed) was faster
+    than the lab's maximal lactate steady state (88.3%), and the two
+    disagreed too much to swap, though they were closely correlated (r =
+    0.87).
+
+plews-2017-devices:
+  citation: "Plews DJ, Scott B, Altini M, et al. Comparison of heart-rate-variability recording with smartphone photoplethysmography, Polar H7 chest strap, and electrocardiography. International Journal of Sports Physiology and Performance. 2017;12(10):1324–1328."
+  year: 2017
+  kind: study
+  tier: 2
+  doi: 10.1123/ijspp.2016-0668
+  note: >
+    29 healthy people at rest. rMSSD from a chest strap and from a smartphone
+    camera agreed with an ECG almost perfectly (differences trivial, typical
+    error about 6%).
+
+stone-2021:
+  citation: "Stone JD, Ulman HK, Tran K, et al. Assessing the accuracy of popular commercial technologies that measure resting heart rate and heart rate variability. Frontiers in Sports and Active Living. 2021;3:585870."
+  year: 2021
+  kind: study
+  tier: 2
+  doi: 10.3389/fspor.2021.585870
+  note: >
+    7 consumer devices against a multi-lead ECG, 148 trials. Most measured
+    resting heart rate accurately. For rMSSD (HRV), errors ranged from about
+    4.10% (HRV4Training) and 6.84% (Oura ring) to over 100% for a camera app:
+    HRV accuracy depends a lot on the device.

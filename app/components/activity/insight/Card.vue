@@ -7,6 +7,8 @@
 defineProps<{
   eyebrow: string
   tone?: 'positive' | 'warn' | 'danger' | 'neutral'
+  /** Learn article slug for a small "Why?" link under the card. */
+  why?: string
 }>()
 </script>
 
@@ -21,14 +23,15 @@ defineProps<{
       />
       {{ eyebrow }}
     </h3>
-    <div class="mt-2.5 font-display text-[26px] font-extrabold leading-[1.02] tracking-tight text-ink tnum">
+    <div v-if="$slots.headline" class="mt-2.5 font-display text-[26px] font-extrabold leading-[1.02] tracking-tight text-ink tnum">
       <slot name="headline" />
     </div>
-    <div v-if="$slots.default" class="mt-4 flex-1">
+    <div v-if="$slots.default" class="flex-1" :class="$slots.headline ? 'mt-4' : 'mt-3'">
       <slot />
     </div>
     <p v-if="$slots.note" class="mt-4 text-[12.5px] leading-relaxed text-ink-2">
       <slot name="note" />
     </p>
+    <LearnWhy v-if="why" :slug="why" class="mt-3 self-start" />
   </article>
 </template>

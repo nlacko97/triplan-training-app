@@ -116,7 +116,7 @@ const hero = computed(() => props.variant === 'hero')
       {{ hero ? 'Train better with a partner.' : 'Invite a training partner' }}
     </h2>
     <p :class="hero ? 'text-bg/75 text-[15px] mt-3 max-w-[46ch]' : 'text-mute text-[13px] mt-1.5'" class="leading-relaxed">
-      See each other's sessions, cheer with kudos, and plan the same workout with
+      See each other's sessions, react to each other's training, and plan the same workout with
       <span class="font-medium">your own paces and power</span>. You decide what each friend sees.
     </p>
 

@@ -48,6 +48,8 @@ const others = computed(() => {
   return list
 })
 const rs = computed(() => readinessState(props.day.readiness))
+/** Vitals that have a Learn explainer. */
+const TERM: Record<string, string> = { 'HRV (rMSSD)': 'hrv', 'Resting HR': 'resting-hr', Sleep: 'sleep-duration', 'Sleep score': 'sleep-score' }
 </script>
 
 <template>
@@ -72,7 +74,7 @@ const rs = computed(() => readinessState(props.day.readiness))
           </thead>
           <tbody>
             <tr v-for="r in vitals" :key="r.label" class="border-t border-line/60">
-              <td class="py-1.5 pr-3 text-mute">{{ r.label }}</td>
+              <td class="py-1.5 pr-3 text-mute"><MetricTerm v-if="TERM[r.label]" :k="TERM[r.label]!">{{ r.label }}</MetricTerm><template v-else>{{ r.label }}</template></td>
               <td class="py-1.5 pr-3 font-mono tnum">{{ r.value }}<span v-if="r.unit" class="text-mute-2 text-[11px] ml-1">{{ r.unit }}</span></td>
               <td class="py-1.5 pr-3 font-mono tnum text-mute">{{ r.ref ? diff(r, r.ref.mean7) : '—' }}</td>
               <td class="py-1.5 pr-3 font-mono tnum text-mute">

@@ -76,7 +76,7 @@ const stateLabel = computed(() => (props.value === null ? 'No data' : state.valu
       />
     </svg>
     <div class="absolute inset-0 flex flex-col items-center justify-center">
-      <div class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1">Readiness</div>
+      <div class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1"><MetricTerm k="readiness">Readiness</MetricTerm></div>
       <div
         class="font-display font-extrabold leading-none tracking-tight"
         :style="{ fontSize: `${size / 4}px`, color: stateColor }"
@@ -84,8 +84,8 @@ const stateLabel = computed(() => (props.value === null ? 'No data' : state.valu
         {{ value !== null ? Math.round(value) : '—' }}
       </div>
       <div
-        class="text-[11px] font-mono uppercase tracking-mono mt-2"
-        :style="{ color: stateColor }"
+        class="text-[10px] leading-tight text-center text-balance font-mono uppercase tracking-wide mt-2 px-2"
+        :style="{ color: stateColor, maxWidth: `${size * 0.62}px` }"
       >
         {{ stateLabel }}
       </div>

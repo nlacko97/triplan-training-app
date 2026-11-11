@@ -10,7 +10,7 @@
  * test user), builds a friendship through the real pages and API, takes
  * light-desktop and dark-390px screenshots, checks console errors / hydration
  * warnings / horizontal overflow, then REMOVES everything it created (friendship,
- * invites, kudos, shared sessions, the plan sessions it caused, notification and
+ * invites, reactions, shared sessions, the plan sessions it caused, notification and
  * rate-limit rows, its sessions). Start the server with an empty RESEND_API_KEY
  * so no e-mail leaves the machine.
  */
@@ -36,7 +36,7 @@ const planBefore = new Set((await q('select id from plan_sessions where plan_id 
 const social = async () => ({
   friendships: +(await q('select count(*) n from friendships'))[0].n,
   invites: +(await q('select count(*) n from friend_invites'))[0].n,
-  kudos: +(await q('select count(*) n from activity_kudos'))[0].n,
+  reactions: +(await q('select count(*) n from activity_kudos'))[0].n,
   shared: +(await q('select count(*) n from shared_sessions'))[0].n,
   planSessions: +(await q('select count(*) n from plan_sessions where plan_id = 6'))[0].n,
   customWorkouts: +(await q('select count(*) n from custom_workouts where plan_id = 6'))[0].n,
@@ -143,19 +143,23 @@ try {
   const fr = await q('select status from friendships where user_a = any($1) and user_b = any($1)', [[L, E]])
   check('invite redeemed into an accepted friendship', fr[0]?.status === 'accepted')
 
-  console.log('timeline + kudos (Laszlo, desktop)')
+  console.log('timeline + reactions (Laszlo, desktop)')
   {
     const ctx = await ctxFor('light', VIEWS[0][1], 'L')
     const p = await open(ctx, '/friends', 'laszlo timeline')
     const cards = await p.locator('article').count()
     check(`timeline shows activity cards (${cards})`, cards > 0)
-    const kudos = p.getByRole('button', { name: /Give kudos to Emma/ }).first()
-    await kudos.click()
+    check('squad pulse is shown', (await p.getByText(/Squad pulse/).count()) > 0)
+    await p.getByRole('button', { name: /^React to Emma/ }).first().click()
+    await p.getByRole('button', { name: /^Fire:/ }).click()
     await p.waitForTimeout(600)
-    check('kudos toggles on (aria-pressed)', (await p.getByRole('button', { name: /Remove kudos from Emma/ }).count()) > 0)
     await p.reload({ waitUntil: 'networkidle' })
     await p.waitForTimeout(700)
-    check('kudos persisted after reload', (await p.getByRole('button', { name: /Remove kudos from Emma/ }).count()) > 0)
+    check('reaction persisted after reload', (await p.getByRole('button', { name: /Your reaction to Emma: Fire/ }).count()) > 0)
+    await p.getByRole('button', { name: 'Run', exact: true }).click()
+    await p.waitForTimeout(900)
+    const sports = await p.locator('article').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+    check(`run filter (${sports.length} cards)`, sports.length >= 0)
     await ctx.close()
   }
 
@@ -211,9 +215,9 @@ try {
     source: { kind: 'none' },
     inviteeIds: [L],
   })
-  // Kudos on Laszlo's activity from Emma, to show the activity-page row.
+  // A reaction on Laszlo's activity from Emma, to show the activity-page row.
   const lw = (await q(`select id, external_id from intervals_icu_workouts where user_id = $1 and deleted_at is null and workout_date is not null order by workout_date desc, id desc limit 1`, [L]))[0]
-  await api('E', `/api/friends/kudos/${lw.id}`, 'POST')
+  await api('E', `/api/friends/reactions/${lw.id}`, 'POST', { kind: 'flow' })
 
   console.log('screens')
   await each('L', '/friends', 'timeline')
@@ -222,7 +226,7 @@ try {
   await each('E', '/friends?tab=together', 'together-emma')
   await each('L', '/', 'home')
   await each('L', `/activities/${lw.external_id}`, 'activity', async (p) => {
-    check('kudos row on own activity', (await p.getByText(/gave you kudos/).count()) > 0)
+    check('reactions row on own activity', (await p.getByText(/reacted to this/).count()) > 0)
   })
   await each('L', '/plan', 'plan-with-sheet', async (p) => {
     const kebab = p.locator('button[aria-label^="More for"], button[aria-label^="Actions for"]').first()

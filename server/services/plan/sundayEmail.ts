@@ -1,4 +1,5 @@
 import { appUrl } from '../notifications/send'
+import { ACCENT, INK, LINE, MUTE, esc } from '../notifications/emailKit'
 
 /**
  * The Sunday re-plan email: subject, plain text and a one-column HTML body.
@@ -6,18 +7,8 @@ import { appUrl } from '../notifications/send'
  * (email clients have no CSS variables) and uses inline styles only.
  */
 
-/** The app's accent (`--c-accent` in app/assets/css/main.css, light theme). */
-const ACCENT = '#CE281B'
-const INK = '#1a1a1a'
-const MUTE = '#6b6b6b'
-const LINE = '#e5e5e5'
-
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-function esc(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
 
 /** "10–16 Nov", or "28 Dec – 3 Jan" across a month. */
 export function weekRangeLabel(startIso: string, endIso: string): string {

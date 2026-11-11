@@ -15,7 +15,15 @@ Code: `shared/garminExport.ts` (mappers, FIT header reader, browser-safe), `serv
 
 Measured on the real export (357 activities): 339 recordings matched, 0 unmatched, 346/352 loads HR-based. Against intervals.icu for the same sessions: 274 matched by start time, 97 within ±2 load, total −10%. The gap is thresholds: no FTP / run pace / CSS history exists, so power and pace load fall back to HRSS. Accepting the threshold suggestions (detection runs at the end of the import) and recomputing closes most of it. The ≥ 99% parity goal is **not** met yet; seeding dated thresholds from the export's power zones and per-activity `lactateThresholdBpm` is the follow-up.
 
-Still open: per-user caps, a browser smoke test with the real zip in Chrome and Safari, privacy-page wording.
+**10 Nov 2026 fixes** (after the first real browser import, test user `jNY0J4YP4L0OvQOqDXQuW1Z8NKTj1bqN`):
+- Sleep was dropped: the browser posts UDS, sleep and HRV in separate batches and `importWellness` did insert-or-skip, so only the first part survived. Days written by the import are now merged (`mergeExportDay`); API-filled days are still left alone.
+- HRV: `healthStatusData.json` (overnight RMSSD, ~13 months) is now read. Its status/limits are Health Status's wide range, not HRV Status's balanced band, so only `lastNightAvg` is kept. Matches intervals.icu on 401 of 402 nights.
+- Resting HR: UDS `restingHeartRate` is a 7-day average; the day's value is `currentDayRestingHeartRate` (it also feeds HRSS).
+- Threshold history: `userBioMetrics.json` holds every dated change of Garmin's LTHR, lactate-threshold speed (×10 m/s) and cycling FTP (`sportId` 2). `exportBiometricsToThresholds` reduces it in the browser, `importThresholdHistory` writes `source = 'garmin_export'` rows before the recompute. 2026 load vs intervals went −27% → −11% (the rest is run pace load: intervals' stored threshold was too slow).
+- LTHR detection ran before onboarding stored max HR, so its 85 % gate was 0 and easy runs counted (159 bpm). It now falls back to the profile, Garmin's HR zone setup, then the second-highest session max HR (`lthrGateMaxHr`).
+- Repair an older import: `garmin-export-import.ts --user ID --dir DI_CONNECT --wellness-only`, then `--thresholds-only`, then `garmin-sync.ts --user ID --recompute-local`.
+
+Still open: per-user caps, a Safari smoke test, privacy-page wording, decoupling for Garmin rows (payload `decoupling` is null; intervals sends it), onboarding prefill of height / weight / max HR / FTP from the export.
 
 ## Why
 

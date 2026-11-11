@@ -13,3 +13,8 @@ export function requireAdmin(event: H3Event) {
   }
   return user
 }
+
+/** Non-throwing check for routes that serve everyone but show admins more. */
+export function isAdminUser(user: unknown): boolean {
+  return (user as { role?: string } | null)?.role === 'admin'
+}

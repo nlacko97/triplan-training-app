@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import { requireAuth } from '../../../utils/require-auth'
 import { useDb, schema } from '../../../db/client'
+import { getGarminAiConsent } from '../../../services/consent/garminAi'
 
 export default defineEventHandler(async (event) => {
   const user = requireAuth(event)
@@ -19,7 +20,9 @@ export default defineEventHandler(async (event) => {
     orderBy: [desc(schema.syncJobs.createdAt)],
     limit: 5,
   })
+  const aiConsent = await getGarminAiConsent(user.id)
   return {
+    aiConsent: { granted: aiConsent.granted, grantedAt: aiConsent.grantedAt },
     connected: config?.connected ?? false,
     mode: config?.mode ?? null,
     keyExpiresAt: config?.keyExpiresAt ?? null,

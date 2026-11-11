@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lte, ne } from 'drizzle-orm'
 import { getWorkoutSettings } from '../workouts/settings'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
@@ -11,6 +11,7 @@ import { listNotes } from '../notes/service'
 import { fetchRawIntervals, parseIntervalLaps } from '../replay/routes'
 import { buildCoachContext } from '../coach/context'
 import { loadGarminStreamFields } from '../garmin/activityStreams'
+import { loadAiDataPolicy } from '../consent/garminAi'
 import type { PlanSlice } from '../coach/types'
 import type { Activity } from '../sync/normalize'
 import type { FitSummary } from '../sync/fitSummary'
@@ -40,10 +41,27 @@ function toRecord(r: WorkoutRow): ActivityRecord {
   }
 }
 
-export async function createCoachData(userId: string, opts: { today?: string } = {}): Promise<CoachData> {
+export type CoachDataOptions = {
+  today?: string
+  /**
+   * 'auto' (default): drop Garmin-sourced rows unless the athlete allowed AI to
+   * read Garmin data (shared/consent.ts, Garmin agreement §15.10). Everything an
+   * AI reads goes through here, so this is the one place that enforces it.
+   * 'include': every row, for output only the athlete sees (debrief facts).
+   */
+  garmin?: 'auto' | 'include'
+}
+
+export async function createCoachData(userId: string, opts: CoachDataOptions = {}): Promise<CoachData> {
   const db = useDb()
-  const today = opts.today ?? (await userToday(userId))
   const W = schema.intervalsIcuWorkouts
+  const Wl = schema.intervalsIcuWellness
+  const [today, garminOk] = await Promise.all([
+    opts.today ?? userToday(userId),
+    opts.garmin === 'include' ? true : loadAiDataPolicy(userId).then((p) => p.useGarminData),
+  ])
+  /** Extra filter on workout queries when Garmin rows are off-limits. */
+  const sourceFilter = garminOk ? [] : [ne(W.source, 'garmin')]
   const workoutCols = { externalId: W.externalId, payload: W.payload, fitSummary: W.fitSummary, raw: W.raw }
   let creds: IntervalsIcuCredentials | null | undefined
   let slice: Promise<PlanSlice | null> | undefined
@@ -51,9 +69,10 @@ export async function createCoachData(userId: string, opts: { today?: string } =
   return {
     userId,
     today,
+    garminExcluded: !garminOk,
 
     async listActivities({ from, to, sport }) {
-      const where = [userLiveWorkouts(userId), gte(W.workoutDate, from), lte(W.workoutDate, to)]
+      const where = [userLiveWorkouts(userId), gte(W.workoutDate, from), lte(W.workoutDate, to), ...sourceFilter]
       if (sport) where.push(eq(W.sportType, sport))
       const rows = await db
         .select(workoutCols)
@@ -67,7 +86,7 @@ export async function createCoachData(userId: string, opts: { today?: string } =
       const [row] = await db
         .select(workoutCols)
         .from(W)
-        .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId)))
+        .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId), ...sourceFilter))
         .limit(1)
       return row ? toRecord(row) : null
     },
@@ -80,8 +99,8 @@ export async function createCoachData(userId: string, opts: { today?: string } =
         .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId)))
         .limit(1)
       if (!own) return null
-      // Garmin direct: the stored FIT file is the stream source.
-      if (own.source === 'garmin') return loadGarminStreamFields(userId, externalId, types)
+      // Garmin direct: the stored FIT file is the stream source (only with AI consent).
+      if (own.source === 'garmin') return garminOk ? loadGarminStreamFields(userId, externalId, types) : null
       if (creds === undefined) creds = await loadCredentials(db, userId)
       if (!creds) return null
       try {
@@ -95,16 +114,18 @@ export async function createCoachData(userId: string, opts: { today?: string } =
     },
 
     async listWellness(from, to) {
-      const Wl = schema.intervalsIcuWellness
+      const where = [eq(Wl.userId, userId), gte(Wl.entryDate, from), lte(Wl.entryDate, to)]
+      if (!garminOk) where.push(ne(Wl.source, 'garmin'))
       const rows = await db
         .select({ date: Wl.entryDate, payload: Wl.payload })
         .from(Wl)
-        .where(and(eq(Wl.userId, userId), gte(Wl.entryDate, from), lte(Wl.entryDate, to)))
+        .where(and(...where))
         .orderBy(asc(Wl.entryDate))
       return rows.map((r) => ({ date: String(r.date), payload: r.payload }))
     },
 
     async listGarminDays(from, to) {
+      if (!garminOk) return []
       const G = schema.garminDaily
       const rows = await db
         .select({ payload: G.payload })

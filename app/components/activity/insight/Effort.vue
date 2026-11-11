@@ -40,7 +40,7 @@ function block(n: number): string {
 </script>
 
 <template>
-  <ActivityInsightCard v-if="rpe !== null || feel" eyebrow="How it felt">
+  <ActivityInsightCard v-if="rpe !== null || feel" eyebrow="How it felt" why="session-rpe">
     <template #headline>
       <template v-if="rpe !== null">{{ Math.round(rpe) }}<span class="font-mono text-[12px] font-medium tracking-normal text-mute">/10 RPE</span></template>
       <span v-if="feel" class="ml-2 font-sans text-[15px] font-semibold tracking-normal" :class="feel.tone">{{ feel.label }}</span>

@@ -28,6 +28,9 @@ export const RATE_LIMITS = {
   planGenerationWeekly: { key: 'plan_generation_weekly', limit: 5, windowSeconds: 7 * DAY_SECONDS },
   syncManual: { key: 'manual_sync', limit: 10, windowSeconds: 3600 },
   weekFillDaily: { key: 'week_fill', limit: 6, windowSeconds: DAY_SECONDS },
+  friendRequestDaily: { key: 'friend_request', limit: 30, windowSeconds: DAY_SECONDS },
+  friendSearchHourly: { key: 'friend_search', limit: 120, windowSeconds: 3600 },
+  friendInviteDaily: { key: 'friend_invite', limit: 30, windowSeconds: DAY_SECONDS },
 } as const satisfies Record<string, RateLimitOptions>
 
 /**

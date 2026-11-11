@@ -112,14 +112,30 @@ export type MetricTrend = {
 
 export type InsightTone = 'positive' | 'warn' | 'info'
 
+export type InsightConfidence = 'very likely real' | 'likely real' | 'worth watching'
+
+/** Plain-language confidence from a test statistic (|t| or Mann-Kendall |Z|) or a correlation |r|. */
+export function insightConfidence(stat: { t?: number; z?: number; r?: number; n?: number }): InsightConfidence {
+  if (stat.r !== undefined) {
+    const r = Math.abs(stat.r)
+    return r >= 0.3 && (stat.n ?? 0) >= 60 ? 'very likely real' : r >= 0.2 ? 'likely real' : 'worth watching'
+  }
+  const v = Math.abs(stat.t ?? stat.z ?? 0)
+  return v >= 3.5 ? 'very likely real' : v >= 2.5 ? 'likely real' : 'worth watching'
+}
+
 export type Insight = {
   id: string
   tone: InsightTone
   title: string
-  /** Plain-language explanation with the numbers. */
+  /** Plain-language explanation (no test statistics: those go in `numbers`). */
   detail: string
   /** Sample size behind the claim. */
   n: number
+  /** How sure the pattern is, in words: shown as "very likely real · 31 readings". */
+  confidence?: InsightConfidence
+  /** The exact statistics (test, statistic, window), behind "The numbers". */
+  numbers?: string
   /** 0..1 ranking score. */
   strength: number
   category: 'baseline' | 'sleep' | 'load' | 'pattern' | 'fitness'

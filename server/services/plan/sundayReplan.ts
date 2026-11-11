@@ -6,6 +6,7 @@ import { getNotificationPrefs, notify, type NotifyResult } from '../notification
 import { listNotes } from '../notes/service'
 import { runWeeklyReview, weekStartOf } from '../review/service'
 import { fillWeek } from './weekFill'
+import { loadAiDataPolicy } from '../consent/garminAi'
 import { toApiDraft } from './weekCheck'
 import { buildSundayContext, type SundayContext, type SundayInput } from './sundayContext'
 import { buildSundayEmail, type EmailSession } from './sundayEmail'
@@ -193,7 +194,8 @@ export async function runSundayReplanForUser(userId: string, opts: SundayOpts = 
     orderBy: [desc(schema.planWeekDrafts.createdAt)],
   })
 
-  const fillable = await canFill(plan, nextWeek)
+  // No AI draft without Garmin AI consent (Garmin-primary athletes): the review-only email still goes out.
+  const fillable = (await loadAiDataPolicy(userId)).aiAvailable && (await canFill(plan, nextWeek))
   let draft: ApiWeekDraft | null = null
   let status: SundayStatus = 'review_only'
   if (waiting) {

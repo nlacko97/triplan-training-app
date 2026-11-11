@@ -48,16 +48,17 @@
     --c-sport-climbing: 139 105 20;
 
     /* Training-zone fills for workout charts (Z1 … Z7). Fills only, never text.
-       Ordinal, not categorical: bar height and the Z-labels carry the zone too,
-       so the yellow/orange/red neighbours (unavoidable for a zone ramp) are
-       never the only cue. Z7 is near-ink, as on intervals.icu. */
-    --c-zone-1: 63 143 208;
-    --c-zone-2: 46 154 88;
-    --c-zone-3: 201 164 0;
-    --c-zone-4: 232 102 26;
-    --c-zone-5: 196 26 85;
-    --c-zone-6: 142 74 208;
-    --c-zone-7: 44 40 56;
+       Garmin-style ramp: off-white, blue, green, yellow, red, then darkening
+       through crimson to purple. Ordinal, not categorical: bar height and the
+       Z-labels carry the zone too, so neighbouring warm hues are never the
+       only cue. Z1 is a warm grey on light so it still reads on white cards. */
+    --c-zone-1: 196 192 182;
+    --c-zone-2: 63 143 208;
+    --c-zone-3: 46 154 88;
+    --c-zone-4: 236 184 24;
+    --c-zone-5: 212 44 36;
+    --c-zone-6: 146 22 48;
+    --c-zone-7: 96 38 138;
 
     --sheen: rgba(255, 255, 255, 0.9);
     --grain: rgba(0, 0, 0, 0.04);
@@ -98,13 +99,13 @@
       --c-sport-basketball: 232 128 76;
       --c-sport-climbing: 196 156 60;
 
-      --c-zone-1: 90 159 220;
-      --c-zone-2: 68 173 108;
-      --c-zone-3: 216 180 42;
-      --c-zone-4: 240 122 52;
-      --c-zone-5: 236 74 116;
-      --c-zone-6: 173 114 230;
-      --c-zone-7: 216 210 236;
+      --c-zone-1: 232 228 218;
+      --c-zone-2: 90 159 220;
+      --c-zone-3: 68 173 108;
+      --c-zone-4: 240 196 52;
+      --c-zone-5: 244 84 72;
+      --c-zone-6: 186 44 72;
+      --c-zone-7: 158 96 220;
 
       --sheen: rgba(255, 255, 255, 0.04);
       --grain: rgba(255, 255, 255, 0.025);
@@ -142,13 +143,13 @@
     --c-sport-basketball: 232 128 76;
     --c-sport-climbing: 196 156 60;
 
-    --c-zone-1: 90 159 220;
-    --c-zone-2: 68 173 108;
-    --c-zone-3: 216 180 42;
-    --c-zone-4: 240 122 52;
-    --c-zone-5: 236 74 116;
-    --c-zone-6: 173 114 230;
-    --c-zone-7: 216 210 236;
+    --c-zone-1: 232 228 218;
+    --c-zone-2: 90 159 220;
+    --c-zone-3: 68 173 108;
+    --c-zone-4: 240 196 52;
+    --c-zone-5: 244 84 72;
+    --c-zone-6: 186 44 72;
+    --c-zone-7: 158 96 220;
 
     --sheen: rgba(255, 255, 255, 0.04);
     --grain: rgba(255, 255, 255, 0.025);
@@ -217,6 +218,26 @@
 }
 
 @layer utilities {
+  /* Thin, translucent scrollbar for the dark side rail: invisible until the
+     list actually scrolls, no track, no arrows. */
+  .rail-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  }
+  .rail-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .rail-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .rail-scroll::-webkit-scrollbar-thumb {
+    background: rgb(255 255 255 / 0.18);
+    border-radius: 9999px;
+  }
+  .rail-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgb(255 255 255 / 0.32);
+  }
+
   .font-display {
     font-family: 'Anybody', system-ui, sans-serif;
     font-variation-settings: 'wdth' 90;

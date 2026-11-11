@@ -46,6 +46,7 @@ const USER_TABLES = [
   'testing_history',
   'threshold_suggestions',
   'training_plans',
+  'user_consents',
   'weekly_checkins',
   'weekly_reviews',
   'workout_library',

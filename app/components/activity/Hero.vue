@@ -52,7 +52,8 @@ const elevation = computed(() => {
   return { text: `+${Math.round(g)} m`, src }
 })
 
-type Metric = { key: string; label: string; value: string; unit?: string; sub?: string }
+/** `term` / `subTerm` put a <MetricTerm> explainer on the label / the sub-line's metric. */
+type Metric = { key: string; label: string; value: string; unit?: string; sub?: string; term?: string; subTerm?: { k: string; label: string; value: string } }
 
 const metrics = computed<Metric[]>(() => {
   const x = a.value
@@ -69,9 +70,9 @@ const metrics = computed<Metric[]>(() => {
   if (sport.value === 'bike') {
     out.push(time)
     if (x.distanceM) out.push({ key: 'dist', label: 'Distance', value: km(x.distanceM), unit: 'km', sub: [movingSpeed.value ? `${(movingSpeed.value * 3.6).toFixed(1)} km/h` : null, elevation.value ? `${elevation.value.text} ${elevation.value.src}` : null].filter(Boolean).join(' · ') || undefined })
-    if (x.weightedAvgPower) out.push({ key: 'np', label: 'Normalized power', value: `${Math.round(x.weightedAvgPower)}`, unit: 'W', sub: x.avgPower ? `avg ${Math.round(x.avgPower)} W` : undefined })
+    if (x.weightedAvgPower) out.push({ key: 'np', label: 'Normalized power', term: 'np', value: `${Math.round(x.weightedAvgPower)}`, unit: 'W', sub: x.avgPower ? `avg ${Math.round(x.avgPower)} W` : undefined })
     else if (x.avgPower) out.push({ key: 'ap', label: 'Avg power', value: `${Math.round(x.avgPower)}`, unit: 'W' })
-    if (x.trainingLoad) out.push({ key: 'tss', label: 'Load', value: `${Math.round(x.trainingLoad)}`, unit: 'TSS', sub: x.intensity ? `IF ${x.intensity.toFixed(2)}` : undefined })
+    if (x.trainingLoad) out.push({ key: 'tss', label: 'Load', term: 'tss', value: `${Math.round(x.trainingLoad)}`, unit: 'TSS', subTerm: x.intensity ? { k: 'if', label: 'IF', value: x.intensity.toFixed(2) } : undefined })
     if (hr) out.push(hr)
   } else if (sport.value === 'run') {
     out.push(time)
@@ -79,19 +80,19 @@ const metrics = computed<Metric[]>(() => {
     if (movingSpeed.value) out.push({ key: 'pace', label: 'Moving pace', value: fmtPace(movingSpeed.value, 'run'), unit: '/km', sub: x.gradeAdjustedPaceSecondsPerKm ? `GAP ${fmtPace(1000 / x.gradeAdjustedPaceSecondsPerKm, 'run')}` : undefined })
     if (hr) out.push(hr)
     if (x.avgCadence) out.push({ key: 'cad', label: 'Cadence', value: `${Math.round(x.avgCadence * props.cadenceScale)}`, unit: 'spm', sub: x.trainingLoad ? `${Math.round(x.trainingLoad)} TSS` : undefined })
-    else if (x.trainingLoad) out.push({ key: 'tss', label: 'Load', value: `${Math.round(x.trainingLoad)}`, unit: 'TSS' })
+    else if (x.trainingLoad) out.push({ key: 'tss', label: 'Load', term: 'tss', value: `${Math.round(x.trainingLoad)}`, unit: 'TSS' })
   } else if (sport.value === 'swim') {
     out.push(time)
     if (x.distanceM) out.push({ key: 'dist', label: 'Distance', value: Math.round(x.distanceM).toLocaleString('en-US'), unit: 'm', sub: props.extras.lengths ? `${props.extras.lengths} lengths` : undefined })
     if (movingSpeed.value) out.push({ key: 'pace', label: 'Moving pace', value: fmtPace(movingSpeed.value, 'swim'), unit: '/100m', sub: props.extras.thresholdSpeed ? `CSS ${fmtPace(props.extras.thresholdSpeed, 'swim')}` : undefined })
     if (hr) out.push(hr)
     if (x.avgCadence) out.push({ key: 'spm', label: 'Stroke rate', value: `${Math.round(x.avgCadence)}`, unit: 'spm', sub: x.trainingLoad ? `${Math.round(x.trainingLoad)} TSS` : undefined })
-    else if (x.trainingLoad) out.push({ key: 'tss', label: 'Load', value: `${Math.round(x.trainingLoad)}`, unit: 'TSS' })
+    else if (x.trainingLoad) out.push({ key: 'tss', label: 'Load', term: 'tss', value: `${Math.round(x.trainingLoad)}`, unit: 'TSS' })
   } else {
     out.push(time)
     if (x.distanceM && x.distanceM > 100) out.push({ key: 'dist', label: 'Distance', value: km(x.distanceM), unit: 'km' })
     if (hr) out.push(hr)
-    if (x.trainingLoad) out.push({ key: 'tss', label: 'Load', value: `${Math.round(x.trainingLoad)}`, unit: 'TSS' })
+    if (x.trainingLoad) out.push({ key: 'tss', label: 'Load', term: 'tss', value: `${Math.round(x.trainingLoad)}`, unit: 'TSS' })
     if (x.perceivedExertion) out.push({ key: 'rpe', label: 'Effort', value: `${Math.round(x.perceivedExertion)}`, unit: '/10 RPE' })
   }
   return out
@@ -116,6 +117,15 @@ function fmtMin(min: number | null): string {
 }
 const toneClass: Record<string, string> = { positive: 'text-positive', warn: 'text-warn', danger: 'text-danger', neutral: 'text-mute' }
 const toneBg: Record<string, string> = { positive: 'bg-positive', warn: 'bg-warn', danger: 'bg-danger', neutral: 'bg-mute-2' }
+
+// The Learn article behind the verdict's session type ("Why?" next to the label).
+const verdictWhy = computed(() => {
+  const k = props.verdict?.kind
+  if (!k || k === 'strength' || k === 'other' || k === 'swim') return null
+  if (k === 'race') return 'pacing'
+  if (k === 'long') return 'long-sessions'
+  return 'intensity-zones'
+})
 </script>
 
 <template>
@@ -142,6 +152,7 @@ const toneBg: Record<string, string> = { positive: 'bg-positive', warn: 'bg-warn
         <div class="mb-1 flex items-center gap-2 text-[11px] font-mono uppercase tracking-mono">
           <span class="h-1.5 w-1.5 rounded-full" :class="toneBg[verdict.tone]" aria-hidden="true" />
           <span class="text-ink">{{ verdict.label }}</span>
+          <LearnWhy v-if="verdictWhy" :slug="verdictWhy" class="ml-1" />
         </div>
         <p class="text-[17px] font-medium leading-snug text-ink-2 md:text-[20px]">{{ verdict.headline }}</p>
       </template>
@@ -162,11 +173,12 @@ const toneBg: Record<string, string> = { positive: 'bg-positive', warn: 'bg-warn
           (metrics.length % 2 === 1 ? i === 0 || i % 2 === 1 : i % 2 === 0) ? 'pl-0' : 'pl-4',
         ]"
       >
-        <dt class="mb-1.5 text-[11px] font-mono uppercase tracking-mono text-mute">{{ m.label }}</dt>
+        <dt class="mb-1.5 text-[11px] font-mono uppercase tracking-mono text-mute"><MetricTerm v-if="m.term" :k="m.term">{{ m.label }}</MetricTerm><template v-else>{{ m.label }}</template></dt>
         <dd>
           <span class="font-display-x text-[34px] font-extrabold leading-none tracking-tight text-ink tnum md:text-[42px]">{{ m.value }}</span>
           <span v-if="m.unit" class="ml-1 text-[11px] font-mono text-mute">{{ m.unit }}</span>
-          <span v-if="m.sub" class="mt-1.5 block truncate text-[11px] font-mono text-mute-2 tnum">{{ m.sub }}</span>
+          <span v-if="m.subTerm" class="mt-1.5 block truncate text-[11px] font-mono text-mute-2 tnum"><MetricTerm :k="m.subTerm.k">{{ m.subTerm.label }}</MetricTerm> {{ m.subTerm.value }}</span>
+          <span v-else-if="m.sub" class="mt-1.5 block truncate text-[11px] font-mono text-mute-2 tnum">{{ m.sub }}</span>
         </dd>
       </div>
     </dl>

@@ -9,6 +9,15 @@
         "dev"
       ],
       "port": 3000
+    },
+    {
+      "name": "prod-build",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PORT=3123 node --env-file=.env .output/server/index.mjs"
+      ],
+      "port": 3123
     }
   ]
 }

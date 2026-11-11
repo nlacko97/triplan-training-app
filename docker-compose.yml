@@ -18,5 +18,17 @@ services:
       timeout: 5s
       retries: 5
 
+  # Dev inbox: the app sends over SMTP to :1025 when SMTP_URL=smtp://localhost:1025,
+  # and every email shows up at http://localhost:8025. Nothing leaves the machine.
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: triplan-v3-mailpit
+    restart: unless-stopped
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+    environment:
+      MP_MAX_MESSAGES: 500
+
 volumes:
   triplan_v3_postgres_data:

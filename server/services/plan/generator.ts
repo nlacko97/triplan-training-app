@@ -3,6 +3,7 @@ import { eq, and } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb, schema } from '../../db/client'
 import { useOpenAi } from './openai'
+import { assertAiAvailable } from '../consent/garminAi'
 import { buildContext, type GenerationContext } from './context'
 import { addDays, isoDate, parseISO } from './date'
 import {
@@ -70,6 +71,7 @@ export async function generatePlan(
   userId: string,
   rawInput: unknown,
 ): Promise<GeneratedPlanResult> {
+  await assertAiAvailable(userId)
   const input = planGenerationInputSchema.parse(rawInput)
   const { ctx, metrics } = await loadContext(userId, input)
 

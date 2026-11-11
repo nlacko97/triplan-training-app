@@ -66,7 +66,7 @@ useHead({ title: 'Records' })
 <template>
   <header class="pt-5 pb-5 flex items-end justify-between gap-3 flex-wrap">
     <div>
-      <UiMonoLabel class="mb-2">Personal bests</UiMonoLabel>
+      <UiMonoLabel class="mb-2"><MetricTerm k="personal-records">Personal bests</MetricTerm></UiMonoLabel>
       <h1 class="font-display font-extrabold text-[28px] md:text-[34px] leading-[1] tracking-tight">Records</h1>
       <p v-if="data" class="mt-2 text-[13px] text-mute">
         {{ data.season.label }} season vs all-time<template v-if="newCount">

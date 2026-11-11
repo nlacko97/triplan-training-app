@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { primaryNavItems, secondaryNavItems, adminNavItems, isNavActive, MoreIcon } from './nav-items'
+import { primaryNavItems, navGroups, settingsNavItem, adminNavItems, isNavActive, MoreIcon } from './nav-items'
 import { useCommandPalette } from '~/lib/command-palette'
 
 const route = useRoute()
@@ -7,11 +7,20 @@ const user = useCurrentUser()
 
 const isActive = (to: string) => isNavActive(route.path, to)
 
-const moreItems = computed(() => [
-  ...secondaryNavItems,
-  ...(user.value?.role === 'admin' ? adminNavItems : []),
-])
-const moreActive = computed(() => moreItems.value.some((i) => isActive(i.to)))
+// Everything not already in the bottom bar, in the same sections as the desktop rail.
+const primaryTo = new Set(primaryNavItems.map((i) => i.to))
+const moreGroups = computed(() => {
+  const groups = navGroups
+    .map((g) => ({ id: g.id, label: g.label, items: g.items.filter((i) => !primaryTo.has(i.to)) }))
+    .filter((g) => g.items.length)
+  groups.push({
+    id: 'account',
+    label: 'Account',
+    items: [settingsNavItem, ...(user.value?.role === 'admin' ? adminNavItems : [])],
+  })
+  return groups
+})
+const moreActive = computed(() => moreGroups.value.some((g) => g.items.some((i) => isActive(i.to))))
 
 const palette = useCommandPalette()
 function openSearch() {
@@ -113,19 +122,24 @@ watch(
             </svg>
             <span class="text-[13px]">Search pages, activities, actions…</span>
           </button>
-          <ul class="grid grid-cols-2 gap-2">
-            <li v-for="item in moreItems" :key="item.to">
-              <NuxtLink
-                :to="item.to"
-                :aria-current="isActive(item.to) ? 'page' : undefined"
-                class="flex items-center gap-3 px-4 py-3.5 rounded-card-tight border transition"
-                :class="isActive(item.to) ? 'border-accent bg-accent-soft text-accent' : 'border-line hover:border-ink text-ink'"
-              >
-                <component :is="item.icon" class="w-[18px] h-[18px] shrink-0" />
-                <span class="text-[13px] font-medium">{{ item.label }}</span>
-              </NuxtLink>
-            </li>
-          </ul>
+          <div class="max-h-[55dvh] overflow-y-auto space-y-4">
+            <section v-for="g in moreGroups" :key="g.id" :aria-label="g.label">
+              <div class="px-2 pb-1.5 text-[11px] font-mono uppercase tracking-mono text-mute-2">{{ g.label }}</div>
+              <ul class="grid grid-cols-2 gap-2">
+                <li v-for="item in g.items" :key="item.to">
+                  <NuxtLink
+                    :to="item.to"
+                    :aria-current="isActive(item.to) ? 'page' : undefined"
+                    class="flex items-center gap-3 px-4 py-3.5 rounded-card-tight border transition"
+                    :class="isActive(item.to) ? 'border-accent bg-accent-soft text-accent' : 'border-line hover:border-ink text-ink'"
+                  >
+                    <component :is="item.icon" class="w-[18px] h-[18px] shrink-0" />
+                    <span class="text-[13px] font-medium">{{ item.label }}</span>
+                  </NuxtLink>
+                </li>
+              </ul>
+            </section>
+          </div>
         </div>
       </div>
     </Transition>

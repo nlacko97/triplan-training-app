@@ -24,13 +24,13 @@ export const APP_DARK: Palette = {
   '--ap-bike': '#4ea66e',
   '--ap-run': '#ff5442',
   '--ap-strength': '#9c988e',
-  '--ap-z1': '#5a9fdc',
-  '--ap-z2': '#44ad6c',
-  '--ap-z3': '#d8b42a',
-  '--ap-z4': '#f07a34',
-  '--ap-z5': '#ec4a74',
-  '--ap-z6': '#ad72e6',
-  '--ap-z7': '#d8d2ec',
+  '--ap-z1': '#e8e4da',
+  '--ap-z2': '#5a9fdc',
+  '--ap-z3': '#44ad6c',
+  '--ap-z4': '#f0c434',
+  '--ap-z5': '#f45448',
+  '--ap-z6': '#ba2c48',
+  '--ap-z7': '#9e60dc',
 }
 
 export const APP_LIGHT: Palette = {
@@ -47,13 +47,13 @@ export const APP_LIGHT: Palette = {
   '--ap-bike': '#1a5c35',
   '--ap-run': '#ce281b',
   '--ap-strength': '#6a675f',
-  '--ap-z1': '#3f8fd0',
-  '--ap-z2': '#2e9a58',
-  '--ap-z3': '#c9a400',
-  '--ap-z4': '#e8661a',
-  '--ap-z5': '#c41a55',
-  '--ap-z6': '#8e4ad0',
-  '--ap-z7': '#2c2838',
+  '--ap-z1': '#c4c0b6',
+  '--ap-z2': '#3f8fd0',
+  '--ap-z3': '#2e9a58',
+  '--ap-z4': '#ecb818',
+  '--ap-z5': '#d42c24',
+  '--ap-z6': '#921630',
+  '--ap-z7': '#60268a',
 }
 
 /* ───────────── Today: the session and the readiness behind it ───────────── */

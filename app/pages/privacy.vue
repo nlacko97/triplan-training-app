@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { COMPANY, LEGAL_UPDATED, PROCESSORS, SOURCES } from '~/utils/legal'
+import { GARMIN_AI_CONSENT_LABEL } from '~~/shared/consent'
 
 definePageMeta({ layout: 'public' })
 useHead({ title: 'Privacy policy · TriPlan' })
+usePublicSeo({ path: '/privacy' })
 </script>
 
 <template>
@@ -42,13 +44,37 @@ useHead({ title: 'Privacy policy · TriPlan' })
       <li><strong>Account emails</strong> (contract): verification and password reset. We send no marketing.</li>
     </ul>
 
-    <h2>How the AI coach uses your data</h2>
+    <h2 id="ai">AI transparency statement</h2>
     <p>
-      When you ask the coach something, or a session is debriefed, or a week is drafted, the app sends OpenAI the question and the parts of your data
-      needed to answer it (for example that session's laps, your recent recovery, your notes). Under OpenAI's API terms this data is not used to train
-      their models. We do not train any AI model on your data, and data from Garmin is never used for model training. AI answers can be wrong; they are
-      coaching suggestions, not medical advice.
+      TriPlan's coaching is written by AI. This section says what the AI does with your data, so you can decide whether to allow it.
     </p>
+    <ul>
+      <li>
+        <strong>What it does:</strong> answers your questions in the coach chat, writes a short debrief after each session, drafts training plans
+        and weeks (including the Sunday re-plan), and writes the story of your Season Wrapped. A plan change only happens after you accept it.
+      </li>
+      <li>
+        <strong>What it reads:</strong> for each request, the app sends OpenAI the question and only the data needed to answer it, for example
+        that session's laps, your recent recovery, your plan and your notes. Nothing is sent in bulk.
+      </li>
+      <li>
+        <strong>No training:</strong> we do not train any AI model on your data. Under OpenAI's API terms your data is not used to train their
+        models, and OpenAI keeps it for at most 30 days for abuse monitoring.
+      </li>
+      <li>
+        <strong>It can be wrong:</strong> AI answers are coaching suggestions, not medical advice. Numbers in the coach's replies are checked
+        against your data before you see them, but check anything that looks off.
+      </li>
+    </ul>
+    <p>
+      <strong>Garmin data needs your explicit consent.</strong> If you connect Garmin Connect (or import a Garmin export), the AI reads that
+      data only after you tick "{{ GARMIN_AI_CONSENT_LABEL }}", either when you connect or later in
+      <strong>Settings → Integrations → Garmin</strong>. Turn the same switch off at any time to withdraw consent: from that moment the coach,
+      debriefs, week drafts and Wrapped stop reading your Garmin data, while syncing and showing it in the app carry on. Answers written before
+      you withdrew stay until you delete them or your account. If Garmin is your only data source, the AI coach is off while consent is off.
+      We record when you gave and withdrew consent. If we change what the AI does with Garmin data, we ask you again.
+    </p>
+    <p>We update this statement when the law, Garmin's rules or our use of AI change; the date at the top shows the last change.</p>
 
     <h2>Who else processes it</h2>
     <p>We share data only with the providers that run TriPlan for us, under data-processing agreements:</p>

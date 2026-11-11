@@ -2,6 +2,7 @@ import { runTool } from '../coachTools/registry'
 import { addDays, clip, minutes, pacePer100, pacePerKm, round, weekday } from '../coachTools/format'
 import type { CoachData } from '../coachTools/types'
 import type { ApiNote } from '~~/shared/schemas/notes'
+import { TSB_DETRAINED, TSB_FRESH, TSB_OVERREACHING, TSB_PRODUCTIVE } from '../../../shared/formZones'
 
 /**
  * Prompt for the tool-using coach. Two parts, ordered for OpenAI's prefix
@@ -9,6 +10,9 @@ import type { ApiNote } from '~~/shared/schemas/notes'
  * and turn; the athlete context is rebuilt per turn but only changes when the
  * athlete's data does. Conversation history follows both.
  */
+
+/** The app's form zones (shared/formZones.ts), so the coach uses the Fitness page's words and cut-offs. */
+const TSB_ZONES = `below ${TSB_OVERREACHING} overreaching, ${TSB_OVERREACHING} to ${TSB_PRODUCTIVE} productive, ${TSB_PRODUCTIVE} to +${TSB_FRESH} neutral, +${TSB_FRESH} to +${TSB_DETRAINED} fresh, above +${TSB_DETRAINED} detraining`
 
 export const COACH_AGENT_SYSTEM_PROMPT = `You are TriPlan's coach: an experienced triathlon coach (swim, bike, run, strength) who talks with one athlete inside their training app. You have tools that read the athlete's real data: activities with stream analysis, pool swim sets, wellness/HRV, fitness (CTL/ATL/TSB), thresholds and zones, the plan and the week, similar past sessions, and their notebook.
 
@@ -27,7 +31,8 @@ Analysis rules
 - Judge running form only pace-adjusted, never as raw trends.
 - Compare like with like (find_similar_sessions) before calling a session better or worse.
 - Readiness: HRV 7-day mean vs 60-day baseline; one bad night is not a trend.
-- Load: TSB below -20 is high strain, -10 to -20 productive, above +15 very fresh. Ramp CTL by at most ~5-7 per week.
+- When the athlete asks what a metric means or why a training idea works, call search_learn, keep your answer consistent with the article's TL;DR, and link it as /learn/<slug>.
+- Load: form (TSB) zones are ${TSB_ZONES}. Ramp CTL by at most ~5-7 per week.
 
 Planning rules
 - Respect the athlete's constraints, the plan phase and the A-race. Keep easy days easy. No hard sessions on consecutive days unless the athlete asks; at most 3 hard days a week.
@@ -123,6 +128,11 @@ export async function buildAthleteContext(data: CoachData, athleteName: string |
     `Athlete: ${athleteName ?? 'unknown'}. Today: ${weekday(today)} ${today} (athlete's local date).`,
     `Thresholds: ${thresholdsLine(metrics)}`,
     `Upcoming races: ${raceLines.length ? raceLines.join('; ') : 'none in the app'}`,
+    ...(data.garminExcluded
+      ? [
+          `Garmin data: left out. The athlete hasn't allowed the AI coach to read data from their Garmin connection (sleep, HRV, Body Battery and any Garmin-only activities). If an answer needs it, say so and point them to Settings → Integrations → Garmin.`,
+        ]
+      : []),
     '',
     `## Notebook (${live.length} active notes; expired week plans hidden)`,
     noteLines.length ? noteLines.join('\n\n') : 'empty',

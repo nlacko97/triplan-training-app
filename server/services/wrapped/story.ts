@@ -10,6 +10,7 @@ import { logAiUsage } from '../../utils/log-ai-usage'
 import { aiCostUsd, type TokenUsage } from '../../utils/ai-pricing'
 import { budgetStatus, cheapModel } from '../coachAgent/budget'
 import { isReasoningModel } from '../coachAgent/agent'
+import { loadAiDataPolicy } from '../consent/garminAi'
 import type { WrappedData } from '~~/shared/schemas/wrapped'
 
 export type StoryResult = { text: string; model: string | null; costUsd: number | null; source: 'ai' | 'template' }
@@ -137,6 +138,8 @@ export async function generateStory(userId: string, data: WrappedData): Promise<
   const template = (): StoryResult => ({ text: templateStory(data), model: null, costUsd: null, source: 'template' })
   if (data.early || !data.totals || !process.env.OPENAI_API_KEY) return template()
   if ((await budgetStatus(userId)).overBudget) return template()
+  // Garmin-primary athletes without AI consent get the template (Garmin agreement §15.10).
+  if (!(await loadAiDataPolicy(userId)).aiAvailable) return template()
 
   const facts = storyFacts(data)
   const model = cheapModel()

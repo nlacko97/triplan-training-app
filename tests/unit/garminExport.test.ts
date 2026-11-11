@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { exportActivityToSummary, exportSleepToRaw, exportUdsToSummary, fitFileHeader, garminTimestamp } from '../../shared/garminExport'
+import { exportActivityToSummary, exportBiometricsToThresholds, exportHealthStatusToHrv, exportSleepToRaw, exportUdsToSummary, fitFileHeader, garminTimestamp, mergeExportDay } from '../../shared/garminExport'
 import { activityLoadFields, activityLocalDate, normalizeGarminDay } from '../../server/services/garmin/normalize'
 
 // Pool swim from a real export (Nov 2025), trimmed.
@@ -114,3 +114,61 @@ describe('fitFileHeader', () => {
     expect(fitFileHeader(new Uint8Array([1, 2, 3]))).toBeNull()
   })
 })
+
+describe('export wellness parts', () => {
+  const uds = { calendarDate: '2026-11-03', restingHeartRate: 47, currentDayRestingHeartRate: 45, minHeartRate: 39, maxHeartRate: 155, totalSteps: 2339 }
+  const sleep = { calendarDate: '2026-11-03', deepSleepSeconds: 4860, lightSleepSeconds: 15660, remSleepSeconds: 3660, sleepScores: { overallScore: 80 } }
+  const health = {
+    calendarDate: '2026-11-03',
+    metrics: [
+      { type: 'HRV', value: 101.0, baselineUpperLimit: 98.0, baselineLowerLimit: 42.0, status: 'ABOVE' },
+      { type: 'HR', value: 45.0 },
+    ],
+  }
+
+  it("uses the day's resting HR, not Garmin's 7-day average", () => {
+    expect(normalizeGarminDay('2026-11-03', { summary: exportUdsToSummary(uds) }).restingHr).toBe(45)
+    const old = { ...uds, currentDayRestingHeartRate: undefined }
+    expect(normalizeGarminDay('2026-11-03', { summary: exportUdsToSummary(old) }).restingHr).toBe(47)
+  })
+
+  it('reads overnight HRV from health status, without its wide range as a band', () => {
+    expect(exportHealthStatusToHrv(health)).toEqual({ calendarDate: '2026-11-03', lastNightAvg: 101 })
+    expect(exportHealthStatusToHrv({ calendarDate: '2026-11-03', metrics: [{ type: 'HRV' }] })).toBeNull()
+  })
+
+  it('merges a day that arrives in separate batches', () => {
+    const first = mergeExportDay(null, { uds })
+    const second = mergeExportDay(first, { sleep })
+    const third = mergeExportDay(second, { health })
+    const day = normalizeGarminDay('2026-11-03', third)
+    expect(day.restingHr).toBe(45)
+    expect(day.sleep?.score).toBe(80)
+    expect(day.sleep?.durationSec).toBe(24180)
+    expect(day.hrv?.lastNightAvg).toBe(101)
+  })
+})
+
+describe('exportBiometricsToThresholds', () => {
+  const at = (calendarDate: string, rest: Record<string, unknown>) => ({ metaData: { calendarDate }, ...rest })
+
+  it('dates each change, keeps the last of a day, drops junk and repeats', () => {
+    const out = exportBiometricsToThresholds([
+      at('2024-10-15T08:00:00.0', { lactateThresholdHearRate: 46 }), // placeholder on new accounts
+      at('2024-12-28T10:00:00.0', { lactateThresholdHearRate: 179, lactateThresholdSpeed: 0.3246 }),
+      at('2025-02-01T10:00:00.0', { functionalThresholdPower: 390, sportId: 1 }), // running power
+      at('2025-02-01T11:00:00.0', { functionalThresholdPower: 208, sportId: 2 }),
+      at('2025-03-02T09:00:00.0', { lactateThresholdHearRate: 179 }), // no change
+      at('2026-05-20T09:00:00.0', { functionalThresholdPower: 222, sportId: 2 }),
+      at('2026-05-20T18:00:00.0', { functionalThresholdPower: 254, sportId: 2 }),
+      at('2026-10-31T11:37:53.66', { lactateThresholdHearRate: 172, lactateThresholdSpeed: 0.37222118 }),
+    ])
+    expect(out).toEqual([
+      { date: '2024-12-28', values: { runThresholdSecPerKm: 308, lthr: { default: 179 } } },
+      { date: '2025-02-01', values: { ftpWatts: 208 } },
+      { date: '2026-05-20', values: { ftpWatts: 254 } },
+      { date: '2026-10-31', values: { runThresholdSecPerKm: 269, lthr: { default: 172 } } },
+    ])
+  })
+})
+

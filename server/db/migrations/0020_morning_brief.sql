@@ -1,0 +1,2 @@
+ALTER TABLE "notification_prefs" ADD COLUMN "morning_brief" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "notification_prefs" ADD COLUMN "morning_brief_hour" integer DEFAULT 7 NOT NULL;

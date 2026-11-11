@@ -1,0 +1,1 @@
+ALTER TABLE "activity_kudos" ADD COLUMN "kind" text DEFAULT 'nod' NOT NULL;

@@ -18,6 +18,7 @@ import {
   type FillWeek,
 } from './weekCheck'
 import { createCoachData } from '../coachTools/data'
+import { assertAiAvailable } from '../consent/garminAi'
 import { runTool } from '../coachTools/registry'
 import { getWorkoutSettings } from '../workouts/settings'
 import { mergePlanSessions } from '../../utils/plan-merge'
@@ -179,6 +180,7 @@ export type FillWeekArgs = {
 }
 
 export async function fillWeek({ userId, weekNumber, context }: FillWeekArgs): Promise<ApiWeekDraft> {
+  await assertAiAvailable(userId)
   const db = useDb()
   const plan = await db.query.trainingPlans.findFirst({
     where: and(eq(schema.trainingPlans.userId, userId), eq(schema.trainingPlans.status, 'active')),

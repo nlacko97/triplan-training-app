@@ -240,7 +240,9 @@ describe('get_fitness', () => {
   it('returns form band, acute:chronic ratio and weekly rows', async () => {
     const out = await call('get_fitness', { weeks: 4 })
     expect(out.current.band).toBe('fresh')
-    expect(out.acuteChronic.flag).toBe('in 0.8-1.3')
+    expect(out.acuteChronic.flag).toMatch(/^usual \(0\.8-1\.3\)$/)
+    expect(out.acuteChronic.ratio).toBeCloseTo(out.current.atl / out.current.ctl, 1)
+    expect(out.acuteChronic.weekPace).toBe(Math.round(out.current.atl * 7))
     expect(out.weekly.rows).toHaveLength(4)
     expect(out.weekly.rows[3][0]).toBe('2026-10-19')
     expect(out.races[0].daysToGo).toBe(262)

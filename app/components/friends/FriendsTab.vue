@@ -7,7 +7,7 @@ import { SHARE_LEVELS, SHARE_LEVEL_HELP, SHARE_LEVEL_LABEL, type ApiFriend, type
 const api = useApi()
 const { confirm } = useConfirm()
 const { data: list, status, refresh } = useFriendsList()
-const loading = computed(() => status.value === 'idle' || status.value === 'pending')
+const loading = computed(() => !list.value && (status.value === 'idle' || status.value === 'pending'))
 const error = ref<string | null>(null)
 const busyId = ref<number | null>(null)
 
@@ -31,7 +31,7 @@ const decline = (id: number) => run(id, () => api(`/api/friends/${id}`, { method
 async function remove(f: ApiFriend) {
   const ok = await confirm({
     title: `Remove ${f.name}?`,
-    message: `You'll stop seeing each other's sessions and any kudos between you will be removed. They won't be notified. You can always invite them again.`,
+    message: `You'll stop seeing each other's sessions and any reactions between you will be removed. They won't be notified. You can always invite them again.`,
     confirmLabel: 'Remove friend',
     tone: 'danger',
   })
@@ -56,6 +56,7 @@ async function setLevel(f: ApiFriend, level: ShareLevel) {
 
 <template>
   <div class="space-y-5">
+    <FriendsSearch />
     <FriendsInviteCard variant="card" />
 
     <p v-if="error" class="text-[12.5px] font-mono text-warn" role="alert">{{ error }}</p>
@@ -155,7 +156,7 @@ async function setLevel(f: ApiFriend, level: ShareLevel) {
       </section>
 
       <p v-if="!list.friends.length && !list.incoming.length && !list.outgoing.length" class="text-[13px] text-mute px-1">
-        Nobody here yet. Send the link to a training partner; when they open it you're friends.
+        Nobody here yet. Search for a training partner above, or send them the link; when they open it you're friends.
       </p>
 
       <aside class="card-tight p-4 text-[12.5px] leading-relaxed text-mute">

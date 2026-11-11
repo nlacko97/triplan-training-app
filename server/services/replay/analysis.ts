@@ -154,6 +154,81 @@ export function computeSplits(s: StreamSet, minSpeed = MOVING_MIN_MPS): { splits
 
 // ── Peaks ─────────────────────────────────────────────────────────────────
 
+// ── Maxima + time in pace zones ──────────────────────────────────────────
+
+/** Highest value of the running median over `win` samples (a median drops single GPS / sensor spikes). */
+function rollingMedianMax(arr: (number | null)[] | null, win: number): number | null {
+  if (!arr || arr.length === 0) return null
+  let best: number | null = null
+  for (let i = 0; i + win <= arr.length; i++) {
+    const w = arr.slice(i, i + win)
+    if (w.some((v) => v == null || !Number.isFinite(v))) continue
+    const sorted = (w as number[]).sort((a, b) => a - b)
+    const med = sorted[Math.floor(win / 2)]!
+    if (best === null || med > best) best = med
+  }
+  return best
+}
+
+/** Session maxima from full-resolution streams: 1 s power; cadence and speed as a 3-sample median. */
+export function computeMaxima(s: { power: (number | null)[] | null; cadence: (number | null)[] | null; velocity: (number | null)[] | null }): {
+  power: number | null
+  cadence: number | null
+  speed: number | null
+} {
+  const p = rollingMedianMax(s.power, 1)
+  const c = rollingMedianMax(s.cadence, 3)
+  const v = rollingMedianMax(s.velocity, 3)
+  return {
+    power: p !== null && p > 0 ? Math.round(p) : null,
+    cadence: c !== null && c > 0 ? Math.round(c) : null,
+    speed: v !== null && v > 0 ? Math.round(v * 100) / 100 : null,
+  }
+}
+
+/**
+ * Moving seconds spent in each pace band. Bands are seconds per km with
+ * `low` = the fast end and `high` = the slow end (Infinity for the slowest),
+ * as `derivePaceZones` (shared/schemas/zones.ts) returns them, so the activity
+ * page uses exactly the zones shown in Settings.
+ */
+export function timeInPaceZones(
+  time: number[],
+  velocity: (number | null)[],
+  bands: { low: number; high: number }[],
+  minSpeed = MOVING_MIN_MPS,
+): number[] {
+  const pace = velocity.map((v) => (v != null && v > 0 ? 1000 / v : null))
+  return timeInBands(time, pace, bands, movingSeconds(time, velocity, minSpeed))
+}
+
+/**
+ * Moving seconds in each heart-rate band (`low` ≤ bpm < `high`), with the
+ * bands from `deriveHrZones` (the app's Settings zones). Without a velocity
+ * stream (trainer, pool) every regular sample counts.
+ */
+export function timeInHrZones(
+  time: number[],
+  heartrate: (number | null)[],
+  velocity: (number | null)[] | null,
+  bands: { low: number; high: number }[],
+  minSpeed = MOVING_MIN_MPS,
+): number[] {
+  return timeInBands(time, heartrate, bands, movingSeconds(time, velocity, minSpeed))
+}
+
+function timeInBands(time: number[], values: (number | null)[], bands: { low: number; high: number }[], moving: number[]): number[] {
+  const out = bands.map(() => 0)
+  for (let i = 1; i < time.length; i++) {
+    const dt = moving[i]!
+    const x = values[i]
+    if (!dt || x == null || !(x > 0)) continue
+    const z = bands.findIndex((b) => x >= b.low && x < b.high)
+    if (z >= 0) out[z]! += dt
+  }
+  return out.map((x) => Math.round(x))
+}
+
 export const PEAK_POWER_WINDOWS = [5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 5400, 7200]
 export const PEAK_RUN_DISTANCES = [400, 1000, 1609, 5000, 10000, 21097]
 export const PEAK_SWIM_DISTANCES = [100, 200, 400, 1000, 1500]

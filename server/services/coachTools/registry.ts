@@ -10,6 +10,7 @@ import { getWeekPlan } from './tools/weekPlan'
 import { getThresholds } from './tools/thresholds'
 import { findSimilarSessions } from './tools/similar'
 import { getNotes } from './tools/notes'
+import { searchLearnTool } from './tools/learn'
 import { proposeNote, proposeThresholdUpdate, proposeWeek } from './tools/proposals'
 import { checkWorkoutTool, draftSessionEdit, draftWeek, getPlannedWorkout } from './tools/workouts'
 import { proposePlanChanges } from './tools/planChanges'
@@ -25,6 +26,7 @@ export const COACH_TOOLS: CoachTool[] = [
   getThresholds,
   findSimilarSessions,
   getNotes,
+  searchLearnTool,
   getPlannedWorkout,
   checkWorkoutTool,
   draftWeek,

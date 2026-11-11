@@ -5,6 +5,9 @@
  * plus the energy cost — useful context for an endurance athlete's fuelling.
  */
 import type { ActivityDetail, ActivityExtras } from '~~/server/services/replay/types'
+import { FORM_ZONE_MEANING, FORM_ZONE_TONE, formZone } from '~/utils/formZones'
+
+const TONE_CLASS = { positive: 'text-positive', ink: 'text-ink', warn: 'text-warn', danger: 'text-danger', mute: 'text-mute' } as const
 
 const props = defineProps<{ activity: ActivityDetail; extras: ActivityExtras }>()
 
@@ -22,14 +25,8 @@ const m = computed(() => {
   return { tss: Math.round(tss), ctlGain, atlGain, ctl: a.ctl, atl: a.atl, tsb }
 })
 
-const fuel = computed(() => {
-  const e = props.extras
-  const parts: string[] = []
-  if (e.kj) parts.push(`${e.kj.toLocaleString('en-US')} kJ`)
-  if (props.activity.calories) parts.push(`${Math.round(props.activity.calories).toLocaleString('en-US')} kcal`)
-  if (e.carbsUsedG) parts.push(`~${Math.round(e.carbsUsedG)} g carbs burned`)
-  return parts
-})
+// kJ / kcal are in the Details card; carbs are the fuelling number.
+const carbs = computed(() => (props.extras.carbsUsedG ? Math.round(props.extras.carbsUsedG) : null))
 
 const note = computed(() => {
   const x = m.value
@@ -37,9 +34,7 @@ const note = computed(() => {
   const parts: string[] = []
   if (x.tsb !== null) {
     const t = x.tsb
-    parts.push(
-      t > 5 ? `Form ${t > 0 ? '+' : ''}${t.toFixed(0)} — fresh.` : t > -10 ? `Form ${t.toFixed(0)} — normal training load.` : t > -30 ? `Form ${t.toFixed(0)} — productive fatigue; protect sleep and fuelling.` : `Form ${t.toFixed(0)} — deep fatigue; an easy day is due.`,
-    )
+    parts.push(`Form ${t > 0 ? '+' : ''}${t.toFixed(0)}: ${FORM_ZONE_MEANING[formZone(t)]}.`)
   }
   if (props.extras.carbsUsedG && props.activity.movingTimeSec && props.activity.movingTimeSec > 5400) {
     const perHour = props.extras.carbsUsedG / (props.activity.movingTimeSec / 3600)
@@ -50,30 +45,30 @@ const note = computed(() => {
 </script>
 
 <template>
-  <ActivityInsightCard v-if="m" eyebrow="Fitness impact">
+  <ActivityInsightCard v-if="m" eyebrow="Fitness impact" why="training-load">
     <template #headline>
-      {{ m.tss }}<span class="ml-1 font-mono text-[12px] font-medium tracking-normal text-mute">TSS</span>
+      {{ m.tss }}<span class="ml-1 font-mono text-[12px] font-medium tracking-normal text-mute"><MetricTerm k="tss">TSS</MetricTerm></span>
     </template>
     <dl class="grid grid-cols-3 gap-3">
       <div>
-        <dt class="text-[11px] font-mono uppercase tracking-mono text-mute">Fitness</dt>
+        <dt class="text-[11px] font-mono uppercase tracking-mono text-mute"><MetricTerm k="ctl">Fitness</MetricTerm></dt>
         <dd class="font-mono text-[15px] font-semibold text-ink tnum">+{{ m.ctlGain.toFixed(1) }}</dd>
         <dd class="text-[11px] font-mono text-mute-2 tnum">CTL {{ m.ctl?.toFixed(0) ?? '—' }}</dd>
       </div>
       <div>
-        <dt class="text-[11px] font-mono uppercase tracking-mono text-mute">Fatigue</dt>
+        <dt class="text-[11px] font-mono uppercase tracking-mono text-mute"><MetricTerm k="atl">Fatigue</MetricTerm></dt>
         <dd class="font-mono text-[15px] font-semibold text-ink tnum">+{{ m.atlGain.toFixed(1) }}</dd>
         <dd class="text-[11px] font-mono text-mute-2 tnum">ATL {{ m.atl?.toFixed(0) ?? '—' }}</dd>
       </div>
       <div>
-        <dt class="text-[11px] font-mono uppercase tracking-mono text-mute">Form</dt>
-        <dd class="font-mono text-[15px] font-semibold tnum" :class="m.tsb === null ? 'text-mute' : m.tsb >= -10 ? 'text-ink' : 'text-warn'">
+        <dt class="text-[11px] font-mono uppercase tracking-mono text-mute"><MetricTerm k="tsb">Form</MetricTerm></dt>
+        <dd class="font-mono text-[15px] font-semibold tnum" :class="m.tsb === null ? 'text-mute' : TONE_CLASS[FORM_ZONE_TONE[formZone(m.tsb)]]">
           {{ m.tsb === null ? '—' : `${m.tsb > 0 ? '+' : ''}${m.tsb.toFixed(0)}` }}
         </dd>
         <dd class="text-[11px] font-mono text-mute-2">TSB after</dd>
       </div>
     </dl>
-    <p v-if="fuel.length" class="mt-4 border-t border-line pt-3 text-[11px] font-mono text-ink-2 tnum">{{ fuel.join(' · ') }}</p>
+    <p v-if="carbs" class="mt-4 border-t border-line pt-3 text-[11px] font-mono text-ink-2 tnum">~{{ carbs }} g <MetricTerm k="carbs">carbs burned</MetricTerm></p>
     <template #note>{{ note }}</template>
   </ActivityInsightCard>
 </template>

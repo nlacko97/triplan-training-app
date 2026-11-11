@@ -1,5 +1,5 @@
 /**
- * Seed the feature wall (/admin/features) with the first batch of ideas.
+ * Seed the feature wall (/features) with the first batch of ideas.
  *
  *   npx tsx server/scripts/seed-feature-wall.ts
  *

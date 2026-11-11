@@ -2,10 +2,11 @@ import { pgTable, text, timestamp, serial, integer, date, jsonb, index, uniqueIn
 import { user } from './auth'
 import { intervalsIcuWorkouts } from './sync'
 import { planSessions } from './plan'
+import type { PairStats } from '../../../shared/pairing'
 
 /**
  * Friends v1 (docs/plans/friends-v1.md): mutual friendships, invite links,
- * a friends timeline with kudos, and shared sessions ("train with…").
+ * a friends timeline with reactions, and shared sessions ("train with…").
  *
  * Privacy: health data (HRV, sleep, resting HR, cycle, notes, debriefs) is
  * never shared through any of these tables. What a friend sees of your
@@ -75,8 +76,12 @@ export const friendInvites = pgTable(
   }),
 )
 
-/** A kudos on a (friend's) activity. */
-export const activityKudos = pgTable(
+/**
+ * A reaction on a (friend's) activity: one per giver per activity, with a
+ * (`kind`, see REACTION_KINDS in shared/friends.ts). The SQL table keeps its v1
+ * name `activity_kudos`; everything above the database calls them reactions.
+ */
+export const activityReactions = pgTable(
   'activity_kudos',
   {
     workoutId: integer('workout_id')
@@ -85,6 +90,7 @@ export const activityKudos = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull().default('nod'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({ pk: primaryKey({ columns: [t.workoutId, t.userId] }) }),
@@ -152,7 +158,54 @@ export const sharedSessionParticipants = pgTable(
   }),
 )
 
+export const PAIR_STATUSES = ['together', 'suggested', 'apart', 'dismissed'] as const
+export type PairStatus = (typeof PAIR_STATUSES)[number]
+
+/**
+ * Two friends' activities that were (or might have been) the same session.
+ * Written by server/services/pairing/run.ts. workoutA < workoutB (row id order).
+ * `apart` rows cache a negative result so streams aren't refetched.
+ * `dismissed` (a person said "not together") and confirmed suggestions
+ * (`confirmedBy` set) are never overwritten by the detector.
+ * PRIVACY: stats are numbers only, never coordinates.
+ */
+export const activityPairs = pgTable(
+  'activity_pairs',
+  {
+    id: serial('id').primaryKey(),
+    workoutA: integer('workout_a')
+      .notNull()
+      .references(() => intervalsIcuWorkouts.id, { onDelete: 'cascade' }),
+    workoutB: integer('workout_b')
+      .notNull()
+      .references(() => intervalsIcuWorkouts.id, { onDelete: 'cascade' }),
+    userA: text('user_a')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    userB: text('user_b')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    sport: text('sport').notNull(),
+    status: text('status', { enum: PAIR_STATUSES }).notNull(),
+    method: text('method', { enum: ['gps', 'time'] }).notNull(),
+    /** Seconds within 100 m (gps) or wall-clock overlap (time). */
+    togetherSec: integer('together_sec').notNull(),
+    stats: jsonb('stats').$type<PairStats>().notNull(),
+    algorithmVersion: integer('algorithm_version').notNull(),
+    confirmedBy: text('confirmed_by').references(() => user.id, { onDelete: 'set null' }),
+    dismissedBy: text('dismissed_by').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    activityPairsUnique: uniqueIndex('activity_pairs_unique').on(t.workoutA, t.workoutB),
+    activityPairsA: index('activity_pairs_a_idx').on(t.workoutA),
+    activityPairsB: index('activity_pairs_b_idx').on(t.workoutB),
+  }),
+)
+
 export type Friendship = typeof friendships.$inferSelect
+export type ActivityPair = typeof activityPairs.$inferSelect
 export type FriendInvite = typeof friendInvites.$inferSelect
 export type SharedSession = typeof sharedSessions.$inferSelect
 export type SharedSessionParticipant = typeof sharedSessionParticipants.$inferSelect

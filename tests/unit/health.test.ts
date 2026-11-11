@@ -121,7 +121,10 @@ describe('insights', () => {
     expect(sleep).toBeDefined()
     expect(sleep.tone).toBe('warn')
     expect(sleep.n).toBeGreaterThan(100)
-    expect(sleep.detail).toMatch(/t = /)
+    // Plain headline + detail; the statistic lives behind "The numbers".
+    expect(sleep.detail).not.toMatch(/t = /)
+    expect(sleep.numbers).toMatch(/Welch's t = /)
+    expect(sleep.confidence).toMatch(/real|watching/)
     // sorted by strength
     for (let k = 1; k < ins.length; k++) expect(ins[k - 1]!.strength).toBeGreaterThanOrEqual(ins[k]!.strength)
   })

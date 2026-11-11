@@ -112,7 +112,7 @@ async function exactPowerFor(creds: IntervalsIcuCredentials, ids: string[]): Pro
   }
 }
 
-async function loadCreds(userId: string): Promise<IntervalsIcuCredentials | null> {
+export async function loadCreds(userId: string): Promise<IntervalsIcuCredentials | null> {
   const cfg = await useDb().query.intervalsIcuConfig.findFirst({
     where: eq(schema.intervalsIcuConfig.userId, userId),
   })
@@ -136,7 +136,7 @@ async function settle<T>(p: Promise<T>): Promise<T | null> {
  * Per-activity bests of the athlete's live Garmin rows (device duplicates
  * skipped), implausible values dropped up front so the next-best effort wins.
  */
-async function loadStreamBests(userId: string, byExternal: Map<string, WorkoutLite>, cssSecPer100: number | null) {
+export async function loadStreamBests(userId: string, byExternal: Map<string, WorkoutLite>, cssSecPer100: number | null) {
   const A = schema.garminActivities
   const rows = await useDb()
     .select({ gid: A.garminActivityId, bests: sql<GarminBests | null>`${A.computed}->'bests'`, dup: sql<string | null>`${A.computed}->>'duplicateOf'` })

@@ -26,12 +26,38 @@ const props = defineProps<{
   selectedKey: string | null
   /** Lap under the replay cursor. */
   activeLap: number | null
+  /** Laps the device recorded (intervals.icu `icu_lap_count`); tells device laps from auto-detected segments. */
+  deviceLapCount?: number | null
 }>()
 const emit = defineEmits<{ select: [sel: LapSelection | null] }>()
 
 const lapsAreSplits = computed(() => props.laps[0]?.source === 'splits')
-const canSplits = computed(() => props.sport === 'run' && props.splits.length > 1 && !lapsAreSplits.value)
-const view = ref<'laps' | 'splits'>('laps')
+const canSplits = computed(() => (props.sport === 'run' || props.sport === 'bike') && props.splits.length > 1 && !lapsAreSplits.value)
+/**
+ * An unstructured session whose intervals.icu intervals aren't the device's
+ * laps: intervals.icu cut the file into detected efforts and the stretches
+ * between them (a 1 h "lap", then a 24 s one…). Read as laps that's confusing,
+ * so such sessions open on distance splits and list only the efforts.
+ */
+const autoSegments = computed(
+  () =>
+    !props.structured &&
+    !lapsAreSplits.value &&
+    props.laps.length > 1 &&
+    props.deviceLapCount != null &&
+    props.deviceLapCount !== props.laps.length &&
+    props.laps.some((l) => l.type === 'WORK'),
+)
+type View = 'laps' | 'efforts' | 'splits'
+const views = computed<View[]>(() => {
+  if (autoSegments.value) return canSplits.value ? ['splits', 'efforts'] : ['efforts']
+  return canSplits.value ? ['laps', 'splits'] : ['laps']
+})
+const view = ref<View>(views.value[0]!)
+watch(views, (v) => {
+  if (!v.includes(view.value)) view.value = v[0]!
+})
+const viewLabel = (v: View) => (v === 'laps' ? 'Laps' : v === 'efforts' ? 'Efforts' : `${props.splitDistM / 1000} km splits`)
 const filter = ref<'work' | 'all'>(props.structured ? 'work' : 'all')
 watch(
   () => props.structured,
@@ -61,8 +87,15 @@ const rows = computed<Row[]>(() => {
   }
   const workOrder = [...props.work].sort((a, b) => a - b)
   const out: Row[] = []
+  let effortN = 0
   props.laps.forEach((l, i) => {
     if (!l.stats) return
+    if (view.value === 'efforts') {
+      if (l.type !== 'WORK') return
+      effortN++
+      out.push({ key: `l${i}`, idx: i, name: `${effortN}`, kind: 'split', start: l.start, end: l.end, stats: l.stats, restSec: null })
+      return
+    }
     const isWork = props.work.has(i)
     let restSec: number | null = null
     if (isWork && props.sport === 'swim') {
@@ -133,6 +166,7 @@ const showCad = computed(() => props.sport !== 'swim' && rows.value.some((r) => 
 const showHr = computed(() => rows.value.some((r) => r.stats.avgHr))
 
 function rowLabel(r: Row): string {
+  if (view.value === 'efforts') return `Effort ${r.name}`
   if (r.kind === 'split') return view.value === 'splits' || lapsAreSplits.value ? `Kilometre ${r.name}` : `Lap ${r.name}`
   return r.kind === 'work' ? `Interval ${r.name}` : `Lap ${r.name}`
 }
@@ -151,7 +185,24 @@ const summary = computed(() => {
   if (r.fadePct !== null) parts.push(r.fadePct <= -5 ? `faded ${Math.abs(r.fadePct).toFixed(0)}%` : 'consistent')
   return parts.join(' · ')
 })
-const title = computed(() => (props.sport === 'swim' ? 'Set' : props.structured ? 'Intervals' : lapsAreSplits.value ? 'Splits' : 'Laps'))
+const title = computed(() =>
+  props.sport === 'swim'
+    ? 'Set'
+    : props.structured
+      ? 'Intervals'
+      : lapsAreSplits.value || view.value === 'splits'
+        ? 'Splits'
+        : view.value === 'efforts'
+          ? 'Efforts'
+          : 'Laps',
+)
+const subtitle = computed(() => {
+  if (view.value === 'efforts') return 'Hard stretches intervals.icu picked out of the session, in order. Select one to zoom the telemetry.'
+  if (view.value === 'splits' && autoSegments.value) return `Every ${props.splitDistM / 1000} km. Select a row to zoom the telemetry and highlight it on the map.`
+  return 'Select a row to zoom the telemetry and highlight it on the map.'
+})
+/** Where a row starts in the session (elapsed), so uneven laps can be placed. */
+const showAt = computed(() => view.value !== 'splits' && !lapsAreSplits.value)
 </script>
 
 <template>
@@ -160,12 +211,12 @@ const title = computed(() => (props.sport === 'swim' ? 'Set' : props.structured 
       <div class="min-w-0">
         <h2 id="laps-h" class="font-display text-[22px] font-extrabold leading-none tracking-tight md:text-[26px]">{{ title }}</h2>
         <p v-if="summary" class="mt-1.5 text-[12px] font-mono text-ink-2 tnum">{{ summary }}</p>
-        <p v-else class="mt-1.5 text-[12px] text-mute">Select a row to zoom the telemetry and highlight it on the map.</p>
+        <p v-else class="mt-1.5 text-[12px] text-mute">{{ subtitle }}</p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <div v-if="canSplits" class="flex rounded-full border border-line p-0.5" role="group" aria-label="Table view">
-          <button v-for="v in (['laps', 'splits'] as const)" :key="v" type="button" class="rounded-full px-2.5 py-1 text-[11px] font-mono uppercase tracking-mono transition" :class="view === v ? 'bg-ink text-bg' : 'text-mute hover:text-ink'" :aria-pressed="view === v" @click="view = v; emit('select', null)">
-            {{ v === 'laps' ? 'Laps' : `${splitDistM / 1000} km splits` }}
+        <div v-if="views.length > 1" class="flex rounded-full border border-line p-0.5" role="group" aria-label="Table view">
+          <button v-for="v in views" :key="v" type="button" class="rounded-full px-2.5 py-1 text-[11px] font-mono uppercase tracking-mono transition" :class="view === v ? 'bg-ink text-bg' : 'text-mute hover:text-ink'" :aria-pressed="view === v" @click="view = v; emit('select', null)">
+            {{ viewLabel(v) }}
           </button>
         </div>
         <div v-if="structured && view === 'laps'" class="flex rounded-full border border-line p-0.5" role="group" aria-label="Rows shown">
@@ -182,6 +233,7 @@ const title = computed(() => (props.sport === 'swim' ? 'Set' : props.structured 
         <thead>
           <tr class="border-b border-line text-[11px] font-mono uppercase tracking-mono text-mute">
             <th scope="col" class="w-12 py-2.5 pl-4 pr-2 font-medium">#</th>
+            <th v-if="showAt" scope="col" class="hidden px-2 py-2.5 text-right font-medium sm:table-cell">At</th>
             <th scope="col" class="px-2 py-2.5 text-right font-medium">Time</th>
             <th scope="col" class="px-2 py-2.5 text-right font-medium">{{ distUnit }}</th>
             <th v-if="isPace" scope="col" class="px-2 py-2.5 text-right font-medium">Pace</th>
@@ -194,7 +246,7 @@ const title = computed(() => (props.sport === 'swim' ? 'Set' : props.structured 
             <th v-if="showHr" scope="col" class="px-2 py-2.5 text-right font-medium">HR</th>
             <th v-if="showCad" scope="col" class="hidden px-2 py-2.5 text-right font-medium md:table-cell">Cad</th>
             <th v-if="showElev" scope="col" class="hidden px-2 py-2.5 text-right font-medium md:table-cell">Elev Δ</th>
-            <th scope="col" class="hidden w-[22%] py-2.5 pl-3 pr-4 font-medium sm:table-cell"><span class="sr-only">Relative intensity</span></th>
+            <th scope="col" class="hidden w-[22%] py-2.5 pl-3 pr-4 font-medium sm:table-cell">Intensity</th>
           </tr>
         </thead>
         <tbody class="text-[12.5px] font-mono tnum">
@@ -224,6 +276,7 @@ const title = computed(() => (props.sport === 'swim' ? 'Set' : props.structured 
                 <span :class="r.kind === 'work' ? 'font-semibold' : ''">{{ r.name }}</span>
               </button>
             </th>
+            <td v-if="showAt" class="hidden px-2 py-2 text-right text-mute sm:table-cell">{{ fmtClock(r.start) }}</td>
             <td class="px-2 py-2 text-right">
               {{ moving(r.stats, r) }}
               <span v-if="stopped(r.stats) >= 10" class="block text-[11px] text-mute-2" :title="`${fmtClock(stopped(r.stats))} stopped`">+{{ fmtClock(stopped(r.stats)) }} stop</span>

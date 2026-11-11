@@ -66,6 +66,11 @@ const spark = computed(() => {
   }
 })
 
+// VI renders after the note so its label can carry the explainer.
+const vi = computed(() => {
+  const v = props.extras.variabilityIndex
+  return props.activity.sport === 'bike' && v ? { v: v.toFixed(2), text: v < 1.05 ? 'very even power' : v < 1.12 ? 'fairly steady' : 'surgy, typical of hills or intervals' } : null
+})
 const note = computed(() => {
   const d = decoupling.value
   const parts: string[] = []
@@ -79,23 +84,21 @@ const note = computed(() => {
   }
   const f = point.value?.fadePct
   if (f !== null && f !== undefined && Math.abs(f) >= 2) parts.push(`Output at the same HR ${f < 0 ? 'fell' : 'rose'} ${Math.abs(f)}% from early to late.`)
-  const vi = props.extras.variabilityIndex
-  if (props.activity.sport === 'bike' && vi) parts.push(`VI ${vi.toFixed(2)} — ${vi < 1.05 ? 'very even power' : vi < 1.12 ? 'fairly steady' : 'surgy, typical of hills or intervals'}.`)
   return parts.join(' ')
 })
 </script>
 
 <template>
-  <ActivityInsightCard v-if="decoupling !== null || efDisplay" eyebrow="Aerobic durability" :tone="tone">
+  <ActivityInsightCard v-if="decoupling !== null || efDisplay" eyebrow="Aerobic durability" :tone="tone" why="decoupling-durability">
     <template #headline>
       <template v-if="decoupling !== null">
-        {{ decoupling.toFixed(1) }}%<span class="ml-1.5 font-sans text-[14px] font-medium tracking-normal text-mute">decoupling · {{ verdict }}</span>
+        {{ decoupling.toFixed(1) }}%<span class="ml-1.5 font-sans text-[14px] font-medium tracking-normal text-mute"><MetricTerm k="decoupling">decoupling</MetricTerm> · {{ verdict }}</span>
       </template>
-      <template v-else>{{ efDisplay }}<span class="ml-1.5 font-sans text-[14px] font-medium tracking-normal text-mute">efficiency</span></template>
+      <template v-else>{{ efDisplay }}<span class="ml-1.5 font-sans text-[14px] font-medium tracking-normal text-mute"><MetricTerm k="ef">efficiency</MetricTerm></span></template>
     </template>
     <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
       <div v-if="efDisplay && decoupling !== null">
-        <div class="text-[11px] font-mono uppercase tracking-mono text-mute">Efficiency</div>
+        <div class="text-[11px] font-mono uppercase tracking-mono text-mute"><MetricTerm k="ef">Efficiency</MetricTerm></div>
         <div class="font-mono text-[15px] font-semibold text-ink tnum">{{ efDisplay }} <span class="text-[11px] font-normal text-mute">{{ efUnit }}</span></div>
       </div>
       <div v-if="point?.hrDriftBpm !== null && point?.hrDriftBpm !== undefined">
@@ -116,6 +119,6 @@ const note = computed(() => {
         <span>Efficiency, start → finish</span><span class="tnum">{{ Math.round(spark.last) }}% of start</span>
       </figcaption>
     </figure>
-    <template #note>{{ note }}</template>
+    <template v-if="note || vi" #note>{{ note }}<template v-if="vi">{{ note ? ' ' : '' }}<MetricTerm k="vi">VI</MetricTerm> {{ vi.v }} — {{ vi.text }}.</template></template>
   </ActivityInsightCard>
 </template>

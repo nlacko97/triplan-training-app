@@ -4,7 +4,7 @@
  * both review these pages). One place, so the three pages never disagree.
  */
 
-export const LEGAL_UPDATED = '2026-11-03'
+export const LEGAL_UPDATED = '2026-11-11'
 
 export const COMPANY = {
   /** Registered company name, e.g. "Example Software SRL". */
@@ -34,10 +34,10 @@ export type Processor = { name: string; purpose: string; location: string }
  * is actually deployed (hosting and email are planned, not final).
  */
 export const PROCESSORS: Processor[] = [
-  { name: 'OpenAI', purpose: 'Generates coach answers, activity debriefs and plan drafts from the data needed for each request', location: 'USA (EU Standard Contractual Clauses)' },
-  { name: 'Hosting provider (TODO: DigitalOcean)', purpose: 'Runs the application servers', location: 'TODO: EU region' },
-  { name: 'Database provider (TODO: Neon)', purpose: 'Stores the database', location: 'TODO: EU (Frankfurt)' },
-  { name: 'Cloudflare', purpose: 'Network security, TLS and content delivery', location: 'Global (EU Standard Contractual Clauses)' },
+  { name: 'OpenAI', purpose: 'Generates coach answers, activity debriefs, plan drafts and the Season Wrapped story from the data needed for each request', location: 'USA (EU Standard Contractual Clauses)' },
+  // Hosting per docs/plans/production-architecture.md (Workers + R2 + Neon); confirm when deployed.
+  { name: 'Cloudflare', purpose: 'Runs the application (Workers), stores activity streams and backups (R2, EU jurisdiction), network security and TLS', location: 'EU storage; edge network global (EU Standard Contractual Clauses)' },
+  { name: 'Neon', purpose: 'Stores the database', location: 'EU (Frankfurt)' },
   { name: 'Resend', purpose: 'Sends account emails (verification, password reset)', location: 'TODO: confirm region' },
 ]
 

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { requireAuth } from '../../../utils/require-auth'
-import { consumeRateLimit } from '../../../utils/rate-limit'
+import { consumeRateLimit, RATE_LIMITS } from '../../../utils/rate-limit'
 import { createInviteWithRequest } from '../../../services/friends/invites'
 import type { ApiInvite } from '~~/shared/friends'
 
@@ -16,6 +16,6 @@ export default defineEventHandler(async (event): Promise<ApiInvite> => {
   const user = requireAuth(event)
   const parsed = body.safeParse((await readBody(event)) ?? {})
   if (!parsed.success) throw createError({ statusCode: 400, statusMessage: 'Enter a valid email address.' })
-  await consumeRateLimit(user.id, { key: 'friend_invite', limit: 30, windowSeconds: 24 * 3600 })
+  await consumeRateLimit(user.id, RATE_LIMITS.friendInviteDaily)
   return createInviteWithRequest(user.id, parsed.data.email)
 })

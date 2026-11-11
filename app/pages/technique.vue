@@ -245,6 +245,7 @@ const cap = 'text-[11px] font-mono uppercase tracking-mono text-mute'
               <div class="min-w-0">
                 <div class="text-[13.5px] font-semibold">{{ t.label }}</div>
                 <div class="text-[12px] text-mute leading-snug">{{ t.note.meaning }} {{ t.note.better }}</div>
+                <LearnWhy slug="running-dynamics" class="mt-1" />
               </div>
               <div class="text-right sm:text-left">
                 <div class="font-display font-extrabold text-[22px] leading-none tnum">{{ fmt(t.at, t.dec) }}<span class="text-[11px] font-mono text-mute-2 ml-1">{{ t.unit }}</span></div>
@@ -298,7 +299,10 @@ const cap = 'text-[11px] font-mono uppercase tracking-mono text-mute'
 
     <!-- 3. Swim -->
     <section class="space-y-4">
-      <UiMonoLabel>Swim technique</UiMonoLabel>
+      <div class="flex items-baseline justify-between gap-3">
+        <UiMonoLabel>Swim technique</UiMonoLabel>
+        <LearnWhy slug="swim-metrics" label="What these mean" />
+      </div>
       <UiCard v-if="!swimSummary" padding="p-6">
         <p class="text-[13px] text-mute leading-relaxed">Needs a few pool swims that logged strokes (drill-mode sets carry no stroke counts).</p>
       </UiCard>

@@ -197,3 +197,35 @@ describe('interval stats', () => {
     expect(l!.stats!.avgPower).toBeNull()
   })
 })
+
+describe('computeMaxima / timeInPaceZones', () => {
+  it('takes 1 s max power and 3 s max cadence/speed, ignoring single spikes in cadence and speed', async () => {
+    const { computeMaxima } = await import('~~/server/services/replay/analysis')
+    const m = computeMaxima({ power: [100, 800, 120, 130], cadence: [80, 200, 82, 84, 86], velocity: [5, 30, 5, 6, 6, 6] })
+    expect(m.power).toBe(800)
+    expect(m.cadence).toBe(84) // the 200 spike never survives a 3-sample median
+    expect(m.speed).toBe(6)
+  })
+
+  it('bins moving seconds into the app pace bands', async () => {
+    const { timeInPaceZones } = await import('~~/server/services/replay/analysis')
+    const { derivePaceZones } = await import('~~/shared/schemas/zones')
+    const bands = derivePaceZones(300)! // threshold 5:00/km
+    const time = Array.from({ length: 11 }, (_, i) => i)
+    // 5 s at 6:40/km (Z1, slower than 1.29×), 5 s at 5:05/km (Z4: 4:57–5:18)
+    const v = [2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 1000 / 305, 1000 / 305, 1000 / 305, 1000 / 305, 1000 / 305]
+    const secs = timeInPaceZones(time, v, bands)
+    expect(secs).toEqual([5, 0, 0, 5, 0])
+  })
+
+  it('bins moving seconds into the app HR bands, skipping stopped samples', async () => {
+    const { timeInHrZones } = await import('~~/server/services/replay/analysis')
+    const { deriveHrZones } = await import('~~/shared/schemas/zones')
+    const bands = deriveHrZones(192, { hrZone1Bpm: 138, hrZone2Bpm: 153, hrZone3Bpm: 160, hrZone4Bpm: 172 })!
+    const time = [0, 1, 2, 3, 4, 5, 6]
+    const hr = [120, 120, 145, 145, 175, 175, 175]
+    const v = [3, 3, 3, 3, 3, 0, 3] // stopped at sample 5
+    expect(timeInHrZones(time, hr, v, bands)).toEqual([1, 2, 0, 0, 2])
+    expect(timeInHrZones(time, hr, null, bands)).toEqual([1, 2, 0, 0, 3])
+  })
+})

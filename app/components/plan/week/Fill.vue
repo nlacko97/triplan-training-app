@@ -27,6 +27,9 @@ const { confirm } = useConfirm()
 
 const draft = ref<ApiWeekDraft | null>(null)
 const context = ref('')
+/** "Not right? Re-plan with notes": separate from the original notes and cleared once the new draft lands. */
+const replanNotes = ref('')
+const replanOpen = ref(false)
 const formOpen = ref(!!props.open)
 const filling = ref(false)
 const elapsed = ref(0)
@@ -56,8 +59,12 @@ onMounted(loadDraft)
 watch(() => props.week.weekNumber, loadDraft)
 onBeforeUnmount(() => timer && clearInterval(timer))
 
-async function fill() {
+async function fill(mode: 'plan' | 'replan' = 'plan') {
   if (filling.value) return
+  // A re-plan keeps the week's original notes and adds what should change.
+  const extra = mode === 'replan' ? replanNotes.value.trim() : ''
+  const base = context.value.trim()
+  const notes = extra ? (base ? `${base}\n\nChanges to the previous draft: ${extra}` : extra) : base
   filling.value = true
   error.value = null
   elapsed.value = 0
@@ -65,8 +72,11 @@ async function fill() {
   try {
     draft.value = await api<ApiWeekDraft>(`/api/plan/weeks/${props.week.weekNumber}/fill`, {
       method: 'POST',
-      body: { context: context.value.trim() || null },
+      body: { context: notes.slice(0, 4000) || null },
     })
+    context.value = draft.value.context ?? notes
+    replanNotes.value = ''
+    replanOpen.value = false
     formOpen.value = false
   } catch (e) {
     error.value = errorText(e)
@@ -155,18 +165,20 @@ const weekRange = computed(() => {
   return `${f(start)} – ${f(end)}`
 })
 
+/** All seven days of the week, so a rest day shows as "Off" instead of vanishing. */
 const days = computed(() => {
+  const sessions = draft.value?.sessions ?? []
+  const start = new Date(`${props.week.weekStartDate}T00:00:00Z`)
   const out: Array<{ date: string; label: string; sessions: WeekDraftSession[] }> = []
-  for (const s of draft.value?.sessions ?? []) {
-    let day = out.find((d) => d.date === s.date)
-    if (!day) {
-      const label = new Date(`${s.date}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
-      day = { date: s.date, label, sessions: [] }
-      out.push(day)
-    }
-    day.sessions.push(s)
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start)
+    d.setUTCDate(d.getUTCDate() + i)
+    const date = d.toISOString().slice(0, 10)
+    const label = d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
+    out.push({ date, label, sessions: sessions.filter((s) => s.date === date && s.type !== 'rest') })
   }
-  return out
+  // An edit draft only touches some days: show just those.
+  return isEdit.value ? out.filter((d) => d.sessions.length) : out
 })
 
 const intentTone = { recovery: 'mute', easy: 'positive', moderate: 'accent', hard: 'warn' } as const
@@ -221,7 +233,7 @@ const showForm = computed(() => props.canFill && !draft.value && (!props.hasSess
           type="button"
           class="rounded-full bg-ink text-bg px-5 py-2.5 text-[14px] font-semibold hover:opacity-90 transition focus-coral disabled:opacity-60"
           :disabled="filling"
-          @click="fill"
+          @click="fill()"
         >
           {{ filling ? `Planning… ${elapsedLabel}` : `Plan week ${week.weekNumber}` }}
         </button>
@@ -251,6 +263,10 @@ const showForm = computed(() => props.canFill && !draft.value && (!props.hasSess
         </ul>
       </div>
       <p v-if="draft.rationale" class="text-[13px] text-ink-2 leading-relaxed">{{ draft.rationale }}</p>
+      <p v-if="draft.context && !isEdit" class="text-[12px] text-mute leading-relaxed">
+        <span class="font-mono uppercase tracking-mono text-[11px] text-mute-2 mr-1">Your notes</span>
+        <span class="whitespace-pre-line">{{ draft.context }}</span>
+      </p>
 
       <dl v-if="!isEdit" class="grid grid-cols-3 gap-2">
         <div class="rounded-card-tight border border-line px-3 py-2">
@@ -287,7 +303,14 @@ const showForm = computed(() => props.canFill && !draft.value && (!props.hasSess
       <ol class="space-y-3">
         <li v-for="d in days" :key="d.date">
           <div class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1.5">{{ d.label }}</div>
-          <ul class="space-y-1.5">
+          <div
+            v-if="!d.sessions.length"
+            class="rounded-card-tight border border-dashed border-line px-3 py-2 text-[12.5px] text-mute flex items-center gap-2"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-mute-2" aria-hidden="true" />
+            Off · rest day
+          </div>
+          <ul v-else class="space-y-1.5">
             <li
               v-for="s in d.sessions"
               :key="s.sessionKey"
@@ -331,7 +354,7 @@ const showForm = computed(() => props.canFill && !draft.value && (!props.hasSess
       </ol>
 
       <!-- Re-plan with different notes -->
-      <details v-if="canFill && !isEdit" class="group">
+      <details v-if="canFill && !isEdit" class="group" :open="replanOpen" @toggle="replanOpen = ($event.target as HTMLDetailsElement).open">
         <summary class="cursor-pointer text-[11px] font-mono uppercase tracking-mono text-mute hover:text-ink transition list-none">
           Not right? Re-plan with notes →
         </summary>
@@ -339,7 +362,7 @@ const showForm = computed(() => props.canFill && !draft.value && (!props.hasSess
           <label for="week-fill-replan" class="sr-only">Notes for the re-plan</label>
           <textarea
             id="week-fill-replan"
-            v-model="context"
+            v-model="replanNotes"
             rows="3"
             maxlength="4000"
             :disabled="filling"
@@ -349,8 +372,8 @@ const showForm = computed(() => props.canFill && !draft.value && (!props.hasSess
           <button
             type="button"
             class="mt-2 rounded-full border border-line px-4 py-2 text-[13px] font-medium hover:bg-bg transition focus-coral disabled:opacity-60"
-            :disabled="filling || !!busy"
-            @click="fill"
+            :disabled="filling || !!busy || !replanNotes.trim()"
+            @click="fill('replan')"
           >
             {{ filling ? `Planning… ${elapsedLabel}` : 'Re-plan' }}
           </button>

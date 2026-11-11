@@ -37,8 +37,12 @@ const plan = computed(() => planState.data.value?.plan ?? null)
 await coach.refreshThreads()
 await coach.refreshRateLimit()
 
+// A prompt link always starts a fresh thread: drop whatever thread is still
+// active in app state, so the first send creates a new one instead of landing
+// in an unrelated conversation.
+if (prefill) coach.activeThread.value = null
 // Auto-load the most recent thread if any (skipped when prefilling a new one).
-if (!prefill && coach.threads.value.length && !coach.activeThread.value) {
+else if (coach.threads.value.length && !coach.activeThread.value) {
   await coach.loadThread(coach.threads.value[0]!.id)
 }
 
@@ -209,6 +213,11 @@ const rateLimitLabel = computed(() => {
           :next-race-days-out="nextRaceDaysOut"
         />
       </header>
+
+      <!-- Garmin-primary athletes without AI consent (Garmin agreement §15.10); renders nothing otherwise. -->
+      <div class="coach-col">
+        <SettingsGarminAiConsent variant="prompt" class="mb-3" @change="coach.error.value = null" />
+      </div>
 
       <p v-if="coach.error.value" class="coach-col mb-3 bg-card border border-warn/30 px-4 py-3 rounded-card-tight text-[12.5px] font-mono text-warn">
         {{ coach.error.value }}

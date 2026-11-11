@@ -129,13 +129,16 @@ const num = (v: number | null | undefined) => (v === null || v === undefined ? '
       </p>
     </div>
     <div v-if="fit" class="flex gap-4 font-mono text-[11px] text-mute tnum">
-      <div>CTL <span class="text-ink text-[16px]">{{ num(fit.ctlNow) }}</span></div>
-      <div>TSB <span class="text-ink text-[16px]">{{ num(fit.tsbNow) }}</span></div>
+      <div><MetricTerm k="ctl">CTL</MetricTerm> <span class="text-ink text-[16px]">{{ num(fit.ctlNow) }}</span></div>
+      <div><MetricTerm k="tsb">TSB</MetricTerm> <span class="text-ink text-[16px]">{{ num(fit.tsbNow) }}</span></div>
       <template v-if="data?.selectedRace">
         <div v-if="fit.selectedRaceCtl !== null">Race-day CTL <span class="text-accent text-[16px]">{{ num(fit.selectedRaceCtl) }}</span></div>
         <div v-if="fit.selectedRaceTsb !== null">TSB <span class="text-ink text-[16px]">{{ num(fit.selectedRaceTsb) }}</span></div>
       </template>
-      <div v-else-if="fit.projectedEndCtl !== null">Race CTL <span class="text-accent text-[16px]">{{ num(fit.projectedEndCtl) }}</span></div>
+      <div v-else-if="fit.projectedEndCtl !== null" :title="fit.projectionLabel ?? undefined">
+        Race-day CTL <span class="text-accent text-[16px]">{{ num(fit.projectedEndCtl) }}</span>
+        <span v-if="fit.projectionLabel" class="block text-[10px] uppercase tracking-mono text-mute-2">{{ fit.projectionLabel }}</span>
+      </div>
     </div>
   </header>
 

@@ -36,6 +36,10 @@ const firstName = computed(() => user.value?.name?.split(' ')[0] ?? 'there')
       </ul>
     </UiCard>
 
+    <ClientOnly>
+      <LearnStartHere class="mb-4" />
+    </ClientOnly>
+
     <button class="w-full py-3.5 rounded-card-tight font-medium text-sm bg-ink text-bg" @click="navigateTo('/plan')">
       Build my plan
     </button>

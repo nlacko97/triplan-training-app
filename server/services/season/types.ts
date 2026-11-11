@@ -136,6 +136,10 @@ export type SeasonResponse = {
     tsbNow: number | null
     /** Projected CTL on the target race day (or window end). */
     projectedEndCtl: number | null
+    /** Which load model drove the projection (server/services/insights/projection.ts). */
+    projectionBasis: 'plan' | 'rhythm' | 'mixed' | null
+    projectionLabel: string | null
+    projectionPlanUntil: string | null
     /** CTL / TSB on the selected race's day (actual when it is in the past). */
     selectedRaceCtl: number | null
     selectedRaceTsb: number | null

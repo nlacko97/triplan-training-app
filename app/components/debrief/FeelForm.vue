@@ -62,15 +62,18 @@ async function save() {
         <span class="text-[11px] font-mono uppercase tracking-mono text-mute whitespace-nowrap">How did it feel?</span>
         <span class="text-[11px] font-mono text-mute-2 whitespace-nowrap">{{ hint }}</span>
       </div>
-      <div class="grid grid-cols-10 gap-1" role="radiogroup" aria-label="RPE">
+      <div :class="compact ? 'grid grid-cols-10 gap-1 sm:flex sm:gap-1.5' : 'grid grid-cols-10 gap-1'" role="radiogroup" aria-label="RPE">
         <button
           v-for="n in 10"
           :key="n"
           type="button"
           role="radio"
           :aria-checked="rpe === n"
-          class="h-8 rounded-[8px] border text-[12px] font-mono tabular-nums transition"
-          :class="rpe === n ? 'bg-ink text-bg border-ink' : 'border-line text-ink-2 hover:border-accent'"
+          class="border text-[12px] font-mono tabular-nums transition"
+          :class="[
+            compact ? 'h-8 rounded-full sm:w-8' : 'h-8 rounded-[8px]',
+            rpe === n ? 'bg-ink text-bg border-ink' : 'border-line text-ink-2 hover:border-accent',
+          ]"
           @click="rpe = rpe === n ? null : n"
         >
           {{ n }}
@@ -83,7 +86,8 @@ async function save() {
       maxlength="280"
       placeholder="One line: legs heavy, knee fine, felt easy…"
       aria-label="How it felt"
-      class="w-full bg-bg border border-line rounded-card-tight px-3 py-2 text-[13px] text-ink-2 placeholder:text-mute-2 focus:outline-none focus:border-accent"
+      class="w-full border text-[13px] text-ink-2 placeholder:text-mute-2 focus:outline-none focus:border-accent"
+      :class="compact ? 'bg-transparent border-transparent border-b-line rounded-none px-0 py-1.5' : 'bg-bg border-line rounded-card-tight px-3 py-2'"
     >
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <label class="inline-flex items-center gap-2 text-[12px] text-mute cursor-pointer select-none">

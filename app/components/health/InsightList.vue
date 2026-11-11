@@ -25,6 +25,14 @@ const CAT: Record<Insight['category'], string> = {
 const TONE_VAR = { positive: 'var(--positive)', warn: 'var(--warn)', info: 'var(--mute)' } as const
 
 const expanded = ref(false)
+/** Which cards show their statistics ("The numbers", as on /technique). */
+const openNumbers = ref<Set<string>>(new Set())
+function toggleNumbers(id: string) {
+  const next = new Set(openNumbers.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  openNumbers.value = next
+}
 const visible = computed(() => (expanded.value ? props.insights : props.insights.slice(0, 6)))
 </script>
 
@@ -61,13 +69,24 @@ const visible = computed(() => (expanded.value ? props.insights : props.insights
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 mb-1.5">
             <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2">{{ CAT[i.category] }}</span>
-            <span class="text-[11px] font-mono text-mute-2">· n={{ i.n }}</span>
+            <span class="text-[11px] font-mono text-mute-2">· {{ i.confidence ? `${i.confidence} · ` : '' }}{{ i.n }} readings</span>
             <span class="ml-auto h-[3px] w-10 rounded-full bg-line overflow-hidden" :title="`Strength ${(i.strength * 100).toFixed(0)}%`">
               <span class="block h-full rounded-full" :style="{ width: `${Math.max(8, i.strength * 100)}%`, background: TONE_VAR[i.tone] }" />
             </span>
           </div>
           <h3 class="font-display font-bold text-[14.5px] leading-snug tracking-tight">{{ i.title }}</h3>
           <p class="text-[12px] text-mute leading-snug mt-1.5">{{ i.detail }}</p>
+          <template v-if="i.numbers">
+            <button
+              type="button"
+              class="mt-2 text-[11px] font-mono uppercase tracking-mono text-mute-2 hover:text-ink"
+              :aria-expanded="openNumbers.has(i.id)"
+              @click="toggleNumbers(i.id)"
+            >
+              {{ openNumbers.has(i.id) ? 'Hide the numbers' : 'The numbers' }}
+            </button>
+            <p v-if="openNumbers.has(i.id)" class="mt-1 text-[11px] font-mono text-mute leading-snug tnum">{{ i.numbers }}</p>
+          </template>
         </div>
       </li>
     </ul>

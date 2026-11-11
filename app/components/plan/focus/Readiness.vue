@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FORM_ZONE_LABEL, formZone } from '~/utils/formZones'
 /**
  * "Ready for it?" beside today's session: the readiness engine's green / amber /
  * red call (/api/readiness/today) with the numbers behind it, drawn as the
@@ -128,13 +129,13 @@ const rows = computed<Row[]>(() => {
 
   const tsb = m.value?.tsb
   if (tsb != null) {
-    const word = tsb > 5 ? 'Fresh' : tsb >= -10 ? 'Neutral' : tsb >= -30 ? 'Carrying fatigue' : 'Very tired'
+    const word = FORM_ZONE_LABEL[formZone(tsb)]
     out.push({
       key: 'tsb',
       label: 'Form',
       value: `${tsb > 0 ? '+' : ''}${Math.round(tsb)}`,
       note: word,
-      noteColor: tsb < -30 ? 'var(--warn)' : 'var(--mute-2)',
+      noteColor: formZone(tsb) === 'overreaching' ? 'var(--warn)' : 'var(--mute-2)',
       // −40 … +25, with −10 … +5 marked as the neutral band.
       track: { value: clamp(((tsb + 40) / 65) * 100), bandStart: (30 / 65) * 100, bandEnd: (45 / 65) * 100 },
     })
@@ -179,7 +180,7 @@ async function act(path: 'apply' | 'revert' | 'dismiss') {
 <template>
   <div class="min-w-0" aria-labelledby="ready-h">
     <div class="flex items-center justify-between gap-2 mb-3">
-      <h3 id="ready-h" class="text-[11px] font-mono uppercase tracking-mono text-mute">Ready for it?</h3>
+      <div class="flex items-baseline gap-2"><h3 id="ready-h" class="text-[11px] font-mono uppercase tracking-mono text-mute">Ready for it?</h3><LearnWhy slug="readiness" /></div>
       <span v-if="data" class="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-mono" :style="{ color: tone.color }">
         <span class="w-1.5 h-1.5 rounded-full" :style="{ background: tone.color }" aria-hidden="true" />
         {{ tone.label }}
@@ -193,22 +194,49 @@ async function act(path: 'apply' | 'revert' | 'dismiss') {
     <template v-else-if="data">
       <dl class="grid grid-cols-2 lg:grid-cols-1 gap-x-4 gap-y-3">
         <div v-for="r in rows" :key="r.key" class="min-w-0">
-          <div class="flex items-baseline justify-between gap-2">
-            <dt class="text-[12px] text-mute truncate">{{ r.label }}</dt>
-            <dd class="font-display font-bold text-[16px] leading-none tnum shrink-0">
-              {{ r.value }}<span v-if="r.unit" class="text-[11px] font-mono text-mute ml-0.5">{{ r.unit }}</span>
-            </dd>
+          <!-- Amounts (sleep vs need, Body Battery): a small ring, no good/bad colour. -->
+          <div v-if="r.track?.fill" class="flex items-center gap-2.5">
+            <svg viewBox="0 0 36 36" class="w-9 h-9 shrink-0 -rotate-90" aria-hidden="true">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="3.5" />
+              <circle
+                cx="18"
+                cy="18"
+                r="15"
+                fill="none"
+                stroke="var(--ink-2)"
+                stroke-width="3.5"
+                stroke-linecap="round"
+                :stroke-dasharray="`${(r.track.value / 100) * 94.25} 94.25`"
+              />
+            </svg>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <dt class="text-[12px] text-mute truncate">{{ r.label }}</dt>
+                <dd class="font-display font-bold text-[16px] leading-none tnum shrink-0">
+                  {{ r.value }}<span v-if="r.unit" class="text-[11px] font-mono text-mute ml-0.5">{{ r.unit }}</span>
+                </dd>
+              </div>
+              <div class="text-[11px] font-mono mt-1 truncate" :style="{ color: r.noteColor }">{{ r.note }}</div>
+            </div>
           </div>
-          <div v-if="r.track" class="relative h-1.5 rounded-full bg-line mt-1.5" aria-hidden="true">
-            <div
-              v-if="r.track.bandStart != null && r.track.bandEnd != null"
-              class="absolute inset-y-0 rounded-full bg-positive/35"
-              :style="{ left: `${r.track.bandStart}%`, width: `${r.track.bandEnd - r.track.bandStart}%` }"
-            />
-            <div v-if="r.track.fill" class="absolute inset-y-0 left-0 rounded-full bg-ink-2/60" :style="{ width: `${r.track.value}%` }" />
-            <div v-else class="absolute -top-[3px] w-[3px] h-3 rounded-full bg-ink" :style="{ left: `calc(${r.track.value}% - 1.5px)` }" />
-          </div>
-          <div class="text-[11px] font-mono mt-1 truncate" :style="{ color: r.noteColor }">{{ r.note }}</div>
+          <template v-else>
+            <div class="flex items-baseline justify-between gap-2">
+              <dt class="text-[12px] text-mute truncate">{{ r.label }}</dt>
+              <dd class="font-display font-bold text-[16px] leading-none tnum shrink-0">
+                {{ r.value }}<span v-if="r.unit" class="text-[11px] font-mono text-mute ml-0.5">{{ r.unit }}</span>
+              </dd>
+            </div>
+            <!-- Position vs a "good" band (HRV, form). -->
+            <div v-if="r.track" class="relative h-1.5 rounded-full bg-line mt-1.5" aria-hidden="true">
+              <div
+                v-if="r.track.bandStart != null && r.track.bandEnd != null"
+                class="absolute inset-y-0 rounded-full bg-positive/35"
+                :style="{ left: `${r.track.bandStart}%`, width: `${r.track.bandEnd - r.track.bandStart}%` }"
+              />
+              <div class="absolute -top-[3px] w-[3px] h-3 rounded-full bg-ink" :style="{ left: `calc(${r.track.value}% - 1.5px)` }" />
+            </div>
+            <div class="text-[11px] font-mono mt-1 truncate" :style="{ color: r.noteColor }">{{ r.note }}</div>
+          </template>
         </div>
       </dl>
       <p v-if="!rows.length" class="text-[12px] text-mute leading-relaxed">No recovery data yet. The call uses training load only.</p>

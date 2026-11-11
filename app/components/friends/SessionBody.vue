@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SPORT_ICON, sportColor, sportLabel } from '~/utils/sport'
 import { dateLabel, firstName } from './format'
+import { PIN_ICON } from './icons'
 import type { ApiSharedSession } from '~~/shared/friends'
 
 /** The shared summary of a "train with…" session: date block, title, place, people, warnings. */
@@ -31,7 +32,10 @@ const STATUS = { invited: 'Invited', accepted: 'In', declined: 'Declined' } as c
         <span v-if="session.durationMin" class="text-mute-2">· {{ session.durationMin }} min</span>
       </div>
       <h3 class="font-display font-bold text-[18px] leading-tight mt-0.5">{{ session.title }}</h3>
-      <p v-if="session.location" class="text-[13px] text-mute mt-0.5">📍 {{ session.location }}</p>
+      <p v-if="session.location" class="text-[13px] text-mute mt-0.5 inline-flex items-center gap-1">
+        <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="PIN_ICON" /></svg>
+        {{ session.location }}
+      </p>
       <p v-if="session.note" class="text-[13px] text-ink-2 mt-1 leading-snug">{{ session.note }}</p>
 
       <p v-if="session.hasWorkout" class="mt-1.5 text-[12px] text-mute">

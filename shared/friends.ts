@@ -120,27 +120,122 @@ export type ApiFriend = FriendPerson & {
 
 export type ApiFriendRequest = FriendPerson & { friendshipId: number; requestedAt: string }
 
+/** How a search result relates to the viewer. */
+export type PersonRelation = 'none' | 'friends' | 'outgoing' | 'incoming'
+
+/** A person found by friend search: name and avatar only, never the email. */
+export type ApiPersonSearchResult = FriendPerson & { relation: PersonRelation; friendshipId: number | null }
+
 export type ApiFriendsList = {
   friends: ApiFriend[]
   incoming: ApiFriendRequest[]
   outgoing: ApiFriendRequest[]
 }
 
+/* ───────────────────────── reactions ───────────────────────── */
+
+/**
+ * Reactions on a friend's activity, one per giver per activity. `nod` (the
+ * runner's nod) is the default kind and what v1 kudos rows became.
+ */
+export const REACTION_KINDS = ['nod', 'fire', 'quick', 'grit', 'flow'] as const
+export type ReactionKind = (typeof REACTION_KINDS)[number]
+export const reactionKindSchema = z.enum(REACTION_KINDS)
+
+export const REACTION_META: Record<ReactionKind, { label: string; hint: string }> = {
+  nod: { label: 'Nod', hint: 'Seen it. Respect.' },
+  fire: { label: 'Fire', hint: 'That one hurt.' },
+  quick: { label: 'Quick', hint: 'Fast legs.' },
+  grit: { label: 'Grit', hint: 'Got it done anyway.' },
+  flow: { label: 'Flow', hint: 'Smooth and easy.' },
+}
+
+export type ApiReactions = {
+  total: number
+  byKind: Partial<Record<ReactionKind, number>>
+  /** My reaction on it, if any. */
+  mine: ReactionKind | null
+  /** Givers the viewer may already see (themselves and their accepted friends), newest first, at most 4. */
+  fromIds: string[]
+}
+
+export type ApiReactionGivers = { total: number; byKind: Partial<Record<ReactionKind, number>>; names: string[] }
+
+/** Something worth pointing out about an activity, derived from shared fields only. */
+export type HighlightKind = 'tri' | 'longest' | 'fastest' | 'climb' | 'brick' | 'comeback' | 'streak' | 'bigday'
+export type Highlight = { kind: HighlightKind; label: string }
+
+/** How an activity was done with friends: detected from GPS / time (server/services/pairing) or a planned shared session. */
+export type ApiTogether = {
+  source: 'detected' | 'planned'
+  sharedSessionId: number | null
+  partnerIds: string[]
+  /** The partners' activities of the same session, when the viewer can see them (lets the timeline merge both into one card). */
+  partnerWorkoutIds: number[]
+  togetherSec: number | null
+}
+
 export type ApiFeedItem = SharedActivityFields & {
-  /** intervals_icu_workouts.id: the kudos key. */
+  /** intervals_icu_workouts.id: the reaction key. */
   workoutId: number
   /** Look up in `ApiFeed.people` (avatars are sent once, not per row). */
   ownerId: string
   mine: boolean
   /** Only on my own rows (a friend can't open someone else's activity page). */
   externalId: string | null
-  kudosCount: number
-  kudosByMe: boolean
-  /** Set when this activity was a shared "train with…" session. */
-  together: { sharedSessionId: number; partnerIds: string[] } | null
+  /** My own row has a GPS track (route art via /api/friends/route/:id). Always false on a friend's row. */
+  hasRoute: boolean
+  reactions: ApiReactions
+  /** Up to two, best first (see shared/friendsHighlights.ts). */
+  highlights: Highlight[]
+  /** Set when this activity was done together: detected from GPS, or a planned shared session. */
+  together: ApiTogether | null
 }
 
 export type ApiFeed = { items: ApiFeedItem[]; people: Record<string, FriendPerson>; nextBefore: string | null }
+
+/** The "Together with…" row on my own activity page (server/services/pairing). */
+export type ApiActivityPartner = {
+  pairId: number
+  status: 'together' | 'suggested'
+  method: 'gps' | 'time'
+  togetherSec: number
+  person: FriendPerson
+  /** Through `projectActivity` at the OWNER's level; null when that level hides it. */
+  activity: SharedActivityFields | null
+}
+export type ApiActivityPartners = { partners: ApiActivityPartner[] }
+
+/** Timeline filter. `other` = anything that isn't swim, bike or run. */
+export const FEED_SPORTS = ['swim', 'bike', 'run', 'other'] as const
+export type FeedSport = (typeof FEED_SPORTS)[number]
+
+/** One athlete's week so far on the Squad pulse. */
+export type PulsePerson = {
+  id: string
+  mine: boolean
+  sessions: number
+  movingSec: number
+  distanceM: number
+  /** Moving seconds per sport. */
+  bySport: Record<string, number>
+  /** Monday → Sunday: the sports trained that day (empty = rest or not yet). */
+  days: string[][]
+  lastDate: string | null
+}
+
+/** One session on the Squad pulse trace (shared fields only). */
+export type PulseBeat = { ownerId: string; day: number; timeOfDay: TimeOfDay | null; sport: string; movingSec: number }
+
+export type ApiPulse = {
+  weekStart: string
+  today: string
+  people: PulsePerson[]
+  /** Every session this week, Monday first, for the heartbeat trace. */
+  beats: PulseBeat[]
+  info: Record<string, FriendPerson>
+  total: { sessions: number; movingSec: number; distanceM: number; bySport: Record<string, number>; activeDays: number }
+}
 
 export type ApiInvite = { code: string; url: string }
 
@@ -152,8 +247,6 @@ export type ApiInviteInfo = {
 }
 
 export type ApiFriendsSummary = { incomingRequests: number; pendingInvites: number }
-
-export type ApiKudosGivers = { count: number; names: string[] }
 
 /* ───────────────────────── shared sessions ───────────────────────── */
 

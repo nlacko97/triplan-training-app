@@ -12,8 +12,8 @@ const CATEGORY_VAR: Record<FeatureCategory, string> = {
   data: '--c-sport-strength',
   racing: '--c-sport-brick',
   health: '--c-positive',
-  ui: '--c-zone-6',
-  engagement: '--c-zone-3',
+  ui: '--c-zone-7',
+  engagement: '--c-zone-4',
 }
 
 export function categoryColor(c: FeatureCategory): string {

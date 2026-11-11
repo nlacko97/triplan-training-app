@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FORM_ZONE_TONE, formZone } from '~/utils/formZones'
 /**
  * 7-day form (TSB) mini-projection above the week board.
  *
@@ -45,12 +46,10 @@ function path(points: FitnessPoint[]): string {
 
 const zeroY = computed(() => y(0))
 
-/** Form bands (intervals.icu-style): fresh > 5, grey zone −10…5, optimal −30…−10, high risk < −30. */
+/** Form colour from the shared zones (shared/formZones.ts). */
+const ZONE_CLASS = { positive: 'text-positive', ink: 'text-ink-2', warn: 'text-warn', danger: 'text-danger', mute: 'text-mute' } as const
 function tone(tsb: number): string {
-  if (tsb > 5) return 'text-positive'
-  if (tsb < -30) return 'text-danger'
-  if (tsb < -10) return 'text-warn'
-  return 'text-ink-2'
+  return ZONE_CLASS[FORM_ZONE_TONE[formZone(tsb)]]
 }
 
 const cells = computed(() =>

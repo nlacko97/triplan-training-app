@@ -182,7 +182,9 @@ const LEGEND_KEY = 'triplan.calendar.legend'
 const showLegend = ref(true)
 onMounted(() => {
   try {
-    if (localStorage.getItem(LEGEND_KEY) === 'hidden') showLegend.value = false
+    const stored = localStorage.getItem(LEGEND_KEY)
+    // Phones: the legend costs a screen of height; start collapsed unless asked for.
+    if (stored === 'hidden' || (stored === null && window.innerWidth < 640)) showLegend.value = false
   } catch {
     // storage blocked: keep the default
   }
@@ -205,17 +207,18 @@ const cellMaxLoad = computed(() =>
 <template>
   <div class="bg-card rounded-card border border-line overflow-hidden">
     <!-- Month header -->
-    <header class="flex items-center justify-between px-5 pt-5 pb-4 border-b border-line">
-      <div>
+    <header class="flex items-center justify-between gap-3 px-4 sm:px-5 pt-4 sm:pt-5 pb-3 sm:pb-4 border-b border-line">
+      <div class="min-w-0">
         <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2 mb-0.5">Training Calendar</div>
-        <h2 class="font-display font-extrabold text-[26px] md:text-[30px] leading-none tracking-tight">
+        <h2 class="font-display font-extrabold text-[22px] sm:text-[26px] md:text-[30px] leading-none tracking-tight whitespace-nowrap">
           {{ monthLabel }}
         </h2>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div class="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
-          class="w-9 h-9 rounded-full border border-line hover:border-ink hover:bg-bg transition-colors flex items-center justify-center"
+          aria-label="Previous month"
+          class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-line hover:border-ink hover:bg-bg transition-colors flex items-center justify-center"
           @click="shiftMonth(-1)"
         >
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
@@ -224,14 +227,15 @@ const cellMaxLoad = computed(() =>
         </button>
         <button
           type="button"
-          class="text-[11px] font-mono uppercase tracking-mono px-3 py-2 rounded-full border border-line hover:border-ink transition-colors"
+          class="text-[11px] font-mono uppercase tracking-mono px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full border border-line hover:border-ink transition-colors"
           @click="gotoToday"
         >
           Today
         </button>
         <button
           type="button"
-          class="w-9 h-9 rounded-full border border-line hover:border-ink hover:bg-bg transition-colors flex items-center justify-center"
+          aria-label="Next month"
+          class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-line hover:border-ink hover:bg-bg transition-colors flex items-center justify-center"
           @click="shiftMonth(1)"
         >
           <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
@@ -241,18 +245,18 @@ const cellMaxLoad = computed(() =>
       </div>
     </header>
 
-    <div class="px-4 pb-4">
-      <!-- Weekday headers + week label -->
-      <div class="grid gap-1 mt-4 mb-2" style="grid-template-columns: repeat(7, minmax(0, 1fr)) 56px">
+    <div class="px-3 sm:px-4 pb-4">
+      <!-- Weekday headers + week label (the week column needs room: sm and up only) -->
+      <div class="grid grid-cols-7 sm:grid-cols-[repeat(7,minmax(0,1fr))_56px] gap-1 mt-3 sm:mt-4 mb-1.5 sm:mb-2">
         <div
           v-for="(w, i) in WEEKDAYS"
           :key="i"
-          class="text-center text-[11px] font-mono uppercase tracking-mono py-0.5"
+          class="text-center text-[10px] sm:text-[11px] font-mono uppercase tracking-normal sm:tracking-mono py-0.5"
           :class="i >= 5 ? 'text-mute' : 'text-mute-2'"
         >
-          {{ w }}
+          <span class="sm:hidden">{{ w.slice(0, 1) }}</span><span class="hidden sm:inline">{{ w }}</span>
         </div>
-        <div class="text-center text-[11px] font-mono uppercase tracking-mono text-mute-2 opacity-60 py-0.5">
+        <div class="hidden sm:block text-center text-[11px] font-mono uppercase tracking-mono text-mute-2 opacity-60 py-0.5">
           Week
         </div>
       </div>
@@ -262,27 +266,26 @@ const cellMaxLoad = computed(() =>
         <div
           v-for="(week, wi) in weeks"
           :key="wi"
-          class="grid gap-1 items-stretch"
-          style="grid-template-columns: repeat(7, minmax(0, 1fr)) 56px"
+          class="grid grid-cols-7 sm:grid-cols-[repeat(7,minmax(0,1fr))_56px] gap-1 items-stretch"
         >
           <!-- Day cells -->
           <button
             v-for="cell in week.cells"
             :key="cell.iso"
             type="button"
-            class="group relative rounded-xl text-left transition-all overflow-hidden flex flex-col"
-            style="aspect-ratio: 1/1.1"
+            class="group relative min-w-0 h-[56px] sm:h-auto sm:min-h-[92px] rounded-lg sm:rounded-xl text-left transition-all overflow-hidden flex flex-col focus-coral"
             :class="[
               !cell.inMonth && 'opacity-20',
-              cell.activities.length > 0 ? 'hover:-translate-y-0.5 hover:shadow-sm' : '',
-              cell.isToday ? 'ring-2 ring-accent' : '',
-              selectedDate === cell.iso && cell.activities.length > 0 ? 'ring-2 ring-ink' : '',
+              cell.activities.length > 0 ? 'md:hover:-translate-y-0.5 md:hover:shadow-sm' : '',
+              cell.isToday ? 'ring-2 ring-accent' : selectedDate === cell.iso ? 'ring-2 ring-ink' : '',
             ]"
+            :aria-label="cell.iso"
+            :aria-pressed="selectedDate === cell.iso"
             :style="{ background: cellBg(cell), border: cellBorder(cell) }"
             @click="emit('select', cell.iso)"
           >
             <!-- Day number -->
-            <div class="px-1.5 pt-1.5 flex items-start justify-between leading-none">
+            <div class="px-1 sm:px-1.5 pt-1 sm:pt-1.5 flex items-start justify-between leading-none">
               <span
                 class="text-[11px] md:text-[11px] font-mono font-medium"
                 :class="[
@@ -295,7 +298,7 @@ const cellMaxLoad = computed(() =>
               <svg
                 v-if="cell.activities.some((a) => a.linkedWorkoutTitle)"
                 viewBox="0 0 12 10"
-                class="w-3 h-2.5 shrink-0"
+                class="hidden sm:block w-3 h-2.5 shrink-0"
                 fill="currentColor"
                 :style="{ color: 'var(--ink)' }"
                 aria-label="Structured workout"
@@ -311,26 +314,31 @@ const cellMaxLoad = computed(() =>
             <!-- Sport icons — one per unique sport -->
             <div class="flex-1 flex items-center justify-center py-0.5">
               <template v-if="cell.activities.length > 0">
-                <div class="flex items-center gap-0.5">
+                <div class="flex items-center gap-px sm:gap-0.5">
                   <svg
-                    v-for="(sport, si) in cellUniqueSports(cell)"
+                    v-for="(sport, si) in cellUniqueSports(cell).slice(0, 3)"
                     :key="si"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke-width="1.8"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    :class="cellUniqueSports(cell).length === 1 ? 'w-5 h-5 md:w-6 md:h-6' : cellUniqueSports(cell).length === 2 ? 'w-4 h-4' : 'w-3 h-3 md:w-3.5 md:h-3.5'"
+                    class="shrink-0"
+                    :class="[
+                      cellUniqueSports(cell).length === 1 ? 'w-5 h-5 md:w-6 md:h-6' : cellUniqueSports(cell).length === 2 ? 'w-3.5 h-3.5 sm:w-4 sm:h-4' : 'w-3.5 h-3.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5',
+                      si >= 2 ? 'hidden sm:block' : '',
+                    ]"
                     :style="{ stroke: sportColor(sport) }"
                   >
                     <path :d="sportIcon(sport)" />
                   </svg>
-                  <span v-if="cellUniqueSports(cell).length > 3" class="text-[6px] font-mono text-mute-2 ml-px leading-none self-center">+{{ cellUniqueSports(cell).length - 3 }}</span>
+                  <span v-if="cellUniqueSports(cell).length > 2" class="sm:hidden text-[9px] font-mono text-mute leading-none">+{{ cellUniqueSports(cell).length - 2 }}</span>
+                  <span v-if="cellUniqueSports(cell).length > 3" class="hidden sm:inline text-[9px] font-mono text-mute-2 ml-px leading-none self-center">+{{ cellUniqueSports(cell).length - 3 }}</span>
                 </div>
               </template>
               <!-- Planned-but-not-trained: ghost (outline) sport icons -->
               <template v-else-if="plannedFor(cell.iso)">
-                <div class="flex items-center gap-0.5" :class="plannedFor(cell.iso)!.missed > 0 ? 'opacity-70' : 'opacity-45'">
+                <div class="flex items-center gap-px sm:gap-0.5" :class="plannedFor(cell.iso)!.missed > 0 ? 'opacity-70' : 'opacity-45'">
                   <svg
                     v-for="(sport, si) in plannedFor(cell.iso)!.sports.slice(0, 3)"
                     :key="si"
@@ -339,7 +347,8 @@ const cellMaxLoad = computed(() =>
                     stroke-width="1.6"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    :class="plannedFor(cell.iso)!.sports.length === 1 ? 'w-4 h-4 md:w-5 md:h-5' : 'w-3 h-3 md:w-3.5 md:h-3.5'"
+                    class="shrink-0"
+                    :class="[plannedFor(cell.iso)!.sports.length === 1 ? 'w-4 h-4 md:w-5 md:h-5' : 'w-3 h-3 md:w-3.5 md:h-3.5', si >= 2 ? 'hidden sm:block' : '']"
                     :style="{ stroke: plannedFor(cell.iso)!.missed > 0 ? 'var(--warn)' : sportColor(sport) }"
                   >
                     <path :d="sportIcon(sport)" />
@@ -349,11 +358,11 @@ const cellMaxLoad = computed(() =>
               <span v-else-if="!cell.isFuture" class="text-[11px] text-mute-2/30">·</span>
             </div>
             <!-- Small load dot (replaces old pill/dot row) -->
-            <div v-if="cell.activities.length > 0" class="pb-1.5 flex justify-center">
+            <div v-if="cell.activities.length > 0" class="pb-1 sm:pb-1.5 flex justify-center">
               <div
                 class="rounded-full"
                 :style="{
-                  width: cell.activities.length === 1 ? '16px' : `${Math.min(cell.activities.length * 6, 24)}px`,
+                  width: cell.activities.length === 1 ? '14px' : `${Math.min(cell.activities.length * 6, 22)}px`,
                   height: '3px',
                   borderRadius: '2px',
                   background: sportColor(cell.dominantSport ?? cell.activities[0]!.sport),
@@ -362,7 +371,7 @@ const cellMaxLoad = computed(() =>
               />
             </div>
             <!-- Planned-only status marker: solid warn = missed, hollow = upcoming -->
-            <div v-else-if="plannedFor(cell.iso) && plannedFor(cell.iso)!.done === 0" class="pb-1.5 flex justify-center">
+            <div v-else-if="plannedFor(cell.iso) && plannedFor(cell.iso)!.done === 0" class="pb-1 sm:pb-1.5 flex justify-center">
               <div
                 class="rounded-full"
                 :style="plannedFor(cell.iso)!.missed > 0
@@ -374,7 +383,7 @@ const cellMaxLoad = computed(() =>
 
           <!-- Weekly summary cell -->
           <div
-            class="rounded-xl flex flex-col justify-center px-1.5 py-2 gap-0.5 transition-colors"
+            class="hidden sm:flex rounded-xl flex-col justify-center px-1.5 py-2 gap-0.5 transition-colors"
             :class="week.hasActivity ? 'border border-line/80 bg-bg/50' : 'border border-line/30 opacity-40'"
           >
             <template v-if="week.hasActivity">
@@ -384,7 +393,7 @@ const cellMaxLoad = computed(() =>
                   class="h-full rounded-full"
                   :style="{
                     width: `${(week.totalLoad / maxWeekLoad) * 100}%`,
-                    background: '#0A0A0A70',
+                    background: 'rgb(var(--c-ink) / 0.45)',
                   }"
                 />
               </div>
@@ -442,7 +451,7 @@ const cellMaxLoad = computed(() =>
           </svg>
           <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2">structured</span>
         </span>
-        <span class="text-mute-2/50 text-[11px] font-mono ml-auto">bar = TSS · col = week</span>
+        <span class="hidden sm:inline text-mute-2/50 text-[11px] font-mono ml-auto">bar = TSS · col = week</span>
       </div>
       </div>
     </div>

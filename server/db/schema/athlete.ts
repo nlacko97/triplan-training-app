@@ -21,6 +21,12 @@ export const athleteProfiles = pgTable('athlete_profiles', {
       sportsBackground?: string | null
       identityText?: string | null
       contextText?: string | null
+      /**
+       * Where the morning brief's weather comes from. 'activity' = rounded
+       * (0.1°, ~10 km) start of a recent outdoor session; 'manual' = a place the
+       * athlete picked in Settings. Never shown to anyone else.
+       */
+      weatherPlace?: { lat: number; lon: number; label: string; source: 'manual' | 'activity' } | null
     }>()
     .notNull()
     .default({}),

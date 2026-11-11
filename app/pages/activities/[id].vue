@@ -8,7 +8,7 @@
  *                replay transport, ghost compare (client-only, lazy streams)
  *   3. Plan      linked planned workout + plan-vs-actual steps (run / bike)
  *   4. Laps      intervals / laps / km splits; selecting a row zooms the canvas
- *   5. Analysis  scannable insights: zones, peaks, durability, load, effort
+ *   5. Analysis  scannable insights: zones, peaks, durability, details, load, effort
  *   6. Notes + provenance + delete
  *
  * Paces everywhere are MOVING paces; elapsed and stopped time are shown next
@@ -149,6 +149,9 @@ const { data: plannedData } = await useAsyncData(`planned-${externalId.value}`, 
 )
 const planned = ref<ApiLinkedPlanned | null>(plannedData.value ?? null)
 
+// ── postcard ─────────────────────────────────────────────────────────────
+const postcardOpen = ref(false)
+
 // ── delete ───────────────────────────────────────────────────────────────
 const deleting = ref(false)
 async function onDelete() {
@@ -174,14 +177,8 @@ const details = computed(() => {
   const a = activity.value
   const e = extras.value
   if (!a || !e) return []
+  // Elevation, temperature, energy etc. live in the Details card; this is provenance.
   const out: { label: string; value: string }[] = []
-  if (a.elevationGainM && a.sport !== 'swim') {
-    const loss = e.elevationLossM ? ` / −${Math.round(e.elevationLossM)} m` : ''
-    const src = e.elevationSource === 'device' ? 'watch' : 'intervals.icu estimate'
-    const alt = e.elevationSource === 'device' && e.elevationGainIntervalsM ? ` (intervals.icu: ${Math.round(e.elevationGainIntervalsM)} m)` : ''
-    out.push({ label: 'Elevation', value: `+${Math.round(a.elevationGainM)} m${loss} · ${src}${alt}` })
-  }
-  if (e.avgTempC !== null) out.push({ label: 'Temperature', value: `${Math.round(e.avgTempC)} °C${e.minTempC !== null && e.maxTempC !== null ? ` (${Math.round(e.minTempC)}–${Math.round(e.maxTempC)})` : ''}` })
   if (e.coastingSec && a.sport === 'bike') out.push({ label: 'Coasting', value: `${Math.round(e.coastingSec / 60)} min` })
   if (a.device) out.push({ label: 'Device', value: a.device })
   if (e.powerMeter) out.push({ label: 'Power meter', value: e.powerMeter })
@@ -197,7 +194,35 @@ const details = computed(() => {
         <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
         Activities
       </NuxtLink>
+      <button
+        v-if="activity && extras"
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-[11px] font-mono uppercase tracking-mono text-ink transition hover:border-ink focus-coral"
+        @click="postcardOpen = true"
+      >
+        <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5" /><path d="m8 15 2.5-3 2 2 3-4" /></svg>
+        Postcard
+      </button>
     </nav>
+
+    <ClientOnly>
+      <Teleport to="body">
+        <PostcardSheet
+          v-if="postcardOpen && activity && extras"
+          :activity="activity"
+          :extras="extras"
+          :verdict="verdict"
+          :laps="laps"
+          :work="workSet"
+          :structured="detection.structured"
+          :streams="streams"
+          :ftp="ftp"
+          :threshold-speed="thresholdSpeed"
+          :cadence-scale="cadenceScale"
+          @close="postcardOpen = false"
+        />
+      </Teleport>
+    </ClientOnly>
 
     <div v-if="fetchError" class="rounded-card border border-line bg-card p-6">
       <UiChipLabel tone="warn" class="mb-3">Activity not found</UiChipLabel>
@@ -217,8 +242,9 @@ const details = computed(() => {
         :cadence-scale="cadenceScale"
       />
 
-      <!-- Friends' kudos (renders nothing without any) -->
-      <FriendsKudosRow :external-id="externalId" />
+      <!-- Friends' reactions (renders nothing without any) -->
+      <FriendsReactionsRow :external-id="externalId" />
+      <FriendsTogetherRow :external-id="externalId" :sport="activity?.sport" />
 
       <!-- Coach debrief + "how did it feel?" -->
       <ActivityDebrief :external-id="externalId" />
@@ -278,6 +304,7 @@ const details = computed(() => {
           :ftp="ftp"
           :selected-key="selection?.key ?? null"
           :active-lap="activeLap"
+          :device-lap-count="extras.lapCount"
           @select="onSelect"
         />
       </ClientOnly>
@@ -286,7 +313,7 @@ const details = computed(() => {
       <section aria-labelledby="analysis-h">
         <h2 id="analysis-h" class="mb-4 font-display text-[22px] font-extrabold leading-none tracking-tight md:text-[26px]">Analysis</h2>
         <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <ActivityInsightZones v-if="activity.sport !== 'strength'" :activity="activity" :extras="extras" :ftp="ftp" />
+          <ActivityInsightZones v-if="activity.sport !== 'strength'" :activity="activity" :extras="extras" :ftp="ftp" :pace-zones="streams?.paceZones ?? null" :hr-zones="streamsLoading ? undefined : (streams?.hrZones ?? null)" />
           <ClientOnly>
             <ActivityInsightPeaks
               v-if="hasStreams"
@@ -295,6 +322,9 @@ const details = computed(() => {
               :ftp="ftp"
               :threshold-speed="thresholdSpeed"
               :extras="extras"
+              :max-power="streams!.maxima?.power ?? null"
+              :np="activity.weightedAvgPower"
+              :avg-power="activity.avgPower"
             />
           </ClientOnly>
           <ClientOnly>
@@ -308,7 +338,7 @@ const details = computed(() => {
           <ClientOnly>
             <ActivityInsightForm v-if="activity.sport === 'run'" :activity="activity" />
           </ClientOnly>
-          <ActivityInsightDevice :activity="activity" />
+          <ActivityInsightDetails :activity="activity" :extras="extras" :maxima="streams?.maxima ?? null" :cadence-scale="cadenceScale" />
           <ActivityInsightLoad :activity="activity" :extras="extras" />
           <ActivityInsightEffort :activity="activity" :kind="verdict?.kind ?? 'other'" />
         </div>

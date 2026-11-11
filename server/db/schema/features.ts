@@ -10,9 +10,9 @@ import {
 } from '../../../shared/schemas/features'
 
 /**
- * Feature wall (/admin/features): ideas we may build, with upvotes and
- * comments. Admin-only today; `visibility = 'public'` is the switch for opening
- * a card to every athlete later.
+ * Feature wall (/features): ideas we may build, with upvotes and
+ * comments. Admins see all; `visibility = 'public'` is the switch for opening
+ * a card to every athlete.
  *
  * `evidence` is the research behind a card (finding + source + how far to trust
  * it). `slug` is stable so the seed script can re-run without duplicating.

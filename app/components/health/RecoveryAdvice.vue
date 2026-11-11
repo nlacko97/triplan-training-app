@@ -49,11 +49,12 @@ const analysis = computed(() => {
   let score = 0
   let weighted = 0
 
-  // Readiness (most important)
+  // Readiness (most important). It still weighs in, but its number is shown
+  // once, in the ring above: repeating "Readiness 75" here added nothing.
   if (readiness !== null) {
-    if (readiness >= 75) { signals.push({ label: 'Readiness', status: 'good', detail: `${Math.round(readiness)} · ready to push` }); score += 1 }
-    else if (readiness >= 50) { signals.push({ label: 'Readiness', status: 'mute', detail: `${Math.round(readiness)} · steady` }); score += 0.5 }
-    else { signals.push({ label: 'Readiness', status: 'warn', detail: `${Math.round(readiness)} · under-recovered` }); score -= 0.5 }
+    if (readiness >= 75) score += 1
+    else if (readiness >= 50) score += 0.5
+    else score -= 0.5
     weighted += 1
   }
 
@@ -159,6 +160,7 @@ v-if="advice && analysis" class="rounded-card p-5 mb-4 border"
       <div>
         <div class="text-[11px] font-mono uppercase tracking-mono mb-1" :style="{ color: advice.color }">
           {{ detail.isStale ? `Prescription · from ${detail.asOfDate}` : "Today's prescription" }}
+          <LearnWhy slug="readiness" class="ml-2" />
         </div>
         <div class="font-display font-extrabold text-[22px] leading-tight tracking-tight" :style="{ color: advice.color }">
           {{ advice.title }}

@@ -29,10 +29,10 @@ const maxSleep = computed(() => Math.max(1, ...nights.value.map((d) => d.sleep!.
 
 const STAGES = [
   // Deep and light share a hue at different strengths so they separate in both themes.
-  { key: 'deepSec', label: 'Deep', color: 'rgb(var(--c-zone-1))' },
-  { key: 'lightSec', label: 'Light', color: 'rgb(var(--c-zone-1) / 0.4)' },
-  { key: 'remSec', label: 'REM', color: 'rgb(var(--c-zone-6))' },
-  { key: 'awakeSec', label: 'Awake', color: 'rgb(var(--c-zone-4))' },
+  { key: 'deepSec', label: 'Deep', color: 'rgb(var(--c-zone-2))' },
+  { key: 'lightSec', label: 'Light', color: 'rgb(var(--c-zone-2) / 0.4)' },
+  { key: 'remSec', label: 'REM', color: 'rgb(var(--c-zone-7))' },
+  { key: 'awakeSec', label: 'Awake', color: 'rgb(var(--c-warn))' },
 ] as const
 
 function stageParts(d: GarminDay) {
@@ -77,7 +77,7 @@ const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
     <!-- Tiles -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
       <div class="card-tight p-4">
-        <div class="text-[11px] uppercase tracking-mono font-mono text-mute mb-1">Sleep</div>
+        <div class="text-[11px] uppercase tracking-mono font-mono text-mute mb-1"><MetricTerm k="sleep-score">Sleep</MetricTerm></div>
         <div class="font-display font-bold text-[22px] leading-none tabular-nums">{{ fmtSec(night.sleep!.durationSec) }}</div>
         <div class="text-[11px] font-mono text-mute-2 mt-2">
           <template v-if="night.sleep!.score">Score {{ night.sleep!.score }} · {{ titleCase(night.sleep!.scoreQualifier) }}</template>
@@ -85,7 +85,7 @@ const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
         </div>
       </div>
       <div class="card-tight p-4">
-        <div class="text-[11px] uppercase tracking-mono font-mono text-mute mb-1">HRV</div>
+        <div class="text-[11px] uppercase tracking-mono font-mono text-mute mb-1"><MetricTerm k="hrv">HRV</MetricTerm></div>
         <div class="font-display font-bold text-[22px] leading-none tabular-nums">
           {{ day.hrv?.lastNightAvg ?? '—' }}<span v-if="day.hrv?.lastNightAvg" class="text-[12px] font-mono text-mute ml-1">ms</span>
         </div>
@@ -98,7 +98,7 @@ const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
         </div>
       </div>
       <div class="card-tight p-4">
-        <div class="text-[11px] uppercase tracking-mono font-mono text-mute mb-1">Body Battery</div>
+        <div class="text-[11px] uppercase tracking-mono font-mono text-mute mb-1"><MetricTerm k="body-battery">Body Battery</MetricTerm></div>
         <div class="font-display font-bold text-[22px] leading-none tabular-nums">{{ day.bodyBattery?.max ?? '—' }}</div>
         <div class="text-[11px] font-mono text-mute-2 mt-2">
           <template v-if="day.bodyBattery">+{{ day.bodyBattery.charged ?? 0 }} / −{{ day.bodyBattery.drained ?? 0 }} today</template>
@@ -106,7 +106,7 @@ const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
         </div>
       </div>
       <div class="card-tight p-4">
-        <div class="text-[11px] uppercase tracking-mono font-mono text-mute mb-1">Stress</div>
+        <div class="text-[11px] uppercase tracking-mono font-mono text-mute mb-1"><MetricTerm k="stress">Stress</MetricTerm></div>
         <div class="font-display font-bold text-[22px] leading-none tabular-nums">{{ day.stress?.avg ?? '—' }}</div>
         <div class="text-[11px] font-mono text-mute-2 mt-2">
           <template v-if="day.stress">

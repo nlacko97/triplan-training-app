@@ -3,6 +3,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { useOpenAi } from '../plan/openai'
 import { createCoachData } from '../coachTools/data'
+import { assertAiAvailable } from '../consent/garminAi'
 import { createDraftWriter } from '../plan/weekDraft'
 import type { CoachData } from '../coachTools/types'
 import { logAiUsage } from '../../utils/log-ai-usage'
@@ -79,6 +80,8 @@ export async function runThreadTurn(args: {
   content: string
   onEvent?: (e: AgentEvent) => void
 }): Promise<TurnResult> {
+  // Garmin-primary athletes need AI consent first (Garmin agreement §15.10).
+  await assertAiAvailable(args.userId)
   const db = useDb()
   const M = schema.coachThreadMessages
   const A = schema.coachActions

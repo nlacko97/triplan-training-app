@@ -1,8 +1,8 @@
 import { addDays, isoDate, parseISO } from '../plan/date'
+import { plannedLoadByDay, projectionBasisLabel, projectRaceFitness, type ProjectionResult } from '../insights/projection'
 import {
   buildFitnessSeries,
   fitnessInputsFromRows,
-  projectFitness,
   type FitnessAnchor,
   type FitnessPoint,
 } from '../insights/fitness'
@@ -416,23 +416,20 @@ export function buildSeason(input: BuildSeasonInput): SeasonResponse {
   const history = buildFitnessSeries({ startDate: seedFrom, endDate: today, inputs, seed: input.fitnessSeed })
   const fitnessByDay = new Map<string, FitnessPoint>(history.map((p) => [p.date, p]))
   const last = history[history.length - 1]
+  let projection: ProjectionResult | null = null
   if (last && end > last.date) {
-    const recentFrom = isoAdd(today, -13)
-    let recentLoad = 0
-    for (const [d, v] of inputs.dailyLoad) if (d >= recentFrom && d <= today) recentLoad += v
-    const avgDaily = recentLoad / 14
-    const planCovers = (d: string) => !!plan && d >= plan.startDate && d <= plan.endDate
-    const taperDays = target?.priority === 'A' ? 14 : target?.priority === 'B' ? 10 : 7
-    const taperStart = target ? isoAdd(target.date, -taperDays) : null
-    const loadForDate = (d: string) => {
-      if (planCovers(d)) return (plannedMinByDay.get(d) ?? 0) * lpm
-      // Off-plan: hold the recent average, tapering to 45% into the race.
-      if (!target || !taperStart || d <= taperStart) return avgDaily
-      if (d > target.date) return avgDaily * 0.45
-      const frac = Math.min(1, daysBetween(taperStart, d) / Math.max(1, taperDays))
-      return avgDaily * (1 - 0.55 * frac)
-    }
-    for (const p of projectFitness({ seed: last, endDate: end, loadForDate })) fitnessByDay.set(p.date, p)
+    projection = projectRaceFitness({
+      seed: last,
+      endDate: end,
+      dailyLoad: inputs.dailyLoad,
+      plannedLoadByDay: plannedLoadByDay(
+        input.planned.map((s) => ({ scheduledDate: s.scheduledDate, type: s.type, durationMin: s.durationMin })),
+        lpm,
+      ),
+      planWindow: plan ? { startDate: plan.startDate, endDate: plan.endDate } : null,
+      race: target ? { date: target.date, priority: target.priority ?? null } : null,
+    })
+    for (const p of projection.points) fitnessByDay.set(p.date, p)
   }
 
   /* hrv */
@@ -498,6 +495,9 @@ export function buildSeason(input: BuildSeasonInput): SeasonResponse {
       atlNow: nowPoint?.atl ?? null,
       tsbNow: nowPoint?.tsb ?? null,
       projectedEndCtl: endPoint?.ctl ?? null,
+      projectionBasis: projection?.basis ?? null,
+      projectionLabel: projection ? projectionBasisLabel(projection) : null,
+      projectionPlanUntil: projection?.planUntil ?? null,
       selectedRaceCtl: selectedPoint?.ctl ?? null,
       selectedRaceTsb: selectedPoint?.tsb ?? null,
       loadPerMin: lpm,

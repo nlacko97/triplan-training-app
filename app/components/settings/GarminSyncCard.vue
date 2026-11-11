@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { GARMIN_AI_CONSENT_DETAIL, GARMIN_AI_CONSENT_LABEL } from '~~/shared/consent'
+
 /**
  * Garmin Connect (Personal API key) — connect, status, manual sync.
  * The key comes from Garmin Connect web → Personal API Key; it is exchanged
@@ -25,15 +27,18 @@ const busy = ref(false)
 const syncing = ref(false)
 const error = ref<string | null>(null)
 const message = ref<string | null>(null)
-const form = reactive({ apiKey: '', expiresAt: '' })
+const form = reactive({ apiKey: '', expiresAt: '', aiConsent: false })
 
 function errMsg(e: unknown, fallback: string) {
   return (e as { data?: { statusMessage?: string } })?.data?.statusMessage ?? (e as Error)?.message ?? fallback
 }
 
+const consentKey = ref(0)
+
 async function load() {
   try {
     status.value = await api<GarminStatus>('/api/sync/garmin/status')
+    consentKey.value++
   } catch (e) {
     error.value = errMsg(e, 'Failed to load Garmin status.')
   }
@@ -50,10 +55,12 @@ async function connect() {
       body: {
         apiKey: form.apiKey.trim(),
         expiresAt: form.expiresAt ? new Date(`${form.expiresAt}T00:00:00Z`).toISOString() : undefined,
+        aiConsent: form.aiConsent,
       },
     })
     form.apiKey = ''
     form.expiresAt = ''
+    form.aiConsent = false
     await load()
     emit('connected')
     await sync()
@@ -239,10 +246,25 @@ function fmtRelative(iso: string | null) {
             >Garmin Connect → Personal API Key</a
           >. It is shown once; paste it here. Stored encrypted (AES-256-GCM).
         </p>
+        <!-- Athletes who already have Garmin data get the switch below instead. -->
+        <label v-if="!status?.activities" class="flex items-start gap-3 rounded-card-tight border border-line px-4 py-3 cursor-pointer">
+          <input v-model="form.aiConsent" type="checkbox" class="mt-0.5 w-4 h-4 shrink-0 accent-[var(--accent)]" />
+          <span class="min-w-0">
+            <span class="block text-[13px] font-medium">{{ GARMIN_AI_CONSENT_LABEL }}</span>
+            <span class="block text-[12px] text-mute leading-relaxed mt-0.5">
+              {{ GARMIN_AI_CONSENT_DETAIL }} Without it, Garmin data syncs and shows in the app, but the AI coach can’t use it.
+              <NuxtLink to="/privacy#ai" class="text-accent hover:underline">How the AI uses it</NuxtLink>
+            </span>
+          </span>
+        </label>
         <button type="submit" :disabled="busy" class="w-full py-3 rounded-card-tight bg-ink text-bg text-sm font-medium disabled:opacity-50">
           {{ busy ? 'Connecting…' : 'Connect & sync' }}
         </button>
       </form>
+    </UiCard>
+
+    <UiCard v-if="status?.connected || status?.activities" :key="consentKey" class="mt-3">
+      <SettingsGarminAiConsent />
     </UiCard>
   </section>
 </template>

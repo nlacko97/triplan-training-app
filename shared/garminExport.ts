@@ -10,6 +10,10 @@
  *     (the file id is NOT the activityId; FIT files are matched by start time)
  *   DI_CONNECT/DI-Connect-Aggregator/UDSFile_<from>_<to>.json → daily summaries
  *   DI_CONNECT/DI-Connect-Wellness/*_sleepData.json → one record per night
+ *   DI_CONNECT/DI-Connect-Wellness/*_healthStatusData.json → overnight HRV, RHR,
+ *     respiration vs baseline; one record per night, only the last ~13 months
+ *   DI_CONNECT/DI-Connect-Wellness/<id>_userBioMetrics.json → every change to
+ *     Garmin's LTHR, lactate-threshold speed and FTP, dated (see below)
  * Export activities use epoch-ms timestamps, durations in ms, distance and
  * elevation in cm, and speeds divided by 10 (m/s × 10 ⁻¹).
  */
@@ -31,6 +35,8 @@ export const EXPORT_PATHS = {
   uds: /DI-Connect-Aggregator\/UDSFile_[^/]*\.json$/i,
   sleep: /DI-Connect-Wellness\/[^/]*sleepData\.json$/i,
   hrZones: /DI-Connect-Wellness\/[^/]*heartRateZones\.json$/i,
+  health: /DI-Connect-Wellness\/[^/]*healthStatusData\.json$/i,
+  bioMetrics: /DI-Connect-Wellness\/[^/]*_userBioMetrics\.json$/i,
 } as const
 
 /* ───────────────────────── FIT file_id ───────────────────────── */
@@ -220,7 +226,9 @@ export function exportUdsToSummary(u: Obj): Obj {
   const bb = obj(u.bodyBattery)
   const list = bb.bodyBatteryStatList
   const out: Obj = {
-    heartRate: { restingValue: u.restingHeartRate, minValue: u.minHeartRate, maxValue: u.maxHeartRate },
+    // `restingHeartRate` in the export is Garmin's 7-day average; the day's own
+    // value (what the API calls restingValue) is `currentDayRestingHeartRate`.
+    heartRate: { restingValue: u.currentDayRestingHeartRate ?? u.restingHeartRate, minValue: u.minHeartRate, maxValue: u.maxHeartRate },
     bodyBattery: {
       maxValue: bbStat(list, 'HIGHEST'),
       minValue: bbStat(list, 'LOWEST'),
@@ -263,8 +271,109 @@ export function exportSleepToRaw(s: Obj): Obj {
   }
 }
 
+/**
+ * One healthStatusData record → the HRV shape of the Personal API (only the
+ * fields `normalizeGarminDay` reads). Its HRV metric is the overnight average
+ * RMSSD, the same number as the API's `lastNightAvg`. Its status and limits are
+ * Health Status's wide daily range (IN_RANGE…), not HRV Status's balanced band
+ * (BALANCED / LOW…), so they are left out rather than shown as one. Null
+ * without an HRV value.
+ */
+export function exportHealthStatusToHrv(r: Obj): Obj | null {
+  const metrics = Array.isArray(r.metrics) ? (r.metrics as unknown[]).map(obj) : []
+  const hrv = metrics.find((m) => m.type === 'HRV')
+  const value = hrv ? num(hrv.value) : null
+  if (!hrv || value === null) return null
+  return {
+    calendarDate: r.calendarDate,
+    lastNightAvg: value,
+  }
+}
+
+/**
+ * One export day merged onto what its row already holds from earlier batches
+ * of the same import (the browser sends summaries, sleep and HRV in separate
+ * batches, so a day arrives in up to three parts). A part in this batch wins.
+ */
+export function mergeExportDay(
+  prev: { summary?: Obj | null; sleep?: Obj | null; hrv?: Obj | null; weight?: Obj | null } | null,
+  d: { uds?: Obj; sleep?: Obj; health?: Obj },
+): { summary: Obj | null; sleep: Obj | null; hrv: Obj | null; weight: Obj | null } {
+  return {
+    summary: d.uds ? exportUdsToSummary(d.uds) : (prev?.summary ?? null),
+    sleep: d.sleep ? exportSleepToRaw(d.sleep) : (prev?.sleep ?? null),
+    hrv: (d.health ? exportHealthStatusToHrv(d.health) : null) ?? prev?.hrv ?? null,
+    weight: prev?.weight ?? null,
+  }
+}
+
 /** Calendar date of an export wellness record ('2025-08-21' or a timestamp). */
 export function exportRecordDate(r: Obj): string | null {
   const d = r.calendarDate
   return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : null
 }
+
+/* ───────────────────────── threshold history ───────────────────────── */
+
+/** One dated threshold change, the `athlete_threshold_history` payload shape. */
+export type ExportThresholdChange = {
+  date: string
+  values: { ftpWatts?: number; runThresholdSecPerKm?: number; lthr?: { default: number } }
+}
+
+/** Garmin's `sportId` on FTP records: 2 = cycling (1 is running power). */
+const CYCLING_SPORT_ID = 2
+
+/**
+ * userBioMetrics records → the dates Garmin's thresholds changed. Each record
+ * is one change: `lactateThresholdHearRate` (sic), `lactateThresholdSpeed`
+ * (m/s ÷ 10, like every export speed) or `functionalThresholdPower` with a
+ * `sportId`. Several changes on one day keep the last. Implausible values
+ * (early accounts carry an LTHR of 46) are dropped, and a change equal to the
+ * value already in force is not a change.
+ */
+export function exportBiometricsToThresholds(records: Obj[]): ExportThresholdChange[] {
+  type Pt = { at: string; ftp?: number; pace?: number; lthr?: number }
+  const pts: Pt[] = []
+  for (const r of records) {
+    const at = obj(r.metaData).calendarDate
+    if (typeof at !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(at)) continue
+    const pt: Pt = { at }
+    const ftp = num(r.functionalThresholdPower)
+    if (ftp !== null && r.sportId === CYCLING_SPORT_ID && ftp >= 60 && ftp <= 600) pt.ftp = Math.round(ftp)
+    const lts = num(r.lactateThresholdSpeed)
+    if (lts !== null && lts > 0) {
+      const secKm = Math.round(1000 / (lts * 10))
+      if (secKm >= 150 && secKm <= 600) pt.pace = secKm
+    }
+    const lthr = num(r.lactateThresholdHearRate)
+    if (lthr !== null && lthr >= 100 && lthr <= 220) pt.lthr = Math.round(lthr)
+    if (pt.ftp !== undefined || pt.pace !== undefined || pt.lthr !== undefined) pts.push(pt)
+  }
+  pts.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
+
+  // Last value of each field per day.
+  const byDay = new Map<string, Omit<Pt, 'at'>>()
+  for (const p of pts) {
+    const day = p.at.slice(0, 10)
+    const cur = byDay.get(day) ?? {}
+    if (p.ftp !== undefined) cur.ftp = p.ftp
+    if (p.pace !== undefined) cur.pace = p.pace
+    if (p.lthr !== undefined) cur.lthr = p.lthr
+    byDay.set(day, cur)
+  }
+
+  const out: ExportThresholdChange[] = []
+  let ftp: number | undefined
+  let pace: number | undefined
+  let lthr: number | undefined
+  for (const [date, d] of [...byDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const values: ExportThresholdChange['values'] = {}
+    if (d.ftp !== undefined && d.ftp !== ftp) values.ftpWatts = ftp = d.ftp
+    if (d.pace !== undefined && d.pace !== pace) values.runThresholdSecPerKm = pace = d.pace
+    if (d.lthr !== undefined && d.lthr !== lthr) values.lthr = { default: (lthr = d.lthr) }
+    if (Object.keys(values).length) out.push({ date, values })
+  }
+  return out
+}
+

@@ -24,6 +24,8 @@ type Progress = {
   peakCtlSoFar: number | null
   fitnessTrend: 'rising' | 'flat' | 'declining' | 'unknown'
   trajectory: Point[]
+  projectionBasis?: 'plan' | 'rhythm' | 'mixed' | null
+  projectionLabel?: string | null
 }
 
 const props = defineProps<{ progress: Progress }>()
@@ -137,7 +139,7 @@ const fitnessDelta = computed(() => {
 
     <div class="grid grid-cols-3 gap-2 mb-3">
       <div class="bg-bg rounded-card-tight p-2.5">
-        <div class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1">Fitness now</div>
+        <div class="text-[11px] font-mono uppercase tracking-mono text-mute mb-1"><MetricTerm k="ctl">Fitness</MetricTerm> now</div>
         <div class="font-display font-extrabold text-[18px] leading-none">
           {{ progress.currentCtl !== null ? progress.currentCtl.toFixed(1) : '—' }}
         </div>
@@ -202,7 +204,7 @@ const fitnessDelta = computed(() => {
       />
     </svg>
     <p v-if="!isPast" class="text-[11px] font-mono text-mute-2 mt-2">
-      Dashed = projected if you keep your current rhythm.
+      Dashed = projected · {{ (progress.projectionLabel ?? 'If you keep your current rhythm').toLowerCase() }}.
     </p>
   </div>
 </template>

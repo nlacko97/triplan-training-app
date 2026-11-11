@@ -68,7 +68,7 @@ const note = computed(() => {
 </script>
 
 <template>
-  <ActivityInsightCard v-if="has" eyebrow="Running form" :tone="tone">
+  <ActivityInsightCard v-if="has" eyebrow="Running form" :tone="tone" why="running-dynamics">
     <template #headline>
       <template v-if="headline">
         {{ headline.value }}<span class="ml-1 font-sans text-[14px] font-medium tracking-normal text-mute">ms contact · {{ headline.verdict }}</span>

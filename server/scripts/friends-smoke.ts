@@ -5,7 +5,7 @@
  *
  * Defaults: A = Laszlo (active plan 6), B = Emma (no active plan).
  * They are REAL athletes, so everything this creates is removed in `finally`
- * (friendship, invites, kudos, shared sessions, notification log rows, and the
+ * (friendship, invites, reactions, shared sessions, notification log rows, and the
  * plan sessions the run itself inserted), and the script prints a before/after
  * comparison of plan 6 and the social tables. No e-mail is sent: the API key
  * is cleared so the mailer only logs.
@@ -38,7 +38,7 @@ async function main() {
   const F = await import('../services/friends/friendships')
   const I = await import('../services/friends/invites')
   const Feed = await import('../services/friends/feed')
-  const K = await import('../services/friends/kudos')
+  const K = await import('../services/friends/reactions')
   const S = await import('../services/friends/sharedSessions')
   const { mergePlanSessions } = await import('../utils/plan-merge')
   const startedAt = new Date()
@@ -56,7 +56,7 @@ async function main() {
       pushes: pushes.length,
       friendships: await count(schema.friendships),
       invites: await count(schema.friendInvites),
-      kudos: await count(schema.activityKudos),
+      reactions: await count(schema.activityReactions),
       shared: await count(schema.sharedSessions),
       participants: await count(schema.sharedSessionParticipants),
       notifications: await count(schema.notificationLog),
@@ -74,10 +74,13 @@ async function main() {
     return mergePlanSessions(rows, overrides, [])
   }
 
+  // Start from a clean slate for this pair (there must be none; abort if a real friendship exists).
+  // Checked BEFORE the try: its finally deletes the pair's friendship, shared sessions and
+  // (via unfriend) reactions, so refusing inside it destroyed the real ones (9 Nov 2026).
+  const pre = await F.findFriendship(A, B)
+  if (pre) throw new Error(`A and B are already ${pre.status} friends: refusing to touch a real friendship. Pass --a/--b with two users who aren't friends.`)
+
   try {
-    // Start from a clean slate for this pair (there must be none; abort if a real friendship exists).
-    const pre = await F.findFriendship(A, B)
-    if (pre) throw new Error(`A and B are already ${pre.status} friends: refusing to touch a real friendship`)
 
     console.log('\n1. invite → redeem → friends')
     const invite = await I.createInvite(A)
@@ -125,25 +128,37 @@ async function main() {
     // The feed must come out of liveWorkouts: a tombstoned row never shows.
     const target = bItems1[0]!
 
-    console.log('\n3. kudos')
-    await K.giveKudos(A, target.workoutId)
-    await K.giveKudos(A, target.workoutId) // idempotent
+    console.log('\n3. reactions')
+    await K.giveReaction(A, target.workoutId)
+    await K.giveReaction(A, target.workoutId) // idempotent
     const f4 = await Feed.visibleFriendActivities(A, { limit: 50 })
     const k = f4.items.find((i) => i.workoutId === target.workoutId)!
-    check('kudos counted once, kudosByMe', k.kudosCount === 1 && k.kudosByMe)
+    check('reaction counted once, mine = nod', k.reactions.total === 1 && k.reactions.mine === 'nod' && k.reactions.fromIds[0] === A)
+    await K.giveReaction(A, target.workoutId, 'fire')
+    const f4b = await Feed.visibleFriendActivities(A, { limit: 50 })
+    const kb = f4b.items.find((i) => i.workoutId === target.workoutId)!
+    check('reacting again changes the kind, not the count', kb.reactions.total === 1 && kb.reactions.mine === 'fire' && kb.reactions.byKind.fire === 1)
+    check('every friend row has highlights (array)', f4b.items.every((i) => Array.isArray(i.highlights)))
+    const runs = await Feed.visibleFriendActivities(A, { limit: 50, sport: 'run' })
+    check('sport filter returns only runs', runs.items.every((i) => i.sport === 'run'), runs.items.length)
     const bExternal = (await db.query.intervalsIcuWorkouts.findFirst({ where: eq(schema.intervalsIcuWorkouts.id, target.workoutId), columns: { externalId: true } }))!.externalId
-    const givers = await K.kudosOnMyActivity(B, bExternal)
-    check('B sees who cheered (first names)', givers.count === 1 && givers.names[0] === 'Laszlo', givers)
-    let ownKudos = false
-    try { await K.giveKudos(A, own[0]!.workoutId) } catch { ownKudos = true }
-    check('no kudos on your own activity', ownKudos)
+    const givers = await K.reactionsOnMyActivity(B, bExternal)
+    check('B sees who reacted (first names)', givers.total === 1 && givers.names[0] === 'Laszlo' && givers.byKind.fire === 1, givers)
+    let ownReaction = false
+    try { await K.giveReaction(A, own[0]!.workoutId) } catch { ownReaction = true }
+    check('no reactions on your own activity', ownReaction)
     await F.setMyShareLevel(B, A, 'none')
     let hidden = false
-    try { await K.giveKudos(A, bItems1[1]?.workoutId ?? target.workoutId) } catch { hidden = true }
-    check('no kudos on what a friend shares nothing of', hidden)
+    try { await K.giveReaction(A, bItems1[1]?.workoutId ?? target.workoutId) } catch { hidden = true }
+    check('no reactions on what a friend shares nothing of', hidden)
+    const pulseNone = await Feed.squadPulse(A, f1.items[0]!.date)
+    check('pulse leaves out a friend who shares nothing', pulseNone.people.every((p) => p.id !== B))
     await F.setMyShareLevel(B, A, 'sessions')
-    await K.removeKudos(A, target.workoutId)
-    check('kudos removable', (await K.kudosOnMyActivity(B, bExternal)).count === 0)
+    const pulse = await Feed.squadPulse(A, f1.items[0]!.date)
+    check('pulse: viewer first, B included', pulse.people[0]?.id === A && pulse.people.some((p) => p.id === B), pulse.people.map((p) => [p.id.slice(0, 6), p.sessions]))
+    check('pulse JSON has no private values', !/avgHr|perceivedExertion|description|hrv/i.test(JSON.stringify(pulse)))
+    await K.removeReaction(A, target.workoutId)
+    check('reaction removable', (await K.reactionsOnMyActivity(B, bExternal)).total === 0)
 
     console.log('\n4. A invites B (B has no active plan)')
     const planRows = await db.query.planSessions.findMany({ where: eq(schema.planSessions.planId, PLAN_ID) })
@@ -223,11 +238,11 @@ async function main() {
     check('A cancels own session: its own plan row soft-deleted', cancelB1.removedPlanSessions === (b1.planSessionId ? 1 : 0), { had: b1.planSessionId })
 
     console.log('\n8. unfriend')
-    await K.giveKudos(A, target.workoutId)
+    await K.giveReaction(A, target.workoutId)
     const fr = (await F.listFriends(A)).friends.find((x) => x.id === B)!
     await F.removeFriend(A, fr.friendshipId)
     check('friendship row gone', !(await F.findFriendship(A, B)))
-    check('kudos between them removed with it', (await K.kudosOnMyActivity(B, bExternal)).count === 0)
+    check('reactions between them removed with it', (await K.reactionsOnMyActivity(B, bExternal)).total === 0)
     check('B vanishes from A’s feed', (await Feed.visibleFriendActivities(A, { limit: 50 })).items.every((i) => i.ownerId !== B))
   } finally {
     console.log('\ncleanup')

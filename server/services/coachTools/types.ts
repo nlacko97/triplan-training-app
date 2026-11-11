@@ -147,6 +147,8 @@ export interface CoachData {
   readonly userId: string
   /** The athlete's local "today" (YYYY-MM-DD). */
   readonly today: string
+  /** True when Garmin-sourced data is left out because the athlete hasn't allowed AI to read it (shared/consent.ts). */
+  readonly garminExcluded?: boolean
   listActivities(q: { from: string; to: string; sport?: SportType }): Promise<ActivityRecord[]>
   getActivity(externalId: string): Promise<ActivityRecord | null>
   /** Raw intervals.icu streams JSON (Garmin FIT streams under the same names for Garmin rows); null when unavailable. */

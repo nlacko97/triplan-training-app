@@ -1,6 +1,7 @@
 import { and, eq, inArray, or } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { notify } from '../notifications/send'
+import { afterFriendshipPairing } from '../pairing/hooks'
 import type { ApiFriend, ApiFriendRequest, ApiFriendsList, FriendPerson, ShareLevel } from '~~/shared/friends'
 
 /**
@@ -140,6 +141,7 @@ export async function acceptFriend(userId: string, friendshipId: number): Promis
     .set({ status: 'accepted', acceptedAt: new Date() })
     .where(eq(schema.friendships.id, friendshipId))
     .returning()
+  afterFriendshipPairing(updated!.userA, updated!.userB)
   return updated!
 }
 
@@ -166,7 +168,7 @@ export async function ensureAccepted(a: string, b: string): Promise<{ row: Frien
 }
 
 /**
- * Decline, cancel or unfriend: deletes the row. Kudos exchanged between the
+ * Decline, cancel or unfriend: deletes the row. Reactions exchanged between the
  * two are removed with it, so nothing of the friendship lingers.
  */
 export async function removeFriend(userId: string, friendshipId: number): Promise<void> {
@@ -180,12 +182,12 @@ export async function removeFriend(userId: string, friendshipId: number): Promis
       .select({ id: schema.intervalsIcuWorkouts.id })
       .from(schema.intervalsIcuWorkouts)
       .where(inArray(schema.intervalsIcuWorkouts.userId, [row.userA, row.userB]))
-    // Kudos only ever sit between the two (a giver kudoses a friend's workout).
+    // Reactions only ever sit between the two (a giver reacts to a friend's workout).
     if (mine.length) {
-      await tx.delete(schema.activityKudos).where(
+      await tx.delete(schema.activityReactions).where(
         and(
-          inArray(schema.activityKudos.workoutId, mine.map((m) => m.id)),
-          inArray(schema.activityKudos.userId, [row.userA, row.userB]),
+          inArray(schema.activityReactions.workoutId, mine.map((m) => m.id)),
+          inArray(schema.activityReactions.userId, [row.userA, row.userB]),
         ),
       )
     }
@@ -199,6 +201,8 @@ export async function setMyShareLevel(userId: string, friendId: string, level: S
   if (!row || row.status !== 'accepted') throw createError({ statusCode: 404, statusMessage: 'Friend not found' })
   const set = row.userA === userId ? { aShares: level } : { bShares: level }
   await useDb().update(schema.friendships).set(set).where(eq(schema.friendships.id, row.id))
+  // Sharing was off and is on now: look for sessions the two did together meanwhile.
+  if (shareFromOwner(row, userId) === 'none' && level !== 'none') afterFriendshipPairing(userId, friendId)
 }
 
 /** Accepted friend ids of `userId`. */
@@ -210,4 +214,31 @@ export async function acceptedFriendIds(userId: string): Promise<string[]> {
     ),
   })
   return rows.map((r) => otherOf(r, userId))
+}
+
+type PairingFriendshipLike = Pick<FriendshipRow, 'userA' | 'userB' | 'status' | 'aShares' | 'bShares'>
+
+/**
+ * Pure: the friends `userId` may be paired with. PRIVACY: the friendship must
+ * be accepted AND both sides must share at least `sessions` with each other.
+ * If either side shares `none`, pairing neither runs nor shows anything.
+ */
+export function pairingPartners(userId: string, rows: PairingFriendshipLike[]): string[] {
+  const out: string[] = []
+  for (const f of rows) {
+    if (f.status !== 'accepted' || (f.userA !== userId && f.userB !== userId)) continue
+    if (f.aShares === 'none' || f.bShares === 'none') continue
+    out.push(otherOf(f, userId))
+  }
+  return out
+}
+
+export async function pairingFriendIds(userId: string): Promise<string[]> {
+  const rows = await useDb().query.friendships.findMany({
+    where: and(
+      eq(schema.friendships.status, 'accepted'),
+      or(eq(schema.friendships.userA, userId), eq(schema.friendships.userB, userId)),
+    ),
+  })
+  return pairingPartners(userId, rows)
 }

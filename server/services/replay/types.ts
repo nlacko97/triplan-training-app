@@ -71,6 +71,15 @@ export type StreamsResponse = {
   splits: Split[]
   splitDistM: number
   peaks: PeakEfforts
+  /** Session maxima from full-resolution streams (cadence as recorded: per foot on most run files). */
+  maxima: { power: number | null; cadence: number | null; speed: number | null }
+  /**
+   * Run only: moving seconds in the app's own pace zones (Settings → Metrics),
+   * slow → fast. `low`/`high` are sec/km (fast end / slow end, null = open).
+   */
+  paceZones: { name: string; low: number; high: number | null; secs: number }[] | null
+  /** Moving seconds in the app's HR zones (Settings → Metrics), low → high bpm; null without HR or zones. */
+  hrZones: { name: string; low: number; high: number | null; secs: number }[] | null
   zones: {
     ftp: number | null
     maxHr: number | null
