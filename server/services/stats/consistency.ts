@@ -111,7 +111,8 @@ export async function loadConsistency(userId: string, requestedDays: number): Pr
     today,
     days: dayList,
     streak: streaks(trainedDays, today),
-    typicalWeek: typicalWeek(actList, from, today),
+    // The weekday rhythm follows the picked window (4w really is 4w); the 84-day floor is for the heatmap and plan numbers.
+    typicalWeek: typicalWeek(actList, addIso(today, -(requestedDays - 1)), today),
     perWeek,
     perWeekSpan: { from: spanFrom, to: today, weeks: Math.round(((diffDays(spanFrom, today) + 1) / 7) * 10) / 10, hasPlan: plannedForPace !== null },
     activeDays: windowDays.length,

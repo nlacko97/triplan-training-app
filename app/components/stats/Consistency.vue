@@ -248,7 +248,7 @@ const planPct = (p: { pct: number | null }) => (p.pct === null ? '—' : `${p.pc
       <div class="mt-5">
         <div class="flex items-baseline justify-between gap-2 mb-2">
           <div class="text-[10.5px] font-mono uppercase tracking-mono text-mute">Per week, by sport</div>
-          <div class="text-[10.5px] font-mono text-mute-2">{{ data.perWeekSpan.hasPlan ? `vs plan · ${data.perWeekSpan.weeks} wks` : `avg over ${data.perWeekSpan.weeks} wks` }}</div>
+          <div class="text-[10.5px] font-mono text-mute-2">{{ data.perWeekSpan.hasPlan ? `vs plan · since plan start, ${data.perWeekSpan.weeks} wks` : `avg over ${data.perWeekSpan.weeks} wks` }}</div>
         </div>
         <ul class="space-y-2.5">
           <li v-for="r in sportRows" :key="r.sport" class="grid grid-cols-[3.25rem_1fr_auto] items-center gap-3">
