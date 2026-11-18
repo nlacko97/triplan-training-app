@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq, gte, isNotNull, sql } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { decryptSecret } from '../../utils/crypto'
 import { resolveActiveSession } from '../../utils/plan'
@@ -12,6 +12,8 @@ import {
 import type { PlanSessionType, SessionTarget } from '~~/shared/schemas/plan'
 import { parseWorkout } from '~~/shared/workout/parse'
 import { compareDocs, type DocDiff } from '~~/shared/workout/compare'
+import { usualPoolLength, withPoolLength } from '~~/shared/workout/pool'
+import { userLiveWorkouts } from '../../utils/workouts'
 import type { WorkoutSport, WorkoutStep } from '~~/shared/workout/types'
 
 /**
@@ -439,15 +441,43 @@ export async function pushPlanSession(userId: string, sessionId: number): Promis
 }
 
 /**
+ * Length (m) of the pool the athlete has swum in most over their last ten pool
+ * swims in the past 120 days (from the watch file), else null.
+ */
+export async function athletePoolLengthM(userId: string): Promise<number | null> {
+  const w = schema.intervalsIcuWorkouts
+  const since = new Date(Date.now() - 120 * 86_400_000).toISOString().slice(0, 10)
+  const len = sql<number | null>`(${w.payload}->>'swimPoolLengthM')::numeric`
+  const rows = await useDb()
+    .select({ len })
+    .from(w)
+    .where(
+      and(userLiveWorkouts(userId), eq(w.sportType, 'swim'), gte(w.workoutDate, since), isNotNull(len)),
+    )
+    .orderBy(desc(w.workoutDate))
+    .limit(10)
+  return usualPoolLength(rows.map((r) => (r.len === null ? null : Number(r.len))))
+}
+
+/**
  * Upsert one event on the intervals.icu calendar, compare intervals' parse of
  * it with ours, and remember what was sent (workout_pushes).
+ *
+ * Swims get a `pool length:` line for the athlete's usual pool, because
+ * intervals otherwise sends 25 m and the watch locks that in (see
+ * shared/workout/pool.ts). The content hash is taken before that line is
+ * added, so the stale checks, which rebuild the event without it, still match.
  */
 export async function sendAndRecord(
   userId: string,
   creds: IntervalsIcuCredentials,
-  event: IntervalsIcuEvent,
+  planned: IntervalsIcuEvent,
   type: PlanSessionType,
 ): Promise<PushResult> {
+  const event =
+    type === 'swim'
+      ? { ...planned, description: withPoolLength(planned.description, await athletePoolLengthM(userId)) }
+      : planned
   const res = (await createEvents(creds, [event], { upsert: true })) as IntervalsParsedWorkout[] | null
   const echoed = Array.isArray(res) ? res[0] : undefined
 
@@ -469,7 +499,7 @@ export async function sendAndRecord(
     externalId: event.external_id,
     intervalsEventId: intervals.eventId,
     eventDate: event.start_date_local.slice(0, 10),
-    contentHash: eventContentHash(event),
+    contentHash: eventContentHash(planned),
     parseDiffs,
     intervalsLoad: intervals.load,
     intervalsMovingTime: intervals.movingTime,

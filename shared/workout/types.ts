@@ -68,6 +68,8 @@ export type WorkoutStep = {
 
 export type WorkoutDoc = {
   steps: WorkoutStep[]
+  /** Workout-level settings intervals reads from the text (`pool length: 50m`). */
+  options?: { pool_length?: string }
 }
 
 /* ───────────────────────── parse metadata ───────────────────────── */

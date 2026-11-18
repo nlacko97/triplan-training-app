@@ -6872,6 +6872,46 @@
      "duration": 192
     }
    ]
+  },
+  {
+   "type": "Swim",
+   "description": "pool length: 50m\n\n- 100mtr 1:52-1:54/100m Pace\n- 16s intensity=rest",
+   "moving_time": 129,
+   "distance": 100,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "end": 114,
+      "start": 112,
+      "units": "secs/100m"
+     },
+     "distance": 100,
+     "duration": 113
+    },
+    {
+     "duration": 16,
+     "intensity": "rest"
+    }
+   ]
+  },
+  {
+   "type": "Swim",
+   "description": "Pool length: 50m\n- 100mtr 1:52-1:54/100m Pace",
+   "moving_time": 113,
+   "distance": 100,
+   "load": null,
+   "steps": [
+    {
+     "pace": {
+      "end": 114,
+      "start": 112,
+      "units": "secs/100m"
+     },
+     "distance": 100,
+     "duration": 113
+    }
+   ]
   }
  ]
 }

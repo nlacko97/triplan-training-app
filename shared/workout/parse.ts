@@ -16,6 +16,7 @@ import type {
   WorkoutSport,
   WorkoutStep,
 } from './types'
+import { POOL_LENGTH_RX } from './pool'
 
 /**
  * Parser for intervals.icu's workout text syntax.
@@ -47,6 +48,8 @@ import type {
  *   Nested repeats don't exist: an inner `Nx` line is ignored.
  * - A non-bullet line starting with `warmup`/`cooldown` flags the NEXT line,
  *   and only that one, if it is a step.
+ * - A `pool length: 50m` line (or `25y`) sets `options.pool_length`, which
+ *   intervals sends to Garmin (default 25 m). It is not a step.
  */
 
 export type ParseOptions = {
@@ -608,6 +611,7 @@ export function parseWorkout(text: string, options: ParseOptions): ParseResult {
   // them into a following repeat's text ("Warmup\n3x").
   let textRun: string[] = []
   let pendingPhase: 'warmup' | 'cooldown' | null = null
+  let poolLength: string | null = null
 
   const closeBlock = () => {
     if (!block) return
@@ -718,6 +722,13 @@ export function parseWorkout(text: string, options: ParseOptions): ParseResult {
       return
     }
 
+    const pool = POOL_LENGTH_RX.exec(raw)
+    if (pool) {
+      poolLength = pool[1]!.replace(/\s+/g, '')
+      lines.push({ kind: 'text', tokens: [] })
+      return
+    }
+
     // Plain note. Flag the likely mistakes.
     const tokens: Token[] = []
     const bad = BAD_REPEAT_RX.exec(raw)
@@ -765,5 +776,6 @@ export function parseWorkout(text: string, options: ParseOptions): ParseResult {
     }
   }
 
-  return { doc: { steps } satisfies WorkoutDoc, lines, diagnostics }
+  const doc: WorkoutDoc = poolLength ? { steps, options: { pool_length: poolLength } } : { steps }
+  return { doc, lines, diagnostics }
 }
