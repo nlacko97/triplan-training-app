@@ -125,6 +125,29 @@ describe('workout alignment', () => {
     expect(r.summary.extra).toBe(0)
   })
 
+  it('keeps equal-length on/off reps in phase when a recovery folds into the rest lap', () => {
+    reset()
+    // Detected intervals fold each set's last 30″ recovery into the 5′ rest lap.
+    // With 30/30s every lap has the same length, so length alone shifts the
+    // whole set by one step (hard laps judged against easy targets).
+    const tl = plan('- 10m 60%\n\nSet 1 6x\n- 30s 120%\n- 30s 55%\n\n- 5m 55%\n\nSet 2 6x\n- 30s 120%\n- 30s 55%\n\n- 5m 50%')
+    expect(tl).toHaveLength(27)
+    const ftp = bike.ftp!
+    const laps = [lap(0, 600, { avgPower: ftp * 0.6 })]
+    for (let set = 0; set < 2; set++) {
+      for (let k = 0; k < 6; k++) {
+        laps.push(lap(laps.length, 30, { avgPower: ftp * 1.2 }))
+        if (k < 5) laps.push(lap(laps.length, 30, { avgPower: ftp * 0.55 }))
+      }
+      laps.push(lap(laps.length, 330, { avgPower: ftp * (set === 0 ? 0.55 : 0.5) }))
+    }
+    const r = alignWorkout(tl, laps)
+    const hard = r.pairs.filter((p) => p.kind === 'matched' && p.step!.target!.lo > ftp)
+    expect(hard).toHaveLength(12)
+    expect(hard.every((p) => p.verdict === 'hit')).toBe(true)
+    expect(r.summary.hit).toBe(r.summary.targeted - r.summary.skipped)
+  })
+
   it('merges laps with time-weighted averages', () => {
     reset()
     const a = lap(0, 100, { avgPower: 200, distanceM: 1000 })

@@ -156,11 +156,36 @@ function lengthRatio(s: ResolvedStep, lap: ActualLap): number | null {
   return null
 }
 
+/**
+ * How far a lap's intensity sits outside the step's band, as a log-ratio
+ * (0 inside the band). Length alone can't place equal-length on/off reps
+ * (30/30s): shifted by one step, every hard lap would pair with an easy step
+ * at the same cost. Intensity breaks that tie. Small (a real miss of 10–20 %
+ * costs 0.1–0.2, far below a skip), but a hard lap against an easy band
+ * (~0.7) is dearer than skipping one step to get back in phase. Heart rate
+ * lags short steps, so it counts half.
+ */
+const INTENSITY_WEIGHT = { power: 1, pace: 1, hr: 0.5 } as const
+const INTENSITY_CAP = 1
+
+function intensityCost(s: ResolvedStep, lap: ActualLap): number {
+  const t = s.target
+  if (!t) return 0
+  const actual = actualFor(t.kind, lap)
+  if (actual == null) return 0
+  const lo = t.lo * (1 - TOLERANCE)
+  const hi = t.hi * (1 + TOLERANCE)
+  let off = 0
+  if (lo > 0 && actual < lo) off = Math.log(lo / actual)
+  else if (hi > 0 && actual > hi) off = Math.log(actual / hi)
+  return (INTENSITY_WEIGHT[t.kind] ?? 0) * Math.min(INTENSITY_CAP, off)
+}
+
 function matchCost(s: ResolvedStep, lap: ActualLap): number {
   if (isOpenEnded(s)) return OPEN_STEP_COST
   const r = lengthRatio(s, lap)
   if (r == null || r <= 0) return MATCH_CAP
-  return Math.min(MATCH_CAP, Math.abs(Math.log(r)))
+  return Math.min(MATCH_CAP, Math.abs(Math.log(r))) + intensityCost(s, lap)
 }
 
 /* ───────────────────────── judging one pair ───────────────────────── */

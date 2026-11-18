@@ -259,14 +259,37 @@ export async function unlinkActivity(userId: string, activityExternalId: string)
 }
 
 /** The linked workout, parsed and resolved against the athlete's current thresholds. */
+/**
+ * A link keeps a copy of the workout text from when it was made. If the plan
+ * session it points at was edited afterwards (e.g. rewritten to what was
+ * actually ridden), the plan session wins: it is the source of truth, and the
+ * athlete edited it so plan and actual line up. The copy is refreshed in place.
+ */
+async function refreshFromPlan(userId: string, row: LinkRow, planSessionId: number | null): Promise<LinkRow> {
+  if (planSessionId == null) return row
+  const s = await loadEffectiveSession(userId, planSessionId)
+  // Only structured text replaces the copy; a free-text description can't be aligned.
+  const text = s?.target?.workoutText?.trim()
+  if (!s || !text || workoutSportFor(s.type) !== row.sport) return row
+  if (text === row.workoutText.trim() && s.title === row.title) return row
+  const [updated] = await useDb()
+    .update(schema.activityWorkoutLinks)
+    .set({ workoutText: s.target.workoutText!, title: s.title })
+    .where(eq(schema.activityWorkoutLinks.id, row.id))
+    .returning()
+  return updated ?? row
+}
+
 export async function loadLinkedPlanned(userId: string, activityExternalId: string): Promise<ApiLinkedPlanned | null> {
-  const row = await findLink(userId, activityExternalId)
-  if (!row) return null
+  const found = await findLink(userId, activityExternalId)
+  if (!found) return null
+  const planSessionId = await planSessionIdFor(found)
+  const row = await refreshFromPlan(userId, found, planSessionId)
   const { settings, zoneCounts } = await getWorkoutSettings(userId)
   const parsed = parseWorkout(row.workoutText, { sport: row.sport, zoneCounts: zoneCounts[row.sport] })
   const resolved = resolveWorkout(parsed.doc, row.sport, settings[row.sport])
   return {
-    link: toApiLink(row, await planSessionIdFor(row)),
+    link: toApiLink(row, planSessionId),
     text: row.workoutText,
     timeline: resolved.timeline,
     totals: resolved.totals,
