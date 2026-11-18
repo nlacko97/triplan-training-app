@@ -27,7 +27,7 @@ Pooling 78 studies of women with regular cycles, performance might be trivially 
 
 Symptoms are the bigger story. In 6,812 exercising women, the most common were mood changes or anxiety (90.6%), tiredness (86.2%), stomach cramps (84.2%) and breast pain (83.1%). The more symptoms, the more often training was missed or changed [@bruinvels-2021].
 
-Losing periods is a warning sign, not a side effect of fitness [grade: C]. Eating too little for the training done harms health and performance [@mountjoy-2023]. In elite distance athletes, women without periods had lower bone density and about 4.5 times more bone injuries [@heikura-2018].
+Losing periods is a warning sign, not a side effect of fitness. The IOC consensus on under-fuelling counts 3–11 missed periods in a row as a primary sign of it, and 12 or more as a severe one; eating too little for the training done harms health and performance [@mountjoy-2023] [grade: A]. In elite distance athletes, women without periods had lower bone density and about 4.5 times more bone injuries [@heikura-2018].
 
 ## In your data
 

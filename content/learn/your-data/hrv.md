@@ -20,7 +20,7 @@ startHere: 5
 
 Your heart is not a metronome. Even at rest, the gap between beats stretches and shrinks a little from one beat to the next. HRV (heart rate variability) measures that wobble. TriPlan uses **rMSSD**, the root mean square of successive differences between beats, in milliseconds [@shaffer-2017] [@triplan-readiness].
 
-More wobble generally means the rest-and-digest side of your nervous system, run by the vagus nerve, is in charge. rMSSD mostly tracks that vagal activity [@shaffer-2017]. When hard training isn't landing well, it tends to drift down, which is why endurance coaches watch it [@plews-2013].
+More wobble generally means the rest-and-digest side of your nervous system, run by the vagus nerve, is in charge. rMSSD mostly tracks that vagal activity [@shaffer-2017]. Endurance coaches watch it because a steady fall can be an early sign that hard training isn't landing well [@plews-2012], though, as below, it isn't always that simple.
 
 The catch: one morning's number is noisy. It jumps around even when nothing has changed, so a single low reading tells you very little. An average over several mornings tells you much more [@plews-2014].
 

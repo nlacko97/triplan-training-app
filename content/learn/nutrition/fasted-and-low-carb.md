@@ -8,7 +8,7 @@ evidence: B
 readMinutes: 2
 metrics: [carbs]
 related: [fuel-for-the-work, carbs-per-hour, fat-burning-zone, energy-availability]
-sources: [burke-2017, aird-2018, impey-2018, schoenfeld-2014]
+sources: [burke-2017, aird-2018, impey-2018, schoenfeld-2014, hackett-2017]
 lastReviewed: 2026-11-11
 reviewer: "pending expert review"
 reviewBy: [sports-dietitian]
@@ -29,7 +29,7 @@ Eating before exercise helps longer efforts. Across 46 studies, pre-exercise fee
 
 Training with low carbohydrate boosts muscle signalling, but improved performance in only 37% of 11 studies. The proposal: match carbohydrate to each session's demands, enough to do the work [@impey-2018].
 
-For weight loss, fasted cardio did no better than fed cardio in a calorie deficit [@schoenfeld-2014].
+For weight loss, fasted cardio hasn't beaten fed cardio. In one 4-week trial, 20 young women on a calorie deficit lost the same weight and fat either way [@schoenfeld-2014], and pooling 5 small studies found only trivial differences [@hackett-2017].
 
 ## In your data
 

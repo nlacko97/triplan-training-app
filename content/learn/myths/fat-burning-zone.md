@@ -2,13 +2,13 @@
 title: "“The fat-burning zone”"
 slug: fat-burning-zone
 section: myths
-tldr: Fat burning peaks at moderate intensity, but burning fat in a session isn't losing it. A calorie deficit matters more than the zone.
+tldr: Fat burning peaks at moderate intensity, but burning fat in a session isn't losing it. In trials, harder training cut as much fat.
 level: starter
 evidence: C
 readMinutes: 2
 metrics: [time-in-zone, hr-zones]
 related: [easy-should-feel-easy, intensity-zones, energy-availability, fuel-for-the-work]
-sources: [achten-2002, schoenfeld-2014, seiler-2010]
+sources: [achten-2002, schoenfeld-2014, seiler-2010, keating-2017]
 lastReviewed: 2026-11-11
 reviewer: ""
 ---
@@ -27,7 +27,7 @@ Gym machines show it: a "fat burn" band at moderate heart rate, a "cardio" band 
 
 The peak is real. In 18 moderately trained cyclists, fat burning was highest at 64% of VO2max (74% of max heart rate) and stayed close to that peak between 55% and 72% of VO2max. Above about 89% of VO2max, fat supplied almost none of the energy [@achten-2002].
 
-But burning fat during a session isn't the same as losing it. In a 4-week trial, 20 young women on a calorie deficit did steady cardio either fasted or after a meal. Both groups lost weight and fat, with no difference between them [@schoenfeld-2014]. The likelier deciding factor is energy balance over days and weeks [grade: C].
+But burning fat during a session isn't the same as losing it. In a 4-week trial, 20 young women on a calorie deficit did steady cardio either fasted or after a meal. Both groups lost weight and fat, with no difference between them [@schoenfeld-2014]. Intensity doesn't decide it either. Across 31 trials, interval training and steady moderate training cut body fat by similar amounts; steady training tended to do better only against interval sessions that took less time or energy [@keating-2017]. The likelier deciding factor is energy balance over days and weeks [grade: C].
 
 For performance, most endurance training is easy anyway: about 80% of sessions at low intensity [@seiler-2010].
 

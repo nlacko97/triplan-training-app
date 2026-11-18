@@ -23,7 +23,7 @@ A deload week is a planned lighter week: the load drops so fatigue can ease befo
 
 Deloading is everywhere in coaching and barely studied. A panel of expert coaches agreed on a definition: a period of reduced training stress meant to lower physical and mental fatigue, promote recovery and prepare for the next block. That's expert opinion, not trial evidence [@bell-2023] [grade: C].
 
-The case for it rests on wider findings. Overload without enough recovery turns short-term fatigue into weeks or months of flat performance [@meeusen-2013]. In 25 athletes who logged every session, most illnesses came when training strain passed the athlete's own threshold, and strain was highest when hard training never varied [@foster-1998]. A lighter week breaks that monotony.
+The case for it rests on wider findings. Overload without enough recovery turns short-term fatigue into weeks or months of flat performance [@meeusen-2013]. In 25 athletes who logged every session, most illnesses came when training strain passed the athlete's own threshold, and strain was highest when hard training never varied [@foster-1998]. A lighter week lowers the weekly load, and with it the strain; mixing harder and easier days within each week keeps monotony down [@foster-1998].
 
 How often you need one is a judgment call. People respond to training very differently, so the rhythm should follow how you respond, not a fixed rule [@kiely-2012].
 

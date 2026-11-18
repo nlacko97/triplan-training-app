@@ -35,7 +35,7 @@ TriPlan uses your watch's sleep score when there is one, otherwise hours slept a
 
 ## What to do with it
 
-- Trust duration and timing; take the stages lightly.
+- Lean on duration and timing, but expect them to run a little generous: watches can count quiet time awake as sleep, especially on restless nights. Take the stages lightly.
 - Look at the week. One short night is noise; a pattern of them is worth acting on.
 - If you're always tired, more time in bed is the cheapest performance gain there is.
 - Keep regular bed and wake times, especially in heavy training weeks.

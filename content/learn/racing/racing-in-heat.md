@@ -4,7 +4,7 @@ slug: racing-in-heat
 section: racing
 tldr: Heat hurts endurance. A week or two of heat training helps your body cope; on race day, pace down, drink and keep cool.
 level: starter
-evidence: B
+evidence: A
 readMinutes: 2
 metrics: [decoupling]
 related: [hydration-sodium, pacing, race-fuel-plan, decoupling-durability]

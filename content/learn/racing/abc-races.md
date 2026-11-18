@@ -25,7 +25,7 @@ You can't peak for every race. A peak needs weeks of build and a taper, and it c
 
 Tapering is what turns an A race into a peak: the most effective tapers last about 2 weeks and cut volume by 41–60% [@bosquet-2007]. That's too long to do for every race in a season.
 
-Racing also costs recovery. After an Ironman, muscle damage and inflammation were still raised 5 days later, and most markers took until 19 days to return to normal [@neubauer-2008]. A long, all-out race takes a slice of training time with it [grade: C].
+Racing also costs recovery. After an Ironman, muscle damage and inflammation were still raised 5 days later, and most were back to normal by the next measurement, at 19 days [@neubauer-2008]. A long, all-out race takes a slice of training time with it [grade: C].
 
 How many races a season, and how far apart, is a judgment call [grade: C]. People respond to training very differently, so the plan should fit you [@kiely-2012].
 

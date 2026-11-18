@@ -4,11 +4,11 @@ slug: protein
 section: nutrition
 tldr: Aim for 1.4–2.0 g of protein per kg a day, spread over meals of 20–40 g. Ordinary food covers it for most athletes.
 level: starter
-evidence: C
+evidence: B
 readMinutes: 2
 metrics: []
 related: [fuel-for-the-work, strength-training, energy-availability]
-sources: [jager-2017, morton-2018, areta-2013]
+sources: [jager-2017, morton-2018, areta-2013, gillen-2017]
 lastReviewed: 2026-11-11
 reviewer: "pending expert review"
 reviewBy: [sports-dietitian]
@@ -19,7 +19,7 @@ reviewWhy: "It gives daily protein targets per kg and per meal. A sports dietiti
 
 Carbohydrate fuels the training; protein helps you rebuild afterwards, which is part of how you adapt.
 
-Many athletes eat enough protein in total, but most of it at dinner after a light breakfast and lunch [grade: C].
+Many athletes eat enough protein in total but save it for the evening. In 553 well-trained Dutch athletes, dinner carried the biggest share, and 58% ate less than 20 g at breakfast [@gillen-2017].
 
 ## What the science says
 

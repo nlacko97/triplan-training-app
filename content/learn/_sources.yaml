@@ -906,6 +906,8 @@ mountjoy-2023:
     Low energy availability, eating too little for the training done, harms
     health and performance in women and men (REDs). Low carbohydrate
     availability and mental health are increasingly recognised parts of it.
+    Its clinical tool counts 3–11 missed periods in a row as a primary
+    indicator of REDs, and 12 or more as a severe one.
   why: The current consensus on under-fuelling.
 
 jeukendrup-2017:
@@ -1944,8 +1946,9 @@ schwellnus-2011:
   note: >
     210 Ironman triathletes, 43 of whom cramped. Blood electrolytes and body
     weight changes didn't differ between those who cramped and those who
-    didn't. Faster race times (and bike times) and a history of cramping were
-    the only independent risk factors.
+    didn't. Those who cramped raced faster, despite similar training and race
+    histories; faster race (and bike) times and a history of cramping were the
+    only independent risk factors.
   why: The best race-day test of the salt theory.
 
 miller-2010:
@@ -2646,3 +2649,143 @@ stone-2021:
     resting heart rate accurately. For rMSSD (HRV), errors ranged from about
     4.10% (HRV4Training) and 6.84% (Oura ring) to over 100% for a camera app:
     HRV accuracy depends a lot on the device.
+
+# ─── Claim-review fixes, Nov 2026 (each checked against its abstract or full text) ───
+
+gillen-2017:
+  citation: "Gillen JB, Trommelen J, Wardenaar FC, et al. Dietary protein intake and distribution patterns of well-trained Dutch athletes. International Journal of Sport Nutrition and Exercise Metabolism. 2017;27(2):105–114."
+  year: 2017
+  kind: study
+  tier: 2
+  doi: 10.1123/ijsnem.2016-0154
+  note: >
+    553 well-trained Dutch athletes, repeated 24-hour food recalls. Protein
+    averaged 1.5 g/kg a day in men and 1.4 in women. Dinner carried the
+    biggest share (38%, about 38 g) and breakfast the smallest (19%); 58% of
+    athletes ate under 20 g at breakfast, 36% at lunch and 8% at dinner.
+
+hackett-2017:
+  citation: "Hackett D, Hagstrom AD. Effect of overnight fasted exercise on weight loss and body composition: a systematic review and meta-analysis. Journal of Functional Morphology and Kinesiology. 2017;2(4):43."
+  year: 2017
+  kind: meta-analysis
+  tier: 2
+  doi: 10.3390/jfmk2040043
+  note: >
+    5 studies, 96 healthy adults: aerobic exercise after an overnight fast
+    against the same exercise after a meal. Differences in weight and body
+    fat between the two were trivial. The authors warn that so few studies
+    allow no firm conclusion.
+
+inoue-2022:
+  citation: "Inoue A, dos Santos Bunn P, do Carmo EC, Lattari E, da Silva EB. Internal training load perceived by athletes and planned by coaches: a systematic review and meta-analysis. Sports Medicine – Open. 2022;8(1):35."
+  year: 2022
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1186/s40798-022-00420-3
+  note: >
+    27 studies comparing how hard coaches meant sessions to be with how hard
+    athletes rated them (runners, swimmers, cyclists and team sports). Overall
+    they agreed, and moderate and hard sessions matched, but athletes rated
+    the sessions meant to be easy as harder than planned (a small to moderate
+    effect).
+
+spragg-2023:
+  citation: "Spragg J, Leo P, Swart J. The relationship between training characteristics and durability in professional cyclists across a competitive season. European Journal of Sport Science. 2023;23(4):489–498."
+  year: 2023
+  kind: study
+  tier: 2
+  doi: 10.1080/17461391.2022.2049886
+  note: >
+    30 under-23 professional cyclists over a season. Their best 2- to 12-min
+    power after 2000 kJ of work (the fatigued profile) changed more across the
+    season than their fresh power. More time below the first ventilatory
+    threshold went with improving fatigued 2-min power (r = 0.43), and a shift
+    toward polarized training with improving fatigued 12-min power.
+    Observational.
+
+kritz-2026:
+  citation: "Kritz M, Riddell H, Olsen D, et al. Individual versus group-based interventions: a systematic review and meta-analysis of physical activity, functional, psychosocial and health outcomes. Nature Human Behaviour. 2026;10(6):1109–1121."
+  year: 2026
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1038/s41562-026-02429-0
+  note: >
+    71 studies comparing group-based exercise programmes (in person or online)
+    with individual ones. Groups had a small edge for how active people were
+    (g = 0.086) that wasn't statistically significant; only functional
+    outcomes such as strength clearly favoured groups. Both approaches can
+    work.
+
+keating-2017:
+  citation: "Keating SE, Johnson NA, Mielke GI, Coombes JS. A systematic review and meta-analysis of interval training versus moderate-intensity continuous training on body adiposity. Obesity Reviews. 2017;18(8):943–964."
+  year: 2017
+  kind: meta-analysis
+  tier: 2
+  doi: 10.1111/obr.12536
+  note: >
+    31 studies of at least 4 weeks. Interval training and steady
+    moderate-intensity training both cut body fat a little, with no difference
+    between them; against interval protocols that took less time or energy,
+    steady training tended to do better. Neither made a clinically meaningful
+    change in these short trials.
+
+holgado-2020:
+  citation: "Holgado D, Sanabria D, Perales JC, Vadillo MA. Mental fatigue might be not so bad for exercise performance after all: a systematic review and bias-sensitive meta-analysis. Journal of Cognition. 2020;3(1):38."
+  year: 2020
+  kind: meta-analysis
+  tier: 2
+  doi: 10.5334/joc.126
+  note: >
+    21 endurance studies, 317 participants. On the face of it, mental fatigue
+    lowered performance by a small-to-medium amount (dz = 0.50), but the
+    studies showed signs of publication bias: corrected for it, the effect
+    shrank to about 0.08 and was no longer significant. No firm support yet
+    for a harmful effect.
+
+moore-2015:
+  citation: "Moore LJ, Vine SJ, Wilson MR, Freeman P. Reappraising threat: how to optimize performance under pressure. Journal of Sport and Exercise Psychology. 2015;37(3):339–343."
+  year: 2015
+  kind: trial
+  tier: 2
+  doi: 10.1123/jsep.2014-0186
+  note: >
+    50 people did a single pressured motor-skill task. Those told to read their
+    racing heart and nerves as a tool that helps performance shifted toward a
+    healthier "challenge" heart response and outperformed a control group
+    that had scored the same at baseline.
+
+bartholomew-2008:
+  citation: "Bartholomew JB, Stults-Kolehmainen MA, Elrod CC, Todd JS. Strength gains after resistance training: the effect of stressful, negative life events. Journal of Strength and Conditioning Research. 2008;22(4):1215–1221."
+  year: 2008
+  kind: study
+  tier: 2
+  doi: 10.1519/JSC.0b013e318173d0bf
+  note: >
+    135 students on a 12-week weight-training course. Those reporting little
+    life stress gained more on the bench press and squat than those reporting
+    a lot. Observational: stress was measured, not assigned.
+
+campbell-turner-2018:
+  citation: "Campbell JP, Turner JE. Debunking the myth of exercise-induced immune suppression: redefining the impact of exercise on immunological health across the lifespan. Frontiers in Immunology. 2018;9:648."
+  year: 2018
+  kind: review
+  tier: 2
+  doi: 10.3389/fimmu.2018.00648
+  note: >
+    Review. The marathon infection studies counted self-reported symptoms that
+    were never confirmed in a lab, and many may have had other causes (allergy,
+    airway irritation). Crowds, travel, stress and poor sleep around big
+    events may explain real infections better than the exercise itself.
+    Regular exercise most likely improves immune function.
+
+cunha-2023:
+  citation: "Cunha LA, Costa JA, Marques EA, Brito J, Lastella M, Figueiredo P. The impact of sleep interventions on athletic performance: a systematic review. Sports Medicine – Open. 2023;9(1):58."
+  year: 2023
+  kind: systematic-review
+  tier: 2
+  doi: 10.1186/s40798-023-00599-z
+  note: >
+    25 intervention studies in athletes. Sleeping longer at night (sleep
+    extension) and napping were the most effective ways to improve sleep and
+    physical or mental performance; sleep hygiene advice, removing screens and
+    cold-water immersion showed no effect. High-quality evidence is limited.

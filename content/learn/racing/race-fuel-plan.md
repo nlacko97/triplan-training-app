@@ -8,7 +8,7 @@ evidence: A
 readMinutes: 2
 metrics: []
 related: [carbs-per-hour, gut-training, hydration-sodium, gi-trouble, carb-loading]
-sources: [thomas-2016-race, thomas-2016, jeukendrup-2014, miall-2018, hew-butler-2015]
+sources: [thomas-2016-race, thomas-2016, jeukendrup-2014, miall-2018, hew-butler-2015, jeukendrup-2017]
 lastReviewed: 2026-11-10
 reviewer: "pending expert review"
 reviewBy: [sports-dietitian]
@@ -25,7 +25,7 @@ A race-day fuel plan has three parts: the days before, the morning of, and the r
 
 **Race morning.** For efforts over 60 minutes, take 1–4 g/kg of carbohydrate in the 1–4 hours before, choosing low-fibre, familiar foods for gut comfort [@thomas-2016-race].
 
-**During.** The position stand sets 30–60 g/h for 1–2.5 hours and up to 90 g/h beyond about 2.5–3 hours [@thomas-2016]. Above about 60 g/h you need a glucose + fructose mix to absorb it [@jeukendrup-2014]. The gut gets better at this with practice: two weeks of daily training with carbohydrate reduced stomach trouble in a long test run [@miall-2018].
+**During.** The position stand sets 30–60 g/h for 1–2.5 hours and up to 90 g/h beyond about 2.5–3 hours [@thomas-2016]. Above about 60 g/h you need a glucose + fructose mix to absorb it [@jeukendrup-2014]. The gut seems to adapt with practice: a high-carbohydrate diet raises its sugar transporters [@jeukendrup-2017], and in one small trial, two weeks of daily training with carbohydrate reduced stomach trouble in a long test run [@miall-2018].
 
 **Fluid.** Drink to thirst. Overdrinking, not under-drinking, is the main cause of dangerously low blood sodium in endurance events [@hew-butler-2015].
 

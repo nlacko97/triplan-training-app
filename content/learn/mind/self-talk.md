@@ -2,7 +2,7 @@
 title: "Self-talk: what you say to yourself"
 slug: self-talk
 section: mind
-tldr: The words in your head change how hard an effort feels. Short, practised phrases, motivational or technical, help you hold on longer.
+tldr: The words in your head change how hard an effort feels. Practised motivational phrases helped people last longer; technical cues help with skill.
 level: starter
 evidence: B
 readMinutes: 2

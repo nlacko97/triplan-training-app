@@ -16,7 +16,7 @@ startHere: 3
 
 ## The idea
 
-Your body doesn't care whether you rode, ran or swam. It cares how much stress it got. Training load turns every session into one number so sessions can be added up, compared and fed into your fitness and fatigue. The anchor: an hour at your threshold, the hardest effort you could hold for about an hour, scores 100 [@allen-coggan-2019].
+Training load turns every session, in any sport, into one number for how much stress it carried, so sessions can be added up, compared and fed into your fitness and fatigue. The anchor: an hour at your threshold, the hardest effort you could hold for about an hour, scores 100 [@allen-coggan-2019].
 
 TriPlan gets there in one of three ways, picked per sport: rides use power, then heart rate; runs use pace, then heart rate; swims use heart rate, then pace [@triplan-load]:
 

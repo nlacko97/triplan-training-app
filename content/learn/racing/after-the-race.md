@@ -2,13 +2,13 @@
 title: "After the race: recovery and the post-race dip"
 slug: after-the-race
 section: racing
-tldr: A long race leaves days of muscle damage and raises the odds of a cold. Take an easy week or more; expect a flat patch.
+tldr: A long race leaves days of muscle damage, and colds are reported more often afterwards. Take an easy week or more; expect a flat patch.
 level: starter
 evidence: C
 readMinutes: 2
 metrics: [hrv, resting-hr]
 related: [abc-races, overreaching, coming-back-after-illness, taper, bad-races]
-sources: [neubauer-2008, nieman-1990, triplan-races]
+sources: [neubauer-2008, nieman-1990, triplan-races, campbell-turner-2018]
 lastReviewed: 2026-11-11
 reviewer: "pending expert review"
 reviewBy: [sports-physician]
@@ -25,7 +25,7 @@ All of that is normal. The body needs time to repair, and so does the head.
 
 A long race does real damage. In 42 well-trained triathletes, muscle damage and inflammation markers soared after an Ironman and were still raised 5 days later. Most returned to normal by 19 days, but low-grade inflammation for at least 5 days suggests the muscles weren't fully recovered [@neubauer-2008].
 
-Infections are more likely too. In the week after the Los Angeles Marathon, 12.9% of runners reported an infection, against 2.2% of similar runners who didn't race: about 6 times the odds [@nieman-1990].
+Infections are reported more often too. In the week after the Los Angeles Marathon, 12.9% of runners reported an infection, against 2.2% of similar runners who didn't race: about 6 times the odds [@nieman-1990]. Those were self-reported symptoms, never confirmed in a lab, and a later review argues that crowds, travel, stress and poor sleep around big events may explain real infections better than the race itself [@campbell-turner-2018].
 
 The flat mood many athletes describe after a big goal race is a common coaching experience [grade: C].
 

@@ -4,7 +4,7 @@ slug: consistency
 section: methodology
 tldr: The athletes who improve most keep training, week after week. Weeks lost to injury or illness usually cost more than a big session gains.
 level: starter
-evidence: B
+evidence: C
 readMinutes: 2
 metrics: []
 related: [how-training-works, ramp-rate, periodization, missed-sessions, motivation-and-habits]

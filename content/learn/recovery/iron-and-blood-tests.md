@@ -2,7 +2,7 @@
 title: "Iron, ferritin and which blood tests matter"
 slug: iron-and-blood-tests
 section: recovery
-tldr: Low iron is common in endurance athletes and saps performance even without anaemia. Test ferritin with a blood count; supplement only when low.
+tldr: Low iron is common in endurance athletes; treating it raised VO2max even without anaemia. Test ferritin with a blood count; supplement only when low.
 level: starter
 evidence: B
 readMinutes: 2

@@ -4,7 +4,7 @@ slug: watch-vo2max
 section: your-data
 tldr: Your watch estimates VO2max from your pace or power against heart rate. It's decent for spotting trends and rough as an absolute number.
 level: starter
-evidence: B
+evidence: C
 readMinutes: 2
 metrics: [vo2max]
 related: [threshold-hr, training-load, watch-vo2max-trust]

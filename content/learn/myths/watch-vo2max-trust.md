@@ -2,7 +2,7 @@
 title: "“You can't trust your watch's VO2max”"
 slug: watch-vo2max-trust
 section: myths
-tldr: Watch VO2max can be off by several percent, and some models read high, but it follows your trend reasonably well. Trust the direction.
+tldr: Watch VO2max can miss a lab test by up to about 10 ml/kg/min, and some models read high. Follow the trend, not the number.
 level: starter
 evidence: B
 readMinutes: 2

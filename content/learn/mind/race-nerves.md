@@ -2,13 +2,13 @@
 title: "Race nerves: use them, don't fight them"
 slug: race-nerves
 section: mind
-tldr: Race nerves are normal and can help. Calling them excitement works better than trying to calm down. Plan the first minutes.
+tldr: Race nerves are normal and can help. Reading them as excitement, rather than forcing calm, has helped in experiments. Plan the first minutes.
 level: starter
 evidence: C
 readMinutes: 2
 metrics: [hrv]
 related: [self-talk, pacing, bad-races, perception-of-effort]
-sources: [brooks-2014, jamieson-2012, lochbaum-2026, marshall-paterson-2017]
+sources: [brooks-2014, jamieson-2012, lochbaum-2026, marshall-paterson-2017, moore-2015]
 lastReviewed: 2026-11-11
 reviewer: "pending expert review"
 reviewBy: [sport-psychologist]
@@ -23,7 +23,7 @@ The usual advice is to calm down. But nerves are your body getting ready [grade:
 
 ## What the science says
 
-Most people believe calming down is the best way to handle nerves. Yet across experiments with singing, public speaking and maths, people who reframed their nerves as excitement, even just by saying "I am excited", felt more excited and performed better than those who tried to calm down [@brooks-2014].
+Most people believe calming down is the best way to handle nerves. Yet across experiments with singing, public speaking and maths, people who reframed their nerves as excitement, even just by saying "I am excited", felt more excited and performed better than those who tried to calm down [@brooks-2014]. It has worked on a motor skill too: people told to read their racing heart as a tool that helps performance did better on a pressured task than a control group [@moore-2015].
 
 How you read your body changes how it responds. People told that their racing heart during a stressful task was useful had healthier cardiovascular responses and paid less attention to negative information [@jamieson-2012].
 

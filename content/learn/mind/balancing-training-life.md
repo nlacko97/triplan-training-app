@@ -8,7 +8,7 @@ evidence: C
 readMinutes: 2
 metrics: [readiness]
 related: [mental-fatigue, motivation-and-habits, overreaching, consistency]
-sources: [stults-2014, ivarsson-2017, stulberg-magness-2017]
+sources: [stults-2014, ivarsson-2017, stulberg-magness-2017, bartholomew-2008]
 lastReviewed: 2026-11-11
 reviewer: "pending expert review"
 reviewBy: [sport-psychologist]
@@ -23,7 +23,7 @@ Most age-groupers fit triathlon around jobs, families and friends. A plan that i
 
 ## What the science says
 
-Life stress slows recovery. After a hard leg session, students with more life stress recovered strength, energy, fatigue and soreness more slowly over the next 96 hours, even allowing for fitness and workload [@stults-2014].
+Life stress goes with slower recovery. After a hard leg session, students with more life stress recovered strength, energy, fatigue and soreness more slowly over the next 96 hours, even allowing for fitness and workload [@stults-2014]. In another group of students, those under more stress gained less strength over 12 weeks of weight training [@bartholomew-2008]. Both studies measured stress rather than assigning it, so they show a link, not proof [grade: C].
 
 Stress is linked to injury too. Across 48 studies, how strongly athletes reacted to stress and how many stressful life events they'd had were the psychological factors most linked to getting injured, and all 7 studies of psychological interventions saw fewer injuries [@ivarsson-2017].
 

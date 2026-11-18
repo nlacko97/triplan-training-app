@@ -8,7 +8,7 @@ evidence: C
 readMinutes: 2
 metrics: [carbs]
 related: [gut-training, race-fuel-plan, race-week-eating, carbs-per-hour]
-sources: [de-oliveira-2014, pfeiffer-2012, costa-2017, rehrer-1992, miall-2018]
+sources: [de-oliveira-2014, pfeiffer-2012, costa-2017, rehrer-1992, miall-2018, jeukendrup-2017]
 lastReviewed: 2026-11-11
 reviewer: "pending expert review"
 reviewBy: [sports-dietitian, sports-physician]
@@ -29,7 +29,7 @@ The longer and harder the effort, the bigger the disturbance. About 2 hours at 6
 
 In real races, serious gut symptoms hit about 31% of Ironman athletes and 14% at a 70.3, and were linked to a history of gut trouble. Athletes who took more carbs had more nausea and wind, but also finished Ironmans faster [@pfeiffer-2012]. So the answer isn't eating less. It's training the gut to cope.
 
-That works: 2 weeks of daily runs taking 90 g/h of carbohydrate reduced gut symptoms in a later test run [@miall-2018]. And race-morning food matters: everyone in one survey who got intestinal cramps had eaten a high-fibre pre-race meal [@rehrer-1992].
+The gut does adapt to what it's given: a high-carbohydrate diet raises the transporters that absorb sugar [@jeukendrup-2017]. In one small trial, 2 weeks of daily runs taking 90 g/h of carbohydrate reduced gut symptoms in a later test run [@miall-2018]. And race-morning food matters: everyone in one survey who got intestinal cramps had eaten a high-fibre pre-race meal [@rehrer-1992].
 
 ## In your data
 

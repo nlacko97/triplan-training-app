@@ -15,7 +15,9 @@ reviewer: ""
 
 ## The idea
 
-A taper is the planned reduction in training before a big race. Fatigue fades faster than fitness, so if you cut back the right amount for the right time, you arrive with most of your fitness and much less fatigue. That's when you race best. The art is cutting enough to shed the fatigue, but not so much, or for so long, that you lose the sharpness and fitness you spent months building. Most athletes get it wrong by doing too much, not too little.
+A taper is the planned reduction in training before a big race. Fatigue fades faster than fitness, so if you cut back the right amount for the right time, you arrive with most of your fitness and much less fatigue. That's when you race best. The art is cutting enough to shed the fatigue, but not so much, or for so long, that you lose the sharpness and fitness you spent months building.
+
+Coaches see both mistakes: athletes who can't stop training hard in the final days, and athletes who cut so much they arrive flat [grade: C].
 
 ## What the science says
 

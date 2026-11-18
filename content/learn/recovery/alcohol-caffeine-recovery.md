@@ -2,7 +2,7 @@
 title: "Alcohol, caffeine and recovery"
 slug: alcohol-caffeine-recovery
 section: recovery
-tldr: A drink or two rarely matters; a big night costs muscle repair and overnight recovery. Late caffeine costs sleep. Watch your HRV.
+tldr: Small amounts barely touch muscle repair but still dent overnight recovery; a big night costs much more. Late caffeine costs sleep. Watch your HRV.
 level: starter
 evidence: C
 readMinutes: 2

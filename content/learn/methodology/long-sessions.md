@@ -2,13 +2,13 @@
 title: "The long ride and the long run"
 slug: long-sessions
 section: methodology
-tldr: Long, mostly easy sessions build the durability triathlon needs. Keep them easy, fuel them, and grow them gradually.
+tldr: Long, mostly easy sessions carry much of your endurance volume and may build durability. Keep them easy, fuel them, and grow them gradually.
 level: starter
-evidence: B
+evidence: C
 readMinutes: 2
 metrics: []
 related: [decoupling-durability, carbs-per-hour, consistency, bricks]
-sources: [maunder-2021, jones-2024, seiler-2010, stellingwerff-2014, triplan-plan-rules]
+sources: [maunder-2021, jones-2024, seiler-2010, stellingwerff-2014, triplan-plan-rules, spragg-2023]
 lastReviewed: 2026-11-10
 reviewer: ""
 ---
@@ -21,7 +21,7 @@ Their job isn't speed. It's teaching your body to keep going: to burn fuel effic
 
 ## What the science says
 
-Your physiology changes during long exercise: thresholds measured fresh drift as the hours pass, and researchers now call the ability to resist that drift durability [@maunder-2021]. It varies a lot: after 2 hours of heavy cycling, critical power fell by about 10% on average, from under 1% in some riders to about 32% in others [@jones-2024].
+Your physiology changes during long exercise: thresholds measured fresh drift as the hours pass, and researchers now call the ability to resist that drift durability [@maunder-2021]. It varies a lot: after 2 hours of heavy cycling, critical power fell by about 10% on average, from under 1% in some riders to about 32% in others [@jones-2024]. What builds durability is less studied. In 30 young professional cyclists followed over a season, more time below the first threshold went with improving power late in long rides, after 2000 kJ of work [@spragg-2023] [grade: C].
 
 Successful endurance athletes do most of their training at low intensity and high volume, and the long sessions are where much of that volume lives [@seiler-2010]. And beyond about 2 hours, when muscle glycogen runs low, fuelling starts to decide how the session ends [@stellingwerff-2014].
 

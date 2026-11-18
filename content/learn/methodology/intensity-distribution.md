@@ -8,7 +8,7 @@ evidence: B
 readMinutes: 2
 metrics: []
 related: [polarization-index, intensity-zones, normal-week, easy-should-feel-easy]
-sources: [seiler-2010, rosenblat-2019, casado-2022, stoggl-2014]
+sources: [seiler-2010, rosenblat-2019, casado-2022, stoggl-2014, inoue-2022, esteve-lanao-2007]
 lastReviewed: 2026-11-10
 reviewer: ""
 ---
@@ -35,7 +35,7 @@ But elite distance runners mostly train pyramidal, with threshold sessions and i
 
 ## What to do with it
 
-- Get the easy part right first. Most age-groupers drift into the middle on easy days; slowing those down is the biggest win.
+- Get the easy part right first. Athletes rate sessions meant to be easy as harder than their coaches planned [@inoue-2022], and in one trial, runners who kept more of their time easy improved more [@esteve-lanao-2007].
 - Make hard sessions purposeful: intervals above threshold, or controlled threshold work, not every run at "a bit hard".
 - Polarized or pyramidal both work. Pick what fits your race and your week, and stay consistent.
 - Look at weeks and blocks, not single sessions.

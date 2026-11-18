@@ -8,7 +8,7 @@ evidence: A
 readMinutes: 3
 metrics: [carbs]
 related: [ctl-atl-tsb, caffeine]
-sources: [thomas-2016, stellingwerff-2014, jeukendrup-2014, podlogar-2022, miall-2018, burke-2011]
+sources: [thomas-2016, stellingwerff-2014, jeukendrup-2014, podlogar-2022, miall-2018, burke-2011, jeukendrup-2017]
 lastReviewed: 2026-11-09
 reviewer: "pending expert review"
 reviewBy: [sports-dietitian]
@@ -36,7 +36,7 @@ Why do the numbers stop at 60 and then need a trick? Glucose on its own is absor
 
 What about 120 g/h, the number pros talk about? In 11 trained cyclists on 3-hour rides, 120 g/h burned more of the drink's carbohydrate than 90 g/h, but didn't spare their own stores any further. Performance wasn't measured [@podlogar-2022] [grade: C]. It may help some athletes; the proof that it makes you faster isn't there yet.
 
-The gut seems to be trainable [grade: C]. In 18 runners, two weeks of daily runs taking 90 g/h cut gut symptoms and poorly absorbed carbohydrate in a long test run, compared with a placebo [@miall-2018] [grade: B].
+The gut seems to be trainable: a high-carbohydrate diet raises the gut's sugar transporters [@jeukendrup-2017]. In 18 runners, two weeks of daily runs taking 90 g/h cut gut symptoms and poorly absorbed carbohydrate in a long test run, compared with a placebo [@miall-2018] [grade: C].
 
 ## In your data
 
