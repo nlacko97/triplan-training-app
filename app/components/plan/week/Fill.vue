@@ -181,7 +181,8 @@ const days = computed(() => {
   return isEdit.value ? out.filter((d) => d.sessions.length) : out
 })
 
-const intentTone = { recovery: 'mute', easy: 'positive', moderate: 'accent', hard: 'warn' } as const
+// Same scale as the week's Intensity bar (WeekTargets): tempo amber, hard red.
+const intentTone = { recovery: 'mute', easy: 'positive', moderate: 'warn', hard: 'accent' } as const
 const problemCount = computed(() => draft.value?.sessions.reduce((n, s) => n + s.problems.length, 0) ?? 0)
 const showForm = computed(() => props.canFill && !draft.value && (!props.hasSessions || formOpen.value))
 </script>
