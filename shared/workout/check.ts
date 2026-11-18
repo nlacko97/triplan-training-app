@@ -49,6 +49,13 @@ export type CheckContext = {
   /** Session length to hit, in seconds. */
   targetSeconds?: number | null
   intent?: WorkoutIntent | null
+  /**
+   * The athlete's own thresholds (the app's: CSS, run threshold, FTP, LTHR),
+   * used only to judge how hard a step is. intervals.icu can lag behind (a
+   * swim threshold of 2:00 makes a 2:04 aerobic swim "threshold"), and the
+   * device targets still come from `settings`.
+   */
+  measure?: SportSettings | null
 }
 
 export type CheckNote = { path: string; message: string }
@@ -339,6 +346,23 @@ function resolveSpec(spec: WorkoutSpec, ctx: CheckContext): ResolvedWorkout {
   return resolveWorkout(specToDoc(spec, ctx.sport), ctx.sport, ctx.settings)
 }
 
+/** `settings` with the athlete's own thresholds where the app has them, for judging intensity. */
+export function measureSettings(ctx: Pick<CheckContext, 'settings' | 'measure'>): SportSettings {
+  const m = ctx.measure
+  if (!m) return ctx.settings
+  return {
+    ...ctx.settings,
+    ftp: m.ftp ?? ctx.settings.ftp,
+    lthr: m.lthr ?? ctx.settings.lthr,
+    thresholdPace: m.thresholdPace ?? ctx.settings.thresholdPace,
+  }
+}
+
+/** Resolved against the athlete's own thresholds: only for intensity levels, never for device text. */
+function resolveForLevels(spec: WorkoutSpec, ctx: CheckContext): ResolvedWorkout {
+  return resolveWorkout(specToDoc(spec, ctx.sport), ctx.sport, measureSettings(ctx))
+}
+
 /** First timeline entry per doc path (`"3"` or `"3.1"`) and seconds per top-level index. */
 function byPath(r: ResolvedWorkout): { step: Map<string, ResolvedStep>; top: Map<number, number> } {
   const step = new Map<string, ResolvedStep>()
@@ -511,7 +535,7 @@ export function checkWorkout(input: unknown, ctx: CheckContext): CheckResult {
     }
     return { hard, moderate }
   }
-  const first = levels(resolveSpec(spec, ctx))
+  const first = levels(resolveForLevels(spec, ctx))
   if (first.hard > 0) {
     if (!spec.warmup.length) {
       spec.warmup.push(easyStep(ctx, 'warmup'))
@@ -526,7 +550,7 @@ export function checkWorkout(input: unknown, ctx: CheckContext): CheckResult {
   fitLength(spec, ctx, fixes)
 
   const r = resolveSpec(spec, ctx)
-  const { hard, moderate } = levels(r)
+  const { hard, moderate } = levels(ctx.measure ? resolveForLevels(spec, ctx) : r)
   if ((ctx.intent === 'easy' || ctx.intent === 'recovery') && hard > 0) {
     problems.push({ path: 'main', message: `Planned as ${ctx.intent} but has ${fmtMin(hard)} at or above threshold.` })
   }

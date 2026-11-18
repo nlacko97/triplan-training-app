@@ -26,6 +26,11 @@ export type WorkoutSettingsResult = {
   zoneCounts: Record<WorkoutSport, ZoneCounts>
   source: 'live' | 'cached' | 'app' | 'none'
   fetchedAt: string | null
+  /**
+   * The app's own thresholds, for judging how hard a workout is
+   * (`CheckContext.measure`). Absent when `settings` already are the app's.
+   */
+  measure?: AthleteWorkoutSettings | null
 }
 
 const TTL_MS = 5 * 60 * 1000
@@ -120,6 +125,13 @@ export async function getWorkoutSettings(
   if (hit && !opts.fresh && Date.now() - hit.at < TTL_MS) return hit.value
   let value = await loadSettings(userId)
   if (value.source === 'none') value = (await loadAppSettings(userId)) ?? value
+  else if (value.source !== 'app') {
+    try {
+      value.measure = (await loadAppSettings(userId))?.settings ?? null
+    } catch (err) {
+      console.warn(`[workouts] user=${userId} app thresholds failed:`, err)
+    }
+  }
   try {
     const tz = await loadAthleteTimezone(userId)
     value.settings.run.hrSpeedModel = await computeHrSpeedModel(userId, tz)

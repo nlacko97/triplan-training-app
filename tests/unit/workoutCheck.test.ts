@@ -211,3 +211,34 @@ describe('checkWorkout never writes text intervals would misread', () => {
     })
   }
 })
+
+describe('intensity is judged on the athlete\'s own thresholds', () => {
+  // intervals.icu still has a 2:00/100 swim threshold; the app's CSS is 1:53.
+  const stale = { ...settings.swim, thresholdPace: 100 / 120 }
+  const aerobic: WorkoutSpec = {
+    warmup: [step({ cue: 'Easy', metres: 400 })],
+    main: [
+      {
+        kind: 'repeat',
+        label: 'Aerobic 600s',
+        reps: 3,
+        steps: [step({ metres: 600, target: { unit: 'pace', low: 124, high: 128 } }), step({ seconds: 50, rest: true })],
+      },
+    ],
+    cooldown: [step({ cue: 'Easy', metres: 400 })],
+  }
+
+  it('a 2:04–2:08 swim is threshold work against a stale 2:00 threshold', () => {
+    const r = checkWorkout(aerobic, { sport: 'swim', settings: stale, intent: 'moderate' })
+    expect(r.summary.hardSeconds).toBeGreaterThan(0)
+  })
+
+  it('the same swim is aerobic against a 1:53 CSS, and the device text is unchanged', () => {
+    const base = checkWorkout(aerobic, { sport: 'swim', settings: stale, intent: 'moderate' })
+    const r = checkWorkout(aerobic, { sport: 'swim', settings: stale, measure: { thresholdPace: 100 / 113 }, intent: 'moderate' })
+    expect(r.summary.hardSeconds).toBe(0)
+    expect(r.problems).toEqual([])
+    expect(r.text).toBe(base.text)
+    expect(r.summary.seconds).toBe(base.summary.seconds)
+  })
+})

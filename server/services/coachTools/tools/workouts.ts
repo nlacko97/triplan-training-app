@@ -51,6 +51,7 @@ async function check(data: CoachData, sport: WorkoutSport, workout: unknown, min
     sport,
     settings: settings.settings[sport],
     zoneCounts: settings.zoneCounts[sport],
+    measure: settings.measure?.[sport] ?? null,
     targetSeconds: minutes ? Math.round(minutes * 60) : null,
     intent: intent ?? null,
   })

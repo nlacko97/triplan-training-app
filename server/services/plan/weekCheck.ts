@@ -69,6 +69,7 @@ export function checkWeek(
           sport,
           settings: settings.settings[sport],
           zoneCounts: settings.zoneCounts[sport],
+          measure: settings.measure?.[sport] ?? null,
           targetSeconds: Math.round(s.minutes * 60),
           intent: s.intent,
         })
