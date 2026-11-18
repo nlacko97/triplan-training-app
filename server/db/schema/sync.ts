@@ -50,6 +50,11 @@ export const intervalsIcuWorkouts = pgTable(
     // timer vs elapsed). intervals' own elevation gain over-reads flat runs 2-3×,
     // so the normalizer prefers this. `{ status: 'unavailable' }` = tried, no FIT.
     fitSummary: jsonb('fit_summary').$type<Record<string, unknown> | null>(),
+    // Track correction for runs on a 400 m track (shared/track/fix.ts TrackFix):
+    // laps counted around the oval × the lane length, because wrist GPS reads a
+    // track 5-15% long. Also the verdict for runs that are not on a track, so
+    // each run is analysed once. Null = not analysed yet.
+    trackFix: jsonb('track_fix').$type<Record<string, unknown> | null>(),
     syncedAt: timestamp('synced_at', { withTimezone: true }).notNull().defaultNow(),
     // Tombstone. Set when the user deletes the activity, or when intervals.icu
     // stops returning it inside a sync window. Sync never clears it, so a

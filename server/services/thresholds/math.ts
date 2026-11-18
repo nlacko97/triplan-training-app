@@ -32,6 +32,23 @@ export function isWorseDirection(metric: ThresholdMetric, current: number | null
   return metric === 'ftp' || metric === 'lthr' ? proposed < current : proposed > current
 }
 
+/**
+ * True when a proposal would make the stored value WORSE (lower FTP, slower
+ * pace) on evidence no newer than the stored value: the athlete or coach set
+ * it with that evidence already in hand, so it is not re-litigated. Newer
+ * evidence, and any improvement, still gets through.
+ */
+export function staleWorse(
+  metric: ThresholdMetric,
+  current: number | null,
+  proposed: number,
+  evidenceAsOf: string | null | undefined,
+  storedDate: string | null | undefined,
+): boolean {
+  if (!evidenceAsOf || !storedDate) return false
+  return isWorseDirection(metric, current, proposed) && evidenceAsOf <= storedDate
+}
+
 export type DistanceTime = { distanceM: number; timeSec: number }
 
 export type CriticalSpeedFit = {
@@ -62,7 +79,8 @@ export function fitCriticalSpeed(a: DistanceTime, b: DistanceTime): CriticalSpee
 
 /**
  * Pick the effort whose duration is closest to `targetSec` inside
- * [minSec, maxSec] from a best-effort distance/time curve.
+ * [minSec, maxSec] from a best-effort distance/time curve, ignoring indices
+ * `skip` rejects.
  */
 export function pickEffort(
   distanceM: number[],
@@ -70,10 +88,12 @@ export function pickEffort(
   targetSec: number,
   minSec: number,
   maxSec: number,
+  skip?: (index: number) => boolean,
 ): { index: number; distanceM: number; timeSec: number } | null {
   let best = -1
   let bestGap = Infinity
   for (let i = 0; i < distanceM.length; i++) {
+    if (skip?.(i)) continue
     const t = timeSec[i]!
     const d = distanceM[i]!
     if (!Number.isFinite(t) || !Number.isFinite(d) || t < minSec || t > maxSec) continue
@@ -162,6 +182,88 @@ export function fmtPace(secPerKm: number): string {
   const s = Math.round(secPerKm)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+// ---------------------------------------------------------------------------
+// Run: VDOT (Daniels & Gilbert) -> threshold pace
+// ---------------------------------------------------------------------------
+
+/** Oxygen cost (ml/kg/min) of running at `v` metres per minute (Daniels & Gilbert). */
+function vo2Cost(vMPerMin: number): number {
+  return -4.6 + 0.182258 * vMPerMin + 0.000104 * vMPerMin * vMPerMin
+}
+
+/** Share of VO2max a runner can hold for a race of `minutes` (Daniels & Gilbert). */
+function vo2Fraction(minutes: number): number {
+  return 0.8 + 0.1894393 * Math.exp(-0.012778 * minutes) + 0.2989558 * Math.exp(-0.1932605 * minutes)
+}
+
+/**
+ * VDOT ("pseudo VO2max") from one race or time trial. The Daniels & Gilbert
+ * formula behind every online VDOT calculator: 5 km in 21:10 → 46.6.
+ */
+export function vdotFromRace(distanceM: number, timeSec: number): number | null {
+  if (!(distanceM > 0) || !(timeSec > 0)) return null
+  const minutes = timeSec / 60
+  const v = vo2Cost(distanceM / minutes) / vo2Fraction(minutes)
+  return Number.isFinite(v) && v > 0 ? v : null
+}
+
+/** Daniels' T (threshold) pace sits at about 88% of VDOT: roughly the pace you could race for an hour. */
+export const VDOT_THRESHOLD_FRACTION = 0.88
+
+/** Threshold pace (sec/km) for a VDOT: the speed whose oxygen cost is 88% of it. */
+export function thresholdPaceFromVdot(vdot: number): number | null {
+  if (!(vdot > 0)) return null
+  const target = vdot * VDOT_THRESHOLD_FRACTION
+  // Solve 0.000104 v² + 0.182258 v − (4.6 + target) = 0 for v (m/min).
+  const a = 0.000104
+  const b = 0.182258
+  const c = -4.6 - target
+  const v = (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a)
+  return v > 0 ? 60_000 / v : null
+}
+
+/** Shortest / longest effort a race-equivalent estimate may come from. */
+export const RACE_MIN_M = 3000
+export const RACE_MAX_M = 21_100
+export const RACE_MIN_SEC = 600
+
+/**
+ * The point on a best-effort distance/time curve that implies the highest VDOT,
+ * among efforts of 3 km to a half marathon lasting at least 10 minutes.
+ *
+ * Why the maximum works: inside an evenly paced race, every shorter window is
+ * only a little faster than race pace, while VDOT expects a shorter race to be
+ * much faster, so the windows score lower than the whole race. Past the race
+ * distance the curve picks up slower running and VDOT drops again. The peak
+ * is therefore the race itself (Laszlo's 5 km: 46.65 at 5000 m, under 46.5 for
+ * every sub-window). Shorter efforts are excluded because hard reps of a few
+ * minutes overstate a triathlete's endurance.
+ */
+export function bestRaceEquivalent(
+  distanceM: number[],
+  timeSec: number[],
+): { index: number; distanceM: number; timeSec: number; vdot: number } | null {
+  let best: { index: number; distanceM: number; timeSec: number; vdot: number } | null = null
+  for (let i = 0; i < distanceM.length; i++) {
+    const d = distanceM[i]!
+    const t = timeSec[i]!
+    if (!Number.isFinite(d) || !Number.isFinite(t) || d < RACE_MIN_M || d > RACE_MAX_M || t < RACE_MIN_SEC) continue
+    const v = vdotFromRace(d, t)
+    if (v !== null && (!best || v > best.vdot)) best = { index: i, distanceM: d, timeSec: t, vdot: v }
+  }
+  return best
+}
+
+/**
+ * Critical speed is about 30-40 minute race pace; threshold pace (the anchor
+ * of the Friel pace zones and intervals.icu) is about one-hour pace. Slowing CS
+ * by 4% bridges the two (VDOT 46.6: 35-min race pace 4:20/km vs T pace 4:30/km).
+ */
+export const CS_TO_THRESHOLD = 1.04
+
+/** Below this D' the "short" effort was not maximal, so the CS fit is not used. */
+export const CS_MIN_DPRIME_M = 60
 
 /** Share added to repeated-rep pace to approximate threshold pace (reps run harder than threshold). */
 export const REP_TO_THRESHOLD = 1.04

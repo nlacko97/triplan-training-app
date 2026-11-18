@@ -1,4 +1,6 @@
 import { and, eq, gte, isNull, sql } from 'drizzle-orm'
+import { correctFitSummary } from '../track/apply'
+import type { TrackFix } from '~~/shared/track/fix'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
 import { addDaysIso } from '../../utils/date-tz'
@@ -69,11 +71,12 @@ export function garminThresholdSource(userId: string, today: string): ThresholdS
 
   async function fitOf(externalId: string) {
     const [row] = await db
-      .select({ fit: W.fitSummary, sport: W.sportType })
+      .select({ fit: W.fitSummary, sport: W.sportType, trackFix: W.trackFix })
       .from(W)
       .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId)))
       .limit(1)
-    const fit = row?.fit as FitSummary | null | undefined
+    // Track runs: lap distances from laps counted on the oval.
+    const fit = correctFitSummary((row?.fit as FitSummary | null | undefined) ?? null, row?.trackFix as unknown as TrackFix | null)
     return fit?.status === 'ok' ? { fit, sport: row!.sport } : null
   }
 

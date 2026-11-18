@@ -1,4 +1,5 @@
 import type { Confidence, ThresholdMetric } from './math'
+import type { TrackFix } from '~~/shared/track/fix'
 
 export type EvidenceActivity = {
   externalId: string
@@ -20,6 +21,8 @@ export type ThresholdEvidence = {
   flags: string[]
   activities: EvidenceActivity[]
   efforts: { label: string; value: string }[]
+  /** Date of the newest activity behind the chosen value (YYYY-MM-DD), when known. */
+  asOf?: string | null
   /** Stored value context, filled in by the detector. */
   storedValue: number | null
   storedDate: string | null
@@ -63,4 +66,6 @@ export type WorkoutLite = {
   isTrainer: boolean | null
   isRace: boolean | null
   poolLength: number | null
+  /** Track correction (runs on a 400 m track); see shared/track/fix.ts. */
+  trackFix?: TrackFix | null
 }

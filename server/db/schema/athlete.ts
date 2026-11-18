@@ -27,6 +27,8 @@ export const athleteProfiles = pgTable('athlete_profiles', {
        * athlete picked in Settings. Never shown to anyone else.
        */
       weatherPlace?: { lat: number; lon: number; label: string; source: 'manual' | 'activity' } | null
+      /** Usual track lane (1-8): the lane last picked for a track run (services/track). */
+      trackLane?: number | null
     }>()
     .notNull()
     .default({}),

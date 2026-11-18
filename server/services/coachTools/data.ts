@@ -9,6 +9,8 @@ import { loadCredentials, loadDurabilityCache } from '../durability/store'
 import { getActivityStreams, IntervalsIcuApiError, type IntervalsIcuCredentials } from '../sync/intervalsIcu'
 import { listNotes } from '../notes/service'
 import { fetchRawIntervals, parseIntervalLaps } from '../replay/routes'
+import { correctFitSummary, correctReplayLaps } from '../track/apply'
+import type { TrackFix } from '~~/shared/track/fix'
 import { buildCoachContext } from '../coach/context'
 import { loadGarminStreamFields } from '../garmin/activityStreams'
 import { loadAiDataPolicy } from '../consent/garminAi'
@@ -28,6 +30,7 @@ type WorkoutRow = {
   externalId: string
   payload: Record<string, unknown>
   fitSummary: Record<string, unknown> | null
+  trackFix: Record<string, unknown> | null
   raw: Record<string, unknown> | null
 }
 
@@ -36,7 +39,8 @@ function toRecord(r: WorkoutRow): ActivityRecord {
   return {
     externalId: r.externalId,
     activity: r.payload as unknown as Activity,
-    fit: (r.fitSummary as unknown as FitSummary | null) ?? null,
+    // Track runs: lap distances from laps counted on the oval (services/track).
+    fit: correctFitSummary((r.fitSummary as unknown as FitSummary | null) ?? null, r.trackFix as unknown as TrackFix | null),
     intervalSummary: Array.isArray(summary) ? summary.filter((s): s is string => typeof s === 'string') : null,
   }
 }
@@ -62,7 +66,7 @@ export async function createCoachData(userId: string, opts: CoachDataOptions = {
   ])
   /** Extra filter on workout queries when Garmin rows are off-limits. */
   const sourceFilter = garminOk ? [] : [ne(W.source, 'garmin')]
-  const workoutCols = { externalId: W.externalId, payload: W.payload, fitSummary: W.fitSummary, raw: W.raw }
+  const workoutCols = { externalId: W.externalId, payload: W.payload, fitSummary: W.fitSummary, trackFix: W.trackFix, raw: W.raw }
   let creds: IntervalsIcuCredentials | null | undefined
   let slice: Promise<PlanSlice | null> | undefined
 
@@ -245,12 +249,12 @@ export async function createCoachData(userId: string, opts: CoachDataOptions = {
       if (creds === undefined) creds = await loadCredentials(db, userId)
       if (!creds || !/^i\d+$/.test(externalId)) return []
       const [own] = await db
-        .select({ id: W.id })
+        .select({ id: W.id, trackFix: W.trackFix })
         .from(W)
         .where(and(userLiveWorkouts(userId), eq(W.externalId, externalId)))
         .limit(1)
       if (!own) return []
-      return parseIntervalLaps(await fetchRawIntervals(creds, externalId), 0)
+      return correctReplayLaps(parseIntervalLaps(await fetchRawIntervals(creds, externalId), 0), own.trackFix as unknown as TrackFix | null)
     },
 
     getPlanSlice() {

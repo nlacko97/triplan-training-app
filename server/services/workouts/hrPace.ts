@@ -1,4 +1,7 @@
 import { and, eq, gte } from 'drizzle-orm'
+import { correctFitSummary } from '../track/apply'
+import type { FitSummary } from '../sync/fitSummary'
+import type { TrackFix } from '~~/shared/track/fix'
 import { useDb, schema } from '../../db/client'
 import { userLiveWorkouts } from '../../utils/workouts'
 import { localTodayIso } from '../../utils/date-tz'
@@ -23,6 +26,7 @@ export async function computeHrSpeedModel(userId: string, tz: string | null): Pr
       date: schema.intervalsIcuWorkouts.workoutDate,
       payload: schema.intervalsIcuWorkouts.payload,
       fit: schema.intervalsIcuWorkouts.fitSummary,
+      trackFix: schema.intervalsIcuWorkouts.trackFix,
     })
     .from(schema.intervalsIcuWorkouts)
     .where(
@@ -40,7 +44,7 @@ export async function computeHrSpeedModel(userId: string, tz: string | null): Pr
     const p = r.payload as { paceSecondsPerKm?: number | null; gradeAdjustedPaceSecondsPerKm?: number | null }
     const ratio =
       p.paceSecondsPerKm && p.gradeAdjustedPaceSecondsPerKm ? p.paceSecondsPerKm / p.gradeAdjustedPaceSecondsPerKm : 1
-    const laps = (r.fit as { laps?: Lap[] | null } | null)?.laps
+    const laps = (correctFitSummary(r.fit as unknown as FitSummary | null, r.trackFix as unknown as TrackFix | null) as { laps?: Lap[] | null } | null)?.laps
     if (!Array.isArray(laps)) continue
     const weight = 0.5 ** ((todayMs - Date.parse(`${r.date}T00:00:00Z`)) / 864e5 / HALF_LIFE_DAYS)
     for (const l of laps) {

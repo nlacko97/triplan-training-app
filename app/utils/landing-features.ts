@@ -116,4 +116,4 @@ export const FEATURES: Feature[] = [
   { id: 'themes', area: 'data', title: 'Phone-first, light and dark', get: 'Feels like an app on your phone.', what: 'Built for the phone first, with a dark mode that follows your system.', sports: ALL, needs: 'Nothing', where: 'Everywhere' },
 ]
 
-export const SPORT_LABEL: Record<FeatureSport, string> = { run: 'Running', ride: 'Cycling', tri: 'Triathlon' }
+export const FEATURE_SPORT_LABEL: Record<FeatureSport, string> = { run: 'Running', ride: 'Cycling', tri: 'Triathlon' }

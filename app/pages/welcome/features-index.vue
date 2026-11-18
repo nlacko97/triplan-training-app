@@ -8,7 +8,7 @@
  * on phones the preview opens inline.
  */
 import { APP_DARK, APP_LIGHT } from '~/utils/landing-app'
-import { AREAS, FEATURES, SPORT_LABEL, type Feature, type FeatureArea, type FeatureSport } from '~/utils/landing-features'
+import { AREAS, FEATURES, FEATURE_SPORT_LABEL, type Feature, type FeatureArea, type FeatureSport } from '~/utils/landing-features'
 
 definePageMeta({ layout: false })
 const toCss = (p: Record<string, string>) => Object.entries(p).map(([k, v]) => `${k}:${v}`).join(';')
@@ -90,7 +90,7 @@ const SPORT_ABBR: Record<FeatureSport, string> = { run: 'Run', ride: 'Ride', tri
       </label>
       <div class="fx-seg" role="group" aria-label="Sport">
         <button :class="{ on: sport === 'all' }" @click="sport = 'all'">All sports</button>
-        <button v-for="(l, k) in SPORT_LABEL" :key="k" :class="{ on: sport === k }" @click="sport = k">{{ l }}</button>
+        <button v-for="(l, k) in FEATURE_SPORT_LABEL" :key="k" :class="{ on: sport === k }" @click="sport = k">{{ l }}</button>
       </div>
       <button class="fx-key" :class="{ on: keyOnly }" :aria-pressed="keyOnly" @click="keyOnly = !keyOnly"><i />Key features only</button>
       <span class="fx-count">{{ list.length }} of {{ FEATURES.length }}</span>

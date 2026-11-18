@@ -22,6 +22,7 @@ import { activityBests, BESTS_VERSION, type GarminBests } from './bests'
 import { loadThresholdTimeline, thresholdsAt, type ThresholdTimeline } from '../load/thresholds'
 import { projectGarmin, type ProjectionResult } from './project'
 import { afterActivitySync } from '../debrief/run'
+import { analyseNewRuns } from '../track/analyse'
 
 /**
  * Garmin Connect sync for one user (Personal API, pull):
@@ -474,7 +475,11 @@ export async function syncGarminUser(userId: string, options: GarminSyncOptions 
       .set({ status: 'succeeded', finishedAt: new Date(), stats: result })
       .where(eq(schema.syncJobs.id, job.id))
     // Garmin-only athletes: their new activities are app rows now; debrief them.
-    if (projection.mode !== 'retired') afterActivitySync(userId)
+    if (projection.mode !== 'retired') {
+      void analyseNewRuns(userId)
+        .catch((err) => console.error('[garmin-sync] track correction failed:', err))
+        .finally(() => afterActivitySync(userId))
+    }
     return result
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)

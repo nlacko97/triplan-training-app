@@ -4,6 +4,7 @@
  * into the client bundle.
  */
 import type { Activity } from '../sync/normalize'
+import type { TrackSessionSummary } from '~~/shared/track/fix'
 
 /** Per-lap / per-split statistics. Every pace or speed here is MOVING. */
 export type LapStats = {
@@ -142,4 +143,6 @@ export type ActivityDetailResponse = {
   activity: ActivityDetail
   extras: ActivityExtras
   planMatch: ActivityPlanMatch | null
+  /** Run on a 400 m track: laps, lane and the corrected distance (shared/track/fix.ts). */
+  trackSession: TrackSessionSummary | null
 }

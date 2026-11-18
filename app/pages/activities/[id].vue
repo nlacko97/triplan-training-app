@@ -32,12 +32,17 @@ const api = useApi()
 const { confirm } = useConfirm()
 const externalId = computed(() => String(route.params.id))
 
-const { data, error: fetchError } = await useAsyncData(`activity-${externalId.value}`, () =>
+const { data, error: fetchError, refresh: refreshActivity } = await useAsyncData(`activity-${externalId.value}`, () =>
   api<ActivityDetailResponse>(`/api/activities/${externalId.value}`),
 )
 const activity = computed(() => data.value?.activity ?? null)
 const extras = computed(() => data.value?.extras ?? null)
 const planMatch = computed(() => data.value?.planMatch ?? null)
+const trackSession = computed(() => data.value?.trackSession ?? null)
+/** A new lane changes the distance, paces, laps and splits: reload both. */
+async function onTrackChanged() {
+  await Promise.all([refreshActivity(), refreshStreams()])
+}
 
 useHead({ title: () => (activity.value ? `${activity.value.title} · TriPlan` : 'Activity · TriPlan') })
 
@@ -47,6 +52,7 @@ const {
   data: streamsData,
   status: streamsStatus,
   error: streamsError,
+  refresh: refreshStreams,
 } = await useAsyncData(
   `streams-${externalId.value}`,
   () => (wantsStreams.value ? api<StreamsResponse>(`/api/activities/${externalId.value}/streams`) : Promise.resolve(null)),
@@ -241,6 +247,9 @@ const details = computed(() => {
         :plan="planMatch"
         :cadence-scale="cadenceScale"
       />
+
+      <!-- Track run: laps × lane, not the watch's GPS distance -->
+      <ActivityTrackSession v-if="trackSession" :activity-id="externalId" :summary="trackSession" @changed="onTrackChanged" />
 
       <!-- Friends' reactions (renders nothing without any) -->
       <FriendsReactionsRow :external-id="externalId" />

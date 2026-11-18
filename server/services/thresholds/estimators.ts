@@ -1,6 +1,10 @@
 import type { ThresholdSource } from './source'
 import {
+  CS_MIN_DPRIME_M,
+  CS_TO_THRESHOLD,
   REP_TO_THRESHOLD,
+  VDOT_THRESHOLD_FRACTION,
+  bestRaceEquivalent,
   bestRepGroup,
   bestRollingMean,
   cssFromPair,
@@ -9,10 +13,14 @@ import {
   ftpFromCurve,
   median,
   pickEffort,
+  thresholdPaceFromVdot,
   weightedMedian,
   type Confidence,
 } from './math'
 import type { StoredMetrics, ThresholdEstimate, WorkoutLite } from './types'
+import type { PaceCurve } from './intervalsCurves'
+import { RUN_BEST_M } from '../garmin/bests'
+import { correctedBestEfforts, isCorrected, ratioBetweenTimes } from '~~/shared/track/fix'
 
 /**
  * Per-metric estimators. Each returns null when there is no usable evidence,
@@ -173,51 +181,147 @@ export async function estimateFtp(input: EstimatorInput): Promise<ThresholdEstim
 }
 
 // ---------------------------------------------------------------------------
-// Run: critical speed -> threshold pace
+// Run: race equivalent (VDOT) -> critical speed -> rep sessions
 // ---------------------------------------------------------------------------
 
+/** Days of best efforts the run estimate looks at (a 5 km test stays useful for about this long). */
+const RUN_CURVE_DAYS = 90
+const RUN_TEST_TITLE = /\brace\b|\btest\b|\btt\b|time ?trial|parkrun/i
+/** An effort counts as all-out when its max HR reached this share of the athlete's max HR. */
+const MAXIMAL_HR_SHARE = 0.95
+
+export type RunCandidate = {
+  kind: 'race' | 'cs' | 'reps'
+  value: number
+  date: string | null
+  confidence: Confidence
+  method: string
+  summary: string
+}
+
+/** Was this the athlete's all-out effort? A race flag, a test-like title, or max HR near the athlete's max. */
+export function looksMaximal(w: WorkoutLite | undefined, athleteMaxHr: number | null | undefined): string | null {
+  if (!w) return null
+  if (w.isRace) return 'marked as a race'
+  if (RUN_TEST_TITLE.test(w.title)) return `titled "${w.title}"`
+  if (athleteMaxHr && w.maxHr && w.maxHr >= athleteMaxHr * MAXIMAL_HR_SHARE) return `max HR ${w.maxHr} of ${athleteMaxHr}`
+  return null
+}
+
+/**
+ * Run threshold pace, meaning roughly one-hour race pace: the anchor of the
+ * Friel pace zones and of intervals.icu's threshold pace. Three sources:
+ *
+ *  1. Race equivalent: the 3 km to half-marathon best effort with the highest
+ *     VDOT (Daniels & Gilbert), turned into T pace. Preferred when the effort
+ *     was all-out; what every VDOT calculator gives.
+ *  2. Critical speed from two best efforts in DIFFERENT activities, slowed by
+ *     4% (CS is 30-40 min pace, not one-hour pace). Two windows of one run are
+ *     not two maximal efforts: their D' collapses and "CS" is just race pace.
+ *  3. Repeated 1-2 km reps (the curve can't see them because of the rests).
+ *
+ * With an all-out race the race wins, unless a newer CS fit or rep session is
+ * clearly faster (fitness moved on since the race). Without one, every source
+ * is a lower bound and the fastest wins.
+ */
 export async function estimateRunThreshold(input: EstimatorInput): Promise<ThresholdEstimate | null> {
-  const { source, workouts, today } = input
+  const { source, workouts, stored, today } = input
   if (!source) return null
-  const pc = await safe(() => source.paceCurve('Run', 60))
-  if (!pc) return null
-  const short = pickEffort(pc.distanceM, pc.timeSec, 210, 120, 330)
-  const long = pickEffort(pc.distanceM, pc.timeSec, 720, 540, 1080)
-  if (!short || !long) return null
-  const fit = fitCriticalSpeed(short, long)
-  if (!fit) return null
+  const fetched = await safe(() => source.paceCurve('Run', RUN_CURVE_DAYS))
+  const pc = fetched ? withTrackBests(fetched, workouts) : null
 
   const index = byId(workouts)
   const flags: string[] = []
   const acts: ThresholdEstimate['evidence']['activities'] = []
-  let oldest = 0
-  for (const [e, label] of [[short, 'short'], [long, 'long']] as const) {
-    const id = pc.activityIds[e.index]
-    const w = id ? index.get(id) : undefined
-    if (id) acts.push({ externalId: id, date: w?.workoutDate ?? null, label: `${label} effort ${Math.round(e.distanceM)} m in ${fmtDur(e.timeSec)} (${fmtPace(e.timeSec / e.distanceM * 1000)}/km)` })
-    if (w?.workoutDate) oldest = Math.max(oldest, daysBetween(w.workoutDate, today))
+  const efforts: ThresholdEstimate['evidence']['efforts'] = []
+  const candidates: RunCandidate[] = []
+  const curveWorkout = (i: number) => {
+    const id = pc?.activityIds[i] ?? null
+    return { id, w: id ? index.get(id) : undefined }
   }
 
-  let confidence: Confidence = 'medium'
-  if (fit.dPrimeM >= 60 && fit.dPrimeM <= 350 && oldest <= 28) confidence = 'high'
-  if (fit.dPrimeM < 60) flags.push(`D' is only ${Math.round(fit.dPrimeM)} m: one of the two efforts was probably submaximal, treat as a lower bound.`)
-  if (fit.dPrimeM > 400) {
-    confidence = 'low'
-    flags.push(`D' of ${Math.round(fit.dPrimeM)} m is implausibly large: the short effort is out of line with the long one.`)
+  // 1. Race equivalent -------------------------------------------------------
+  const race = pc ? bestRaceEquivalent(pc.distanceM, pc.timeSec) : null
+  const racePace = race ? thresholdPaceFromVdot(race.vdot) : null
+  let raceMaximal = false
+  if (race && racePace) {
+    const { id, w } = curveWorkout(race.index)
+    const date = w?.workoutDate ?? null
+    const age = date ? daysBetween(date, today) : null
+    const why = looksMaximal(w, stored.maxHr)
+    raceMaximal = !!why
+    const dist = fmtDist(race.distanceM)
+    const effPace = fmtPace((race.timeSec / race.distanceM) * 1000)
+    if (id) acts.push({ externalId: id, date, label: `${dist} in ${fmtDur(race.timeSec)} (${effPace}/km)` })
+    efforts.push({ label: `Best ${dist}`, value: fmtDur(race.timeSec) }, { label: 'VDOT', value: race.vdot.toFixed(1) })
+    let confidence: Confidence = why ? (age !== null && age <= 42 ? 'high' : 'medium') : 'low'
+    if (why && age !== null && age > 42) flags.push(`The ${dist} effort is ${age} days old.`)
+    if (!why) {
+      flags.push(`The ${dist} effort doesn't look all-out (no race flag, test title or near-max HR), so it is only a lower bound.`)
+      confidence = 'low'
+    }
+    candidates.push({
+      kind: 'race',
+      value: Math.round(racePace),
+      date,
+      confidence,
+      method: `VDOT from the best race-length effort (Daniels & Gilbert); threshold = T pace at ${Math.round(VDOT_THRESHOLD_FRACTION * 100)}% of VDOT`,
+      summary: `${dist} in ${fmtDur(race.timeSec)} (${effPace}/km)${why ? `, ${why},` : ''} gives VDOT ${race.vdot.toFixed(1)}, so threshold pace is ${fmtPace(racePace)}/km: about the pace you could race for an hour. Faster than race pace for longer events, slower than your ${dist} pace.`,
+    })
   }
-  if (oldest > 42) flags.push('Efforts are more than 6 weeks old.')
 
-  let value = Math.round(fit.csPaceSecPerKm)
-  let method = "2-parameter critical speed (distance = CS x t + D'); threshold pace taken as CS"
-  let summary = `CS ${fmtPace(fit.csPaceSecPerKm)}/km, D' ${Math.round(fit.dPrimeM)} m from ${Math.round(short.distanceM)} m and ${Math.round(long.distanceM)} m best efforts (60 days). CS sits close to 30-40 min race pace, so it is used as threshold pace; submaximal efforts make it a lower bound.`
-  const efforts = [
-    { label: `Best ${Math.round(short.distanceM)} m`, value: fmtDur(short.timeSec) },
-    { label: `Best ${Math.round(long.distanceM)} m`, value: fmtDur(long.timeSec) },
-    { label: "D'", value: `${Math.round(fit.dPrimeM)} m` },
-  ]
+  // 2. Critical speed from two separate activities --------------------------
+  if (pc) {
+    const short = pickEffort(pc.distanceM, pc.timeSec, 210, 120, 330)
+    const long = short
+      ? pickEffort(pc.distanceM, pc.timeSec, 720, 540, 1080, (i) => sameActivity(pc.activityIds, i, short.index))
+      : null
+    const sameRunOnly = short && !long && pickEffort(pc.distanceM, pc.timeSec, 720, 540, 1080)
+    if (sameRunOnly) {
+      flags.push('Critical speed not fitted: the short and long best efforts are windows of the same run, not two separate maximal efforts.')
+    }
+    const fit = short && long ? fitCriticalSpeed(short, long) : null
+    if (short && long && fit) {
+      let oldest = 0
+      let newest: string | null = null
+      const csActs: typeof acts = []
+      for (const [e, label] of [[short, 'short'], [long, 'long']] as const) {
+        const { id, w } = curveWorkout(e.index)
+        if (id) csActs.push({ externalId: id, date: w?.workoutDate ?? null, label: `${label} effort ${Math.round(e.distanceM)} m in ${fmtDur(e.timeSec)} (${fmtPace((e.timeSec / e.distanceM) * 1000)}/km)` })
+        if (w?.workoutDate) {
+          oldest = Math.max(oldest, daysBetween(w.workoutDate, today))
+          if (!newest || w.workoutDate > newest) newest = w.workoutDate
+        }
+      }
+      if (fit.dPrimeM < CS_MIN_DPRIME_M) {
+        flags.push(`Critical speed not used: D' of ${Math.round(fit.dPrimeM)} m means the short effort (${Math.round(short.distanceM)} m) was not all-out.`)
+      } else {
+        acts.push(...csActs)
+        efforts.push(
+          { label: `Best ${Math.round(short.distanceM)} m`, value: fmtDur(short.timeSec) },
+          { label: `Best ${Math.round(long.distanceM)} m`, value: fmtDur(long.timeSec) },
+          { label: "D'", value: `${Math.round(fit.dPrimeM)} m` },
+        )
+        let confidence: Confidence = fit.dPrimeM <= 350 && oldest <= 28 ? 'high' : 'medium'
+        if (fit.dPrimeM > 400) {
+          confidence = 'low'
+          flags.push(`D' of ${Math.round(fit.dPrimeM)} m is implausibly large: the short effort is out of line with the long one.`)
+        }
+        if (oldest > 42) flags.push('Critical-speed efforts are more than 6 weeks old.')
+        const value = fit.csPaceSecPerKm * CS_TO_THRESHOLD
+        candidates.push({
+          kind: 'cs',
+          value: Math.round(value),
+          date: newest,
+          confidence,
+          method: `2-parameter critical speed from two separate runs, x ${CS_TO_THRESHOLD} for one-hour pace`,
+          summary: `CS ${fmtPace(fit.csPaceSecPerKm)}/km, D' ${Math.round(fit.dPrimeM)} m from ${Math.round(short.distanceM)} m and ${Math.round(long.distanceM)} m best efforts. CS is about 30-40 min race pace, so threshold (one-hour pace) is ${fmtPace(value)}/km. Training efforts are rarely all-out, so this is a lower bound.`,
+        })
+      }
+    }
+  }
 
-  // Cross-check: repeated 1-2 km reps (e.g. 3 x 1k) in the last 4 weeks. A best-effort
-  // curve can't see these (rest between reps), yet they show what pace is sustainable.
+  // 3. Repeated 1-2 km reps (last 4 weeks) -----------------------------------
   const runs = workouts
     .filter((w) => w.sportType === 'run' && w.workoutDate && daysBetween(w.workoutDate, today) <= 28 && (w.durationSec ?? 0) >= 1500)
     .sort((a, b) => (b.workoutDate ?? '').localeCompare(a.workoutDate ?? ''))
@@ -227,31 +331,120 @@ export async function estimateRunThreshold(input: EstimatorInput): Promise<Thres
     const iv = await safe(() => source.intervals(w.externalId))
     if (!iv) continue
     const g = bestRepGroup(
-      iv.filter((i) => (i.type ?? 'WORK') === 'WORK').map((i) => ({ distance: i.distance ?? 0, timeSec: i.moving_time ?? 0 })),
+      iv
+        .filter((i) => (i.type ?? 'WORK') === 'WORK')
+        .map((i) => ({ distance: trackRepDistance(w, i), timeSec: i.moving_time ?? 0 })),
     )
     if (g && (!repHit || g.paceSecPerKm < repHit.pace)) repHit = { w, pace: g.paceSecPerKm, count: g.count }
   }
   if (repHit) {
-    const repThreshold = repHit.pace * REP_TO_THRESHOLD
+    const value = repHit.pace * REP_TO_THRESHOLD
     acts.push({ externalId: repHit.w.externalId, date: repHit.w.workoutDate, label: `${repHit.count} x 1-2 km reps @ ${fmtPace(repHit.pace)}/km` })
     efforts.push({ label: `${repHit.count} reps avg`, value: `${fmtPace(repHit.pace)}/km` })
-    if (repThreshold < fit.csPaceSecPerKm - 5) {
-      value = Math.round(repThreshold)
-      method = `Repeated-rep pace x ${REP_TO_THRESHOLD} (faster than the critical-speed fit)`
-      summary = `${repHit.count} reps of 1-2 km at ${fmtPace(repHit.pace)}/km imply threshold near ${fmtPace(repThreshold)}/km; the critical-speed fit (${fmtPace(fit.csPaceSecPerKm)}/km) is slower because best-effort curves miss rep sessions. Lower bound.`
-      flags.push(`Critical-speed fit alone gives ${fmtPace(fit.csPaceSecPerKm)}/km; rep session used instead.`)
-      if (confidence === 'high') confidence = 'medium'
-    } else {
-      flags.push(`Rep session (${repHit.count} reps @ ${fmtPace(repHit.pace)}/km) is consistent with the critical-speed fit.`)
-    }
+    candidates.push({
+      kind: 'reps',
+      value: Math.round(value),
+      date: repHit.w.workoutDate,
+      confidence: 'medium',
+      method: `Repeated-rep pace x ${REP_TO_THRESHOLD}`,
+      summary: `${repHit.count} reps of 1-2 km at ${fmtPace(repHit.pace)}/km imply threshold near ${fmtPace(value)}/km. Reps are rarely all-out, so this is a lower bound.`,
+    })
   }
+
+  const pick = pickRunCandidate(candidates, raceMaximal)
+  if (!pick) return null
+  for (const c of candidates) {
+    if (c !== pick.chosen) flags.push(`${KIND_LABEL[c.kind]} gives ${fmtPace(c.value)}/km.`)
+  }
+  if (pick.overrode) flags.push(`${KIND_LABEL[pick.chosen.kind]} is newer than the race and faster, so it is used.`)
 
   return {
     metric: 'run_threshold_pace',
-    value,
-    confidence,
-    evidence: { method, summary, lowerBound: true, flags, activities: acts, efforts },
+    value: pick.chosen.value,
+    confidence: pick.confidence,
+    evidence: {
+      method: pick.chosen.method,
+      summary: pick.chosen.summary,
+      lowerBound: !(pick.chosen.kind === 'race' && raceMaximal),
+      asOf: pick.chosen.date,
+      flags,
+      activities: acts,
+      efforts,
+    },
   }
+}
+
+/**
+ * Track runs a wrist watch measured long: drop intervals.icu's curve points
+ * from them (built on the inflated GPS distance) and put in their best
+ * efforts on the corrected distance instead, keeping the best per distance.
+ * A slower effort from another run at a dropped distance is lost, so the
+ * curve only gets more conservative.
+ */
+export function withTrackBests(pc: PaceCurve, workouts: WorkoutLite[]): PaceCurve {
+  const fixed = workouts.filter((w) => isCorrected(w.trackFix))
+  if (!fixed.length) return pc
+  const ids = new Set(fixed.map((w) => w.externalId))
+  const best = new Map<number, { t: number; id: string | null }>()
+  pc.distanceM.forEach((d, i) => {
+    const id = pc.activityIds[i] ?? null
+    if (id && ids.has(id)) return
+    best.set(d, { t: pc.timeSec[i]!, id })
+  })
+  for (const w of fixed) {
+    for (const e of correctedBestEfforts(w.trackFix, RUN_BEST_M)) {
+      const cur = best.get(e.distanceM)
+      if (!cur || e.timeSec < cur.t) best.set(e.distanceM, { t: e.timeSec, id: w.externalId })
+    }
+  }
+  const xs = [...best.keys()].sort((a, b) => a - b)
+  return {
+    distanceM: xs,
+    timeSec: xs.map((x) => best.get(x)!.t),
+    activityIds: xs.map((x) => best.get(x)!.id),
+    startIndex: null,
+    endIndex: null,
+  }
+}
+
+/** A rep's distance, corrected on a track run (intervals.icu gives the watch's). */
+function trackRepDistance(w: WorkoutLite, i: { distance?: number | null; start_time?: number | null; [k: string]: unknown }): number {
+  const d = i.distance ?? 0
+  const r = ratioBetweenTimes(w.trackFix, Number(i.start_time), Number(i.end_time))
+  return r !== null ? d * r : d
+}
+
+const KIND_LABEL: Record<RunCandidate['kind'], string> = { race: 'Race equivalent', cs: 'Critical speed', reps: 'Rep session' }
+
+/**
+ * Choose among the run candidates. An all-out race wins unless a candidate
+ * dated after it is more than 5 s/km faster (then that one, at medium
+ * confidence). Without an all-out race all are lower bounds: the fastest wins.
+ */
+export function pickRunCandidate(
+  candidates: RunCandidate[],
+  raceMaximal: boolean,
+): { chosen: RunCandidate; confidence: Confidence; overrode: RunCandidate | null } | null {
+  if (!candidates.length) return null
+  const race = candidates.find((c) => c.kind === 'race')
+  if (race && raceMaximal) {
+    const newer = candidates
+      .filter((c) => c !== race && c.confidence !== 'low' && c.date && race.date && c.date > race.date && c.value < race.value - 5)
+      .sort((a, b) => a.value - b.value)[0]
+    if (newer) return { chosen: newer, confidence: 'medium', overrode: race }
+    return { chosen: race, confidence: race.confidence, overrode: null }
+  }
+  const fastest = [...candidates].sort((a, b) => a.value - b.value)[0]!
+  return { chosen: fastest, confidence: fastest.confidence, overrode: null }
+}
+
+function sameActivity(ids: (string | null)[], a: number, b: number): boolean {
+  const x = ids[a]
+  return !!x && x === ids[b]
+}
+
+function fmtDist(m: number): string {
+  return m >= 1000 && Math.abs(m / 1000 - Math.round(m / 1000)) < 0.01 ? `${Math.round(m / 1000)} km` : `${Math.round(m)} m`
 }
 
 function fmtDur(sec: number): string {

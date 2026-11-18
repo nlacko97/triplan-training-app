@@ -15,6 +15,8 @@ import { normalizeActivity, normalizeWellness, type Activity, type Wellness } fr
 import { fetchFitSummary, isCurrentFitSummary, type FitSummary } from './fitSummary'
 import { retireGarminProjection } from '../garmin/project'
 import { afterActivitySync } from '../debrief/run'
+import { analyseNewRuns, loadTrackFixes } from '../track/analyse'
+import { applyTrackFix } from '~~/shared/track/fix'
 
 /**
  * Orchestrates a sync run for one user:
@@ -357,9 +359,11 @@ export async function runSync(userId: string, options: SyncOptions = {}): Promis
     const syncedAtIso = new Date().toISOString()
     const syncedAt = new Date(syncedAtIso)
     const fits = await loadFitSummaries(userId, creds, rawActivities)
+    // Re-apply stored track corrections so a re-sync never undoes them.
+    const tracks = await loadTrackFixes(userId, rawActivities.map((r) => String(r.id)))
     const activities = rawActivities.map((raw) => {
       const fit = fits.get(String(raw.id)) ?? null
-      return { activity: normalizeActivity(raw, syncedAtIso, fit), raw, fit }
+      return { activity: applyTrackFix(normalizeActivity(raw, syncedAtIso, fit), tracks.get(String(raw.id))), raw, fit }
     })
     const wellness = rawWellness.flatMap((raw) => {
       const entry = normalizeWellness(raw, syncedAtIso)
@@ -418,8 +422,11 @@ export async function runSync(userId: string, options: SyncOptions = {}): Promis
       console.error('[sync] post-sync reconciliation failed:', err)
     }
 
-    // Queue and write post-activity debriefs in the background.
-    afterActivitySync(userId)
+    // In the background: correct new track runs first, so debriefs read the
+    // corrected distances, then queue and write post-activity debriefs.
+    void analyseNewRuns(userId)
+      .catch((err) => console.error('[sync] track correction failed:', err))
+      .finally(() => afterActivitySync(userId))
 
     return {
       jobId: job.id,

@@ -1,5 +1,6 @@
 import type { RawActivity, RawWellness } from './intervalsIcu'
 import type { FitSummary } from './fitSummary'
+import type { TrackCorrection } from '~~/shared/track/fix'
 
 /**
  * Pure normalizers — convert sparse intervals.icu payloads into the typed
@@ -200,6 +201,10 @@ export type Activity = {
   movingTimeSec: number | null
   elapsedTimeSec: number | null
   distanceM: number | null
+  /** The watch's own distance when a track correction replaced `distanceM` (shared/track/fix.ts). */
+  distanceDeviceM?: number | null
+  /** Set when `distanceM` / pace come from laps counted on a 400 m track. */
+  trackCorrection?: TrackCorrection | null
   /** Watch (FIT total_ascent) when available, else intervals' estimate. */
   elevationGainM: number | null
   elevationLossM: number | null

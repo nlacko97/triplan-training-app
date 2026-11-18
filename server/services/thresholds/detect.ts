@@ -8,8 +8,9 @@ import type { IntervalsIcuCredentials } from '../sync/intervalsIcu'
 import { estimateCss, estimateFtp, estimateLthr, estimateRunThreshold } from './estimators'
 import { intervalsSource, type ThresholdSource } from './source'
 import { garminThresholdSource } from './garminSource'
-import { isWorseDirection, materialDelta, type ThresholdMetric } from './math'
+import { isWorseDirection, materialDelta, staleWorse, type ThresholdMetric } from './math'
 import type { StoredMetrics, ThresholdEstimate, ThresholdEvidence, WorkoutLite } from './types'
+import type { TrackFix } from '~~/shared/track/fix'
 
 const DAY_MS = 86_400_000
 const LOOKBACK_DAYS = 90
@@ -21,14 +22,23 @@ export function storedLthr(m: StoredMetrics): { value: number | null; derived: b
   return { value: null, derived: false }
 }
 
-function storedFor(metric: ThresholdMetric, m: StoredMetrics, updatedAt: Date | null) {
+/**
+ * When the stored value was set. Run pace: the newest testing_history row
+ * carrying that same value (a test, or an accepted suggestion), else the last
+ * metrics update (a hand edit leaves no history row).
+ */
+function storedFor(metric: ThresholdMetric, m: StoredMetrics, updatedAt: Date | null, runTests: { value: number; testedAt: Date }[] = []) {
   switch (metric) {
     case 'ftp':
       return { value: m.ftpWatts ?? null, date: m.ftpTestDate ?? null }
     case 'css':
       return { value: m.cssSecondsPer100m ?? null, date: m.cssTestDate ?? null }
-    case 'run_threshold_pace':
-      return { value: m.thresholdPacePerKmSeconds ?? null, date: updatedAt ? updatedAt.toISOString().slice(0, 10) : null }
+    case 'run_threshold_pace': {
+      const value = m.thresholdPacePerKmSeconds ?? null
+      const test = value !== null ? runTests.find((t) => t.value === Math.round(value)) : undefined
+      const when = test?.testedAt ?? updatedAt
+      return { value, date: when ? when.toISOString().slice(0, 10) : null }
+    }
     case 'lthr':
       return { value: storedLthr(m).value, date: updatedAt ? updatedAt.toISOString().slice(0, 10) : null }
   }
@@ -64,6 +74,7 @@ async function loadWorkouts(userId: string, today: string): Promise<WorkoutLite[
       payload: schema.intervalsIcuWorkouts.payload,
       poolLength: schema.intervalsIcuWorkouts.raw,
       source: schema.intervalsIcuWorkouts.source,
+      trackFix: schema.intervalsIcuWorkouts.trackFix,
     })
     .from(schema.intervalsIcuWorkouts)
     .where(and(userLiveWorkouts(userId), gte(schema.intervalsIcuWorkouts.workoutDate, from)))
@@ -86,6 +97,7 @@ async function loadWorkouts(userId: string, today: string): Promise<WorkoutLite[
       isRace: typeof p.isRace === 'boolean' ? p.isRace : null,
       // Garmin rows have no intervals raw: the FIT summary's pool length instead.
       poolLength: r.source === 'garmin' ? num(p.swimPoolLengthM) : num(raw?.pool_length),
+      trackFix: (r.trackFix as unknown as TrackFix | null) ?? null,
     }
   })
 }
@@ -132,6 +144,12 @@ export async function computeThresholds(userId: string, now = new Date()): Promi
   const today = localDateIso(now, await loadAthleteTimezone(userId, db))
   const row = await db.query.athleteMetrics.findFirst({ where: eq(schema.athleteMetrics.userId, userId) })
   const stored = (row?.payload ?? {}) as StoredMetrics
+  const T = schema.testingHistory
+  const runTests = await db
+    .select({ value: T.value, testedAt: T.testedAt })
+    .from(T)
+    .where(and(eq(T.userId, userId), eq(T.testType, 'run_threshold_pace')))
+    .orderBy(desc(T.createdAt))
   const source = await loadSource(userId, today)
   const workouts = await loadWorkouts(userId, today)
   const input = { source, workouts, stored, today, maxHrHint: await loadMaxHrHint(userId) }
@@ -146,7 +164,7 @@ export async function computeThresholds(userId: string, now = new Date()): Promi
   for (const s of settled) {
     if (s.status !== 'fulfilled' || !s.value) continue
     const e = s.value
-    const st = storedFor(e.metric, stored, row?.updatedAt ?? null)
+    const st = storedFor(e.metric, stored, row?.updatedAt ?? null, runTests)
     const ageDays = st.date ? Math.max(0, Math.round((now.getTime() - Date.parse(st.date)) / DAY_MS)) : null
     const flags = [...e.evidence.flags]
     if (e.metric === 'lthr' && storedLthr(stored).derived) flags.push('Stored LTHR is derived from max HR (92%), not set explicitly.')
@@ -157,9 +175,11 @@ export async function computeThresholds(userId: string, now = new Date()): Promi
       confidence: e.confidence,
       // Training efforts are lower bounds, so a low-confidence estimate can't
       // justify *lowering* a stored threshold.
+      // Nor can evidence the stored value already took into account.
       material:
         materialDelta(e.metric, st.value, e.value) &&
-        !(e.confidence === 'low' && isWorseDirection(e.metric, st.value, e.value)),
+        !(e.confidence === 'low' && isWorseDirection(e.metric, st.value, e.value)) &&
+        !staleWorse(e.metric, st.value, e.value, e.evidence.asOf, st.date),
       evidence: {
         ...e.evidence,
         flags,
@@ -175,10 +195,29 @@ export async function computeThresholds(userId: string, now = new Date()): Promi
 }
 
 /**
+ * True when the athlete already said no to (about) this value: they rejected
+ * it, or they accepted it and later set the metric to something else by hand
+ * (the stored value has moved materially away from what they accepted).
+ */
+export function isSuppressed(
+  est: Pick<DetectedThreshold, 'metric' | 'proposedValue' | 'currentValue'>,
+  rows: { metric: string; status: string; proposedValue: number }[],
+): boolean {
+  const same = (r: { proposedValue: number }) => !materialDelta(est.metric, r.proposedValue, est.proposedValue)
+  return rows.some(
+    (r) =>
+      r.metric === est.metric &&
+      same(r) &&
+      (r.status === 'rejected' ||
+        (r.status === 'accepted' && est.currentValue !== null && materialDelta(est.metric, r.proposedValue, est.currentValue))),
+  )
+}
+
+/**
  * Recompute and persist. For each metric:
  *  - not material            -> drop any stale pending suggestion
- *  - a rejected row within the "same" band of the new value (the gap to the
- *    rejected proposal is below the proposal threshold) -> stay silent
+ *  - a rejected row, or an accepted one the athlete later overrode by hand,
+ *    within the "same" band of the new value -> stay silent (isSuppressed)
  *  - otherwise upsert the single pending row for the metric.
  */
 export async function runDetection(userId: string, now = new Date()) {
@@ -194,9 +233,7 @@ export async function runDetection(userId: string, now = new Date()) {
   for (const est of result.estimates) {
     seen.add(est.metric)
     const pending = existing.find((r) => r.metric === est.metric && r.status === 'pending')
-    const rejected = existing.filter((r) => r.metric === est.metric && r.status === 'rejected')
-    // Rejected earlier and the new estimate isn't materially different from what was rejected.
-    const suppressed = rejected.some((r) => !materialDelta(est.metric, r.proposedValue, est.proposedValue))
+    const suppressed = isSuppressed(est, existing)
     if (!est.material || suppressed) {
       if (pending) {
         await db.delete(T).where(eq(T.id, pending.id))

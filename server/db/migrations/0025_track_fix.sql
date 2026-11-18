@@ -1,0 +1,1 @@
+ALTER TABLE "intervals_icu_workouts" ADD COLUMN "track_fix" jsonb;

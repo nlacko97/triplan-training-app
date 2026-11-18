@@ -13,6 +13,8 @@ import { liveWorkouts } from '../../../utils/workouts'
 import type { Activity } from '../../../services/sync/normalize'
 import { garminStreamFields, loadGarminActivityStreams } from '../../../services/garmin/activityStreams'
 import { GARMIN_EXTERNAL_PREFIX } from '../../../services/garmin/normalize'
+import { correctDistanceStream, type TrackFix } from '~~/shared/track/fix'
+import { correctReplayLaps, correctVelocity } from '../../../services/track/apply'
 
 function toNumArray(val: unknown): number[] | null {
   if (!Array.isArray(val) || val.length < 5) return null
@@ -193,7 +195,7 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   // Sport decides the moving-speed floor (pool drills crawl) and which peaks apply.
   const row = await db.query.intervalsIcuWorkouts.findFirst({
-    columns: { payload: true, source: true },
+    columns: { payload: true, source: true, trackFix: true },
     where: and(
       eq(schema.intervalsIcuWorkouts.userId, user.id),
       eq(schema.intervalsIcuWorkouts.externalId, activityId),
@@ -248,9 +250,16 @@ export default defineEventHandler(async (event) => {
   const hrRaw = toNumArray(src.heartrate ?? src.hr ?? src.heart_rate)
   const altRaw = toNumArray(src.altitude ?? src.elevation ?? src.alt)
   const cadRaw = toNumArray(src.cadence ?? src.cad)
-  const velRaw = toNumArray(src.velocity_smooth ?? src.velocity ?? src.speed)
+  let velRaw = toNumArray(src.velocity_smooth ?? src.velocity ?? src.speed)
   const timeRaw = toNumArray(src.time ?? src.secs)
-  const distRaw = toNumArray(src.distance ?? src.dist)
+  let distRaw = toNumArray(src.distance ?? src.dist)
+  // Track runs: laps counted on the oval × the lane, not the watch's GPS distance.
+  const trackFix = (row?.trackFix as unknown as TrackFix | null) ?? null
+  if (distRaw && trackFix?.status === 'corrected') {
+    const fixed = correctDistanceStream(trackFix, monotone(distRaw))
+    if (velRaw && velRaw.length === distRaw.length) velRaw = correctVelocity(velRaw, monotone(distRaw), fixed)
+    distRaw = fixed
+  }
 
   const dataLength = Math.max(
     timeRaw?.length ?? 0,
@@ -330,7 +339,7 @@ export default defineEventHandler(async (event) => {
 
   // Laps for replay: intervals.icu's detected/edited intervals when present,
   // else the computed splits.
-  const intervalLaps = parseIntervalLaps(rawIntervals, resolvedTime[0] ?? 0)
+  const intervalLaps = correctReplayLaps(parseIntervalLaps(rawIntervals, resolvedTime[0] ?? 0), trackFix, resolvedTime[0] ?? 0)
   const laps = intervalLaps.length > 0 ? intervalLaps : lapsFromSplits(splits)
 
   const MAX_POINTS = 1200

@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
+import { applyTrackFix, type TrackFix } from '~~/shared/track/fix'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { useDb, schema } from '../../db/client'
 import { FIT_SUMMARY_VERSION, isCurrentFitSummary, parseFitSummary, type FitSummary } from '../sync/fitSummary'
@@ -90,7 +91,7 @@ async function projectActivities(userId: string) {
       .from(A)
       .where(eq(A.userId, userId)),
     db
-      .select({ externalId: W.externalId, payload: W.payload, fitSummary: W.fitSummary, deletedAt: W.deletedAt, deletedReason: W.deletedReason })
+      .select({ externalId: W.externalId, payload: W.payload, fitSummary: W.fitSummary, trackFix: W.trackFix, deletedAt: W.deletedAt, deletedReason: W.deletedReason })
       .from(W)
       .where(and(eq(W.userId, userId), eq(W.source, 'garmin'))),
     db
@@ -149,13 +150,17 @@ async function projectActivities(userId: string) {
     const eid = garminExternalId(g.gid)
     const fitSummary = fitFor.get(g.gid) ?? null
     const parentId = g.summary.parentId != null ? String(g.summary.parentId) : null
-    const activity = plain(
-      normalizeGarminActivity(g.summary, g.computed, fitSummary, {
-        parent: parentId ? (byGid.get(parentId)?.summary ?? null) : null,
-        syncedAtIso: g.syncedAt.toISOString(),
-      }),
-    )
     const prev = have.get(eid)
+    // A stored track correction stays on through every re-projection.
+    const activity = plain(
+      applyTrackFix(
+        normalizeGarminActivity(g.summary, g.computed, fitSummary, {
+          parent: parentId ? (byGid.get(parentId)?.summary ?? null) : null,
+          syncedAtIso: g.syncedAt.toISOString(),
+        }),
+        (prev?.trackFix as unknown as TrackFix | null) ?? null,
+      ),
+    )
     const unchanged =
       prev &&
       prev.deletedReason !== 'upstream' &&

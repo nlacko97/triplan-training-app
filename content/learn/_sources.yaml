@@ -413,11 +413,13 @@ triplan-thresholds:
   tier: 0
   path: server/services/thresholds/math.ts
   note: >
-    FTP = the higher of best 20 min × 0.95 and best 8 min × 0.90. CSS from a
-    200 and 400: speed = 200 m ÷ (t400 − t200). Critical speed from two
-    efforts: CS = Δdistance ÷ Δtime. LTHR = average HR over the last 10 min of
-    the best 20-min hard effort. Training efforts are rarely maximal, so each
-    estimate is treated as a lower bound.
+    FTP = max(best 20 min × 0.95, best 8 min × 0.90). CSS from a 400 and
+    200: 200 m ÷ (t400 − t200). Run threshold (≈ one-hour pace): the all-out
+    3 km to half-marathon effort with the top VDOT (Daniels & Gilbert), T pace
+    at 88% of VDOT (5 km in 21:10 → 4:30/km); also critical speed from two
+    separate runs, slowed 4% (CS ≈ 30–40 min pace), or 1–2 km reps. LTHR =
+    mean HR, last 10 min of the best 20-min effort. Non-race efforts are lower
+    bounds.
 
 seiler-2010:
   citation: "Seiler S. What is best practice for training intensity and duration distribution in endurance athletes? International Journal of Sports Physiology and Performance. 2010;5(3):276–291."

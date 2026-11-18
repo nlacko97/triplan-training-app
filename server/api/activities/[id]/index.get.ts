@@ -3,6 +3,7 @@ import { requireAuth } from '../../../utils/require-auth'
 import { useDb, schema } from '../../../db/client'
 import { liveWorkouts } from '../../../utils/workouts'
 import type { Activity } from '../../../services/sync/normalize'
+import { trackSessionSummary, type TrackFix } from '~~/shared/track/fix'
 import type {
   ActivityDetailResponse,
   ActivityExtras,
@@ -156,5 +157,6 @@ export default defineEventHandler(async (event): Promise<ActivityDetailResponse>
     },
     extras: extrasFrom((row.raw ?? {}) as Record<string, unknown>, payload),
     planMatch,
+    trackSession: trackSessionSummary(row.trackFix as unknown as TrackFix | null),
   }
 })

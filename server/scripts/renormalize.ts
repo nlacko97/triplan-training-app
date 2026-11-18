@@ -22,6 +22,7 @@ import 'dotenv/config'
 import { and, eq, isNotNull, isNull } from 'drizzle-orm'
 import { useDb, schema } from '../db/client'
 import { normalizeActivity, normalizeWellness } from '../services/sync/normalize'
+import { applyTrackFix, type TrackFix } from '../../shared/track/fix'
 import type { RawActivity, RawWellness } from '../services/sync/intervalsIcu'
 import { runSync, SyncInProgressError, wantsFitSummary } from '../services/sync/sync'
 import { fetchFitSummary, isCurrentFitSummary, type FitSummary } from '../services/sync/fitSummary'
@@ -59,10 +60,9 @@ async function replayFromRaw(args: Args) {
   const sportChanges = new Map<string, number>()
   for (const row of workouts) {
     // Keep the original syncedAt so the payload reflects when data was pulled.
-    const activity = normalizeActivity(
-      row.raw as RawActivity,
-      row.syncedAt.toISOString(),
-      row.fitSummary as unknown as FitSummary | null,
+    const activity = applyTrackFix(
+      normalizeActivity(row.raw as RawActivity, row.syncedAt.toISOString(), row.fitSummary as unknown as FitSummary | null),
+      row.trackFix as unknown as TrackFix | null,
     )
     const payload = activity as unknown as Record<string, unknown>
     if (JSON.stringify(payload) === JSON.stringify(row.payload) && row.sportType === activity.sport) continue
@@ -152,7 +152,7 @@ async function fitBackfill(args: Args) {
         break
       }
       if (fit.status === 'ok') ok++
-      const activity = normalizeActivity(row.raw as RawActivity, row.syncedAt.toISOString(), fit)
+      const activity = applyTrackFix(normalizeActivity(row.raw as RawActivity, row.syncedAt.toISOString(), fit), row.trackFix as unknown as TrackFix | null)
       if (!args.dryRun) {
         await db
           .update(W)

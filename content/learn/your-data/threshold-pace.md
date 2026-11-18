@@ -2,7 +2,7 @@
 title: "Threshold pace and critical speed"
 slug: threshold-pace
 section: your-data
-tldr: Critical speed is the fastest pace you can hold before fatigue starts running away from you. It anchors your run zones and run load.
+tldr: Threshold pace is roughly your one-hour race pace. It anchors your run zones and run load; critical speed sits a little faster.
 level: starter
 evidence: B
 readMinutes: 2
@@ -29,13 +29,13 @@ Critical speed is close to, but not the same as, the lab thresholds it's often s
 
 ## In your data
 
-TriPlan can estimate critical speed from two hard efforts of clearly different length: the extra distance divided by the extra time [@triplan-thresholds]. Training efforts are rarely all-out, so it treats the result as a lower bound.
+TriPlan's threshold pace means roughly the pace you could race for an hour, the number your run zones are built on. It comes first from your best all-out race or time trial of 3 km to a half marathon, put through the same VDOT formula online calculators use [@triplan-thresholds]. It can also estimate critical speed from two hard efforts of clearly different length in separate runs, then slow it a little, because critical speed sits nearer 30–40 minute race pace [@triplan-thresholds]. Two stretches of the same run are never paired: they aren't two all-out efforts. Training efforts are rarely all-out, so anything that wasn't a race or test is treated as a lower bound.
 
 ::your-thresholds{show="run"}
 
 ## What to do with it
 
-- To test, run two all-out efforts of clearly different length, such as a few minutes and around a quarter of an hour, on a flat route with full recovery between them.
+- To test, run an all-out 5 km on a flat route or a track: TriPlan turns it into threshold pace. For critical speed as well, add an all-out effort of a few minutes, saved as a separate run, with full recovery before it.
 - Use it to place sessions. Easy running sits well below it, tempo just under it, and intervals above it, spending your reserve.
 - Keep the app and your watch on the same number, or your zones and your load will disagree.
 - Expect it to move. Re-check after a block of training or a race.
