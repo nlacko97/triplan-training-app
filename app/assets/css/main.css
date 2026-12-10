@@ -32,6 +32,8 @@
     --c-warn-soft: 251 233 216;
     --c-danger: 168 18 48;
     --c-danger-soft: 251 228 232;
+    /* "Well above usual" on the Health log: violet, apart from positive/warn/danger. */
+    --c-high: 116 66 184;
     /* Always-light text for use on the fixed dark sport gradients. */
     --c-on-dark: 246 244 238;
 
@@ -85,6 +87,7 @@
       --c-warn-soft: 62 40 16;
       --c-danger: 244 92 118;
       --c-danger-soft: 72 22 32;
+      --c-high: 180 148 245;
       --c-on-dark: 246 244 238;
 
       --c-sport-swim: 104 160 200;
@@ -129,6 +132,7 @@
     --c-warn-soft: 62 40 16;
     --c-danger: 244 92 118;
     --c-danger-soft: 72 22 32;
+    --c-high: 180 148 245;
     --c-on-dark: 246 244 238;
 
     --c-sport-swim: 104 160 200;
@@ -173,6 +177,7 @@
     --positive: rgb(var(--c-positive));
     --warn: rgb(var(--c-warn));
     --danger: rgb(var(--c-danger));
+    --high: rgb(var(--c-high));
     --on-dark: rgb(var(--c-on-dark));
     --sport-swim: rgb(var(--c-sport-swim));
     --sport-bike: rgb(var(--c-sport-bike));

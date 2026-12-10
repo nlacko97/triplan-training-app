@@ -457,8 +457,10 @@ export function resolveWorkout(doc: WorkoutDoc, sport: WorkoutSport, settings: S
       if (band) {
         let lo = Math.min(band.lo, band.hi)
         const hi = Math.max(band.lo, band.hi)
-        // Zone 1 has no floor: going easier than it is still on target.
+        // Zone 1 has no floor: going easier than it is still on target (a Z1–Z2 pace
+        // recovery jog is "anything slower than Z2's top", walking included).
         if (info.primary === 'hr' && step.hr?.units === 'hr_zone' && Number(step.hr.value ?? step.hr.start) === 1) lo = 0
+        if (info.primary === 'pace' && step.pace?.units === 'pace_zone' && Number(step.pace.value ?? step.pace.start) === 1) lo = 0
         target = { kind: info.primary, lo, hi }
       }
     }

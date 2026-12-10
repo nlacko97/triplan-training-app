@@ -44,7 +44,11 @@ const stepSchema = z.strictObject({
   cue: z.string().nullable().describe('Short label shown on the watch ("Hard", "Jog", "Kick", "Pull"). No numbers.'),
   seconds: z.number().nullable().describe('Step length in seconds. Exactly one of seconds / metres.'),
   metres: z.number().nullable().describe('Step length in metres (swims and track reps). Exactly one of seconds / metres.'),
-  target: targetSchema.nullable().describe('Null only for rests and by-feel steps.'),
+  target: targetSchema
+    .nullable()
+    .describe(
+      'Null only for rests and by-feel steps. Heart rate only on steps of 5 min or more: it lags short reps and stays high in short recoveries, so run recoveries go by pace (pace_zone 1–2 for a jog, a set pace for a float).',
+    ),
   cadence_rpm: z
     .strictObject({ low: z.number(), high: z.number().nullable() })
     .nullable()

@@ -1,4 +1,5 @@
-import type { MetricStatus } from '~~/shared/health'
+import type { DayRef, MetricBand } from '~~/shared/health'
+import { BAND_LABEL } from '~~/shared/healthBands'
 
 export const fmtNum = (v: number | null | undefined, d = 0): string =>
   v === null || v === undefined || !Number.isFinite(v) ? '—' : v.toFixed(d)
@@ -30,12 +31,19 @@ export function dateParts(iso: string) {
   }
 }
 
-/** Status -> CSS colour token (theme aware). `lowerIsBetter` flips good/bad. */
-export function statusColor(status: MetricStatus, lowerIsBetter = false): string {
-  if (status === 'unknown') return 'var(--mute-2)'
-  if (status === 'normal') return 'var(--mute)'
-  const good = lowerIsBetter ? status === 'below' : status === 'above'
-  return good ? 'var(--positive)' : 'var(--danger)'
+/** Band -> CSS colour token (theme aware). Bands are already in the metric's good direction. */
+export const BAND_COLOR: Record<MetricBand, string> = {
+  high: 'var(--high)',
+  good: 'var(--positive)',
+  low: 'var(--warn)',
+  warn: 'var(--danger)',
+  unknown: 'var(--mute-2)',
+}
+
+/** Dot tooltip: band label + delta vs the 60-day baseline. */
+export function bandTitle(ref: DayRef): string {
+  if (ref.band === 'unknown' || ref.deltaPct === null) return BAND_LABEL.unknown
+  return `${BAND_LABEL[ref.band]} · ${fmtSigned(ref.deltaPct, 1)}% vs 60-day baseline`
 }
 
 export const SPORT_VAR: Record<string, string> = {
@@ -51,4 +59,19 @@ export const SPORT_VAR: Record<string, string> = {
 
 export const SPORT_LABEL: Record<string, string> = {
   swim: 'Swim', bike: 'Bike', run: 'Run', strength: 'Strength', ski: 'Ski', basketball: 'Basketball', climbing: 'Climbing', other: 'Other',
+}
+
+/**
+ * One baseline dot for sleep: the score's band when the day has a score (it
+ * already folds in duration), else the duration's. The title carries both
+ * deltas vs the 60-day baseline.
+ */
+export function sleepSignal(day: { sleepScore: number | null; refs: { sleepSec: DayRef; sleepScore: DayRef } }): { band: MetricBand; title: string } {
+  const score = day.sleepScore !== null ? day.refs.sleepScore : null
+  const dur = day.refs.sleepSec
+  const band = score && score.band !== 'unknown' ? score.band : dur.band
+  const parts: string[] = []
+  if (score?.deltaPct != null) parts.push(`score ${fmtSigned(score.deltaPct, 1)}%`)
+  if (dur.deltaPct != null) parts.push(`duration ${fmtSigned(dur.deltaPct, 1)}%`)
+  return { band, title: parts.length && band !== 'unknown' ? `${BAND_LABEL[band]} · ${parts.join(', ')} vs 60-day baseline` : BAND_LABEL.unknown }
 }

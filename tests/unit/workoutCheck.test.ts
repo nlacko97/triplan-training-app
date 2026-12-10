@@ -26,7 +26,7 @@ const thresholdRun: WorkoutSpec = {
       reps: 5,
       steps: [
         step({ cue: 'Hard', seconds: 360, target: { unit: 'pct_threshold_pace', low: 98, high: 102 } }),
-        step({ cue: 'Jog', seconds: 120, target: { unit: 'hr_zone', low: 1, high: null } }),
+        step({ cue: 'Jog', seconds: 120, target: null }),
       ],
     },
   ],
@@ -54,7 +54,7 @@ describe('workout spec', () => {
   it('round-trips spec → text → spec', () => {
     const text = serializeWorkout(specToDoc(thresholdRun, 'run'), { sport: 'run' })
     expect(text).toBe(
-      'Warmup\n- Easy 15m Z1-Z2 HR\n\nMain set 5x\n- Hard 6m 98-102% Pace\n- Jog 2m Z1 HR\n\nCooldown\n- Easy 10m Z1-Z2 HR',
+      'Warmup\n- Easy 15m Z1-Z2 HR\n\nMain set 5x\n- Hard 6m 98-102% Pace\n- Jog 2m\n\nCooldown\n- Easy 10m Z1-Z2 HR',
     )
     const back = docToSpec(parseWorkout(text, { sport: 'run' }).doc, 'run')
     expect(back.lost).toEqual([])
@@ -240,5 +240,77 @@ describe('intensity is judged on the athlete\'s own thresholds', () => {
     expect(r.problems).toEqual([])
     expect(r.text).toBe(base.text)
     expect(r.summary.seconds).toBe(base.summary.seconds)
+  })
+})
+
+describe('heart rate stays off short steps', () => {
+  const track = (jog: SpecStep, rep: SpecStep = step({ cue: 'Rep', metres: 1000, target: { unit: 'pace', low: 270, high: 275 } })): WorkoutSpec => ({
+    warmup: [step({ cue: 'Easy', seconds: 900, target: { unit: 'hr_zone', low: 1, high: 2 } })],
+    main: [{ kind: 'repeat', label: 'Threshold', reps: 5, steps: [rep, jog] }],
+    cooldown: [step({ cue: 'Easy', seconds: 600, target: { unit: 'hr_zone', low: 1, high: null } })],
+  })
+
+  it('puts the jog between run reps on an easy pace band and keeps HR on the long easy steps', () => {
+    const r = checkWorkout(track(step({ cue: 'Jog', metres: 400, target: { unit: 'hr_zone', low: 1, high: null } })), ctx('run'))
+    expect(r.ok).toBe(true)
+    const rep = r.spec.main[0] as Extract<WorkoutSpec['main'][number], { kind: 'repeat' }>
+    expect(rep.steps[1]!.target).toEqual({ unit: 'pace_zone', low: 1, high: 2 })
+    expect(rep.steps[0]!.target?.unit).toBe('pace')
+    expect(r.spec.warmup[0]!.target?.unit).toBe('hr_zone')
+    expect(r.fixes.some((f) => f.path === 'main[0].steps[1]' && /Z1–Z2 pace/.test(f.message))).toBe(true)
+    expect(r.text).toContain('- Jog 400mtr Z1-Z2 Pace\n')
+  })
+
+  it('turns an HR recovery between bike reps into an easy power band', () => {
+    const spec: WorkoutSpec = {
+      warmup: [step({ seconds: 600, target: { unit: 'pct_ftp', low: 50, high: 65 } })],
+      main: [
+        {
+          kind: 'repeat',
+          label: null,
+          reps: 5,
+          steps: [
+            step({ seconds: 180, target: { unit: 'pct_ftp', low: 110, high: 120 } }),
+            step({ seconds: 180, target: { unit: 'hr_zone', low: 1, high: 2 } }),
+          ],
+        },
+      ],
+      cooldown: [step({ seconds: 600, target: { unit: 'pct_ftp', low: 50, high: 60 } })],
+    }
+    const r = checkWorkout(spec, ctx('bike'))
+    const rep = r.spec.main[0] as Extract<WorkoutSpec['main'][number], { kind: 'repeat' }>
+    expect(rep.steps[1]!.target).toEqual({ unit: 'pct_ftp', low: 45, high: 55 })
+  })
+
+  it('reports a short hard rep held to heart rate', () => {
+    const r = checkWorkout(
+      track(step({ cue: 'Jog', seconds: 90, target: null }), step({ cue: 'Rep', seconds: 180, target: { unit: 'pct_lthr', low: 98, high: 102 } })),
+      ctx('run'),
+    )
+    expect(r.ok).toBe(false)
+    expect(r.problems).toEqual([{ path: 'main[0].steps[0]', message: expect.stringMatching(/held to heart rate.*use pace/) }])
+  })
+
+  it('leaves a long recovery and a long tempo block on heart rate', () => {
+    const spec: WorkoutSpec = {
+      warmup: [],
+      main: [
+        main({ cue: 'Steady', seconds: 1200, target: { unit: 'hr_zone', low: 2, high: 3 } }),
+        {
+          kind: 'repeat',
+          label: null,
+          reps: 2,
+          steps: [
+            step({ cue: 'Tempo', seconds: 900, target: { unit: 'hr_zone', low: 3, high: null } }),
+            step({ cue: 'Easy', seconds: 360, target: { unit: 'hr_zone', low: 1, high: null } }),
+          ],
+        },
+      ],
+      cooldown: [],
+    }
+    const r = checkWorkout(spec, ctx('run'))
+    const rep = r.spec.main[1] as Extract<WorkoutSpec['main'][number], { kind: 'repeat' }>
+    expect(rep.steps[1]!.target?.unit).toBe('hr_zone')
+    expect(r.problems).toEqual([])
   })
 })

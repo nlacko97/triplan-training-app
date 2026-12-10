@@ -3,10 +3,12 @@ import { FORM_ZONE_TONE, formZone } from '~/utils/formZones'
 /**
  * 7-day form (TSB) mini-projection above the week board.
  *
- * A simple EWMA (CTL 42d / ATL 7d) over the week's planned, intensity-weighted
- * load — see `projectFitness` in shared/planRules.ts. Seeded from the week's
- * starting CTL/ATL when the page knows them, else from 0 (then the absolute
- * numbers mean little, but the *shape* — where fatigue piles up — still does).
+ * A simple EWMA (CTL 42d / ATL 7d) over the week's load — see `projectFitness`
+ * in shared/planRules.ts. The page seeds it with the CTL/ATL on the week's
+ * Monday morning (`/api/plan/week-form`: actual for a started week, projected
+ * through the weeks in between for a future one) and replaces past days with
+ * the load actually done and an empty outline week with its weekly target.
+ * Without a seed it starts from 0 (then only the *shape* means something).
  *
  * While a card is being dragged the solid line + numbers show the projected
  * week and the dashed line keeps the current plan for comparison.
@@ -19,7 +21,19 @@ const props = defineProps<{
   /** True while a drag is hovering a target (preview ≠ baseline). */
   active: boolean
   seeded: boolean
+  /** Where the seed came from: data up to that Monday, or projected to it. */
+  basis?: 'actual' | 'projected' | null
+  /** Outline target load for an empty week (spread over its days). */
+  outlineLoad?: number | null
+  /** Days of this week already counted at their real load. */
+  actualDays?: number
 }>()
+
+const source = computed(() => {
+  if (props.outlineLoad) return `outline target ~${props.outlineLoad} load`
+  if (props.actualDays) return 'done so far, then plan'
+  return 'planned load'
+})
 
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const W = 700
@@ -68,9 +82,9 @@ const changed = computed(() => props.active && cells.value.some((c) => Math.abs(
       <span class="text-[11px] font-mono uppercase tracking-mono text-mute">
         Form (TSB) projection<span v-if="!seeded" class="text-mute-2"> · from 0</span>
       </span>
-      <span class="text-[11px] font-mono text-mute-2">
+      <span class="text-[11px] font-mono text-mute-2 truncate ml-2">
         <template v-if="changed">— now · <span class="opacity-70">┄ plan</span></template>
-        <template v-else>planned load · CTL 42d / ATL 7d</template>
+        <template v-else>{{ source }}<span v-if="basis === 'projected'" class="hidden sm:inline"> · start projected</span></template>
       </span>
     </div>
     <svg :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" class="w-full h-7 block overflow-visible">

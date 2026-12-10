@@ -23,8 +23,8 @@ const last = FITNESS[FITNESS.length - 1]!
       <div><small>Form</small><b class="f">{{ Math.round(last.tsb) }}<em>TSB</em></b></div>
     </div>
     <svg :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" :style="{ height: `${height}px` }">
-      <polyline :points="atl" class="atl" pathLength="1" />
-      <polyline :points="ctl" class="ctl" pathLength="1" />
+      <polyline :points="atl" class="atl" />
+      <polyline :points="ctl" class="ctl" />
     </svg>
     <svg :viewBox="`0 -30 ${W} 60`" preserveAspectRatio="none" class="tsb">
       <line x1="0" x2="600" y1="0" y2="0" />
@@ -84,9 +84,8 @@ svg {
 polyline {
   fill: none;
   vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 2s cubic-bezier(0.4, 0, 0.2, 1);
+  clip-path: inset(-20% 100% -20% -20%);
+  transition: clip-path 2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .ctl {
   stroke: var(--ap-ink);
@@ -97,7 +96,7 @@ polyline {
   stroke-width: 1.2;
 }
 .show polyline {
-  stroke-dashoffset: 0;
+  clip-path: inset(-20%);
 }
 .tsb {
   height: 44px;

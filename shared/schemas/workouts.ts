@@ -120,6 +120,11 @@ export type ApiLinkedPlanned = {
   missing: string[]
   /** Unit key for paces (`km`, `mi` …), from intervals' pace_units. */
   paceUnit: string
+  /**
+   * The thresholds the targets resolved against (W, bpm, m/s), so the chart
+   * can put pace, heart-rate and power steps on one % of threshold axis.
+   */
+  thresholds: { power: number | null; hr: number | null; pace: number | null }
 }
 
 export type ApiLinkCandidate = {

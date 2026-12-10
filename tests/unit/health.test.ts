@@ -72,8 +72,13 @@ describe('day records', () => {
   it('flags a suppressed HRV day', () => {
     const { w, today } = series(70, (i) => ({ hrvRmssd: i === 69 ? 30 : 60 + (i % 4), restingHr: 50 }))
     const days = buildDayRecords(buildDense(w, [], today))
-    expect(days[69]!.refs.hrv.status).toBe('below')
-    expect(days[68]!.refs.hrv.status).not.toBe('below')
+    expect(days[69]!.refs.hrv.band).toBe('warn')
+    expect(['good', 'high']).toContain(days[68]!.refs.hrv.band)
+  })
+  it('bands resting HR the other way round (higher = worse)', () => {
+    const { w, today } = series(70, (i) => ({ hrvRmssd: 60, restingHr: i === 69 ? 58 : 48 + (i % 3) }))
+    const days = buildDayRecords(buildDense(w, [], today))
+    expect(days[69]!.refs.rhr.band).toBe('warn')
   })
 })
 

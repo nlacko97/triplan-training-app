@@ -14,7 +14,7 @@ const last = computed(() => pts.value.split(' ').at(-1)!.split(',').map(Number))
     <p class="v">{{ rec.value }}<small v-if="rec.sub"> {{ rec.sub }}</small></p>
     <p class="w">{{ rec.where }}<br /><span>{{ rec.date }}</span></p>
     <div class="sp">
-      <svg viewBox="0 0 200 40" preserveAspectRatio="none"><polyline :points="pts" pathLength="1" /></svg>
+      <svg viewBox="0 0 200 40" preserveAspectRatio="none"><polyline :points="pts" /></svg>
       <i :style="{ left: `${(last[0]! / 200) * 100}%`, top: `${(last[1]! / 40) * 100}%` }" />
     </div>
   </div>
@@ -101,11 +101,10 @@ polyline {
   stroke: var(--sc);
   stroke-width: 1.6;
   vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+  clip-path: inset(-20% 100% -20% -20%);
+  transition: clip-path 1.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .show polyline {
-  stroke-dashoffset: 0;
+  clip-path: inset(-20%);
 }
 </style>

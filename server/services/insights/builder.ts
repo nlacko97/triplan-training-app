@@ -5,7 +5,7 @@ import { loadAthleteToday } from '../../utils/athlete-tz'
 import { addDays, isoDate, parseISO } from '../plan/date'
 import type { Activity } from '../sync/normalize'
 import { buildFitnessSeries, fitnessInputsFromRows, hasFitnessAnchors, loadColdStartSeed } from './fitness'
-import { plannedLoadByDay, projectionBasisLabel, projectRaceFitness, type ProjectionBasis } from './projection'
+import { outlineWeekLoads, plannedLoadByDay, projectionBasisLabel, projectRaceFitness, type ProjectionBasis } from './projection'
 import { loadRatio, ratioZone, RATIO_MIN_CTL, weeklyLoads, type RatioZone } from '../../../shared/loadRatio'
 import { loadPerMinute } from '../season/build'
 import { mergePlanSessions } from '../../utils/plan-merge'
@@ -242,15 +242,12 @@ export async function buildInsightsContext(userId: string): Promise<InsightsCont
     ? await db.query.races.findMany({ where: eq(schema.races.userId, userId) })
     : []
   const racesById = new Map(races.map((r) => [r.id, r]))
-  const plannedLoad = plan
-    ? plannedLoadByDay(
-        mergePlanSessions(sessionRows, overrideRows, moveRows),
-        loadPerMinute(
-          activities.map((a) => ({ externalId: a.externalId, date: a.date, sport: a.sport, title: a.title ?? null, durationSec: a.durationSec ?? null, distanceM: a.distanceM ?? null, trainingLoad: a.trainingLoad ?? null })),
-          todayIso,
-        ),
-      )
-    : null
+  const lpm = loadPerMinute(
+    activities.map((a) => ({ externalId: a.externalId, date: a.date, sport: a.sport, title: a.title ?? null, durationSec: a.durationSec ?? null, distanceM: a.distanceM ?? null, trainingLoad: a.trainingLoad ?? null })),
+    todayIso,
+  )
+  const plannedLoad = plan ? plannedLoadByDay(mergePlanSessions(sessionRows, overrideRows, moveRows), lpm) : null
+  const outlineLoad = plan ? outlineWeekLoads(plan.startDate, weekRows, lpm) : null
 
   const raceProgress: RaceProgress[] = []
   for (const pr of planRaceRows) {
@@ -266,13 +263,15 @@ export async function buildInsightsContext(userId: string): Promise<InsightsCont
     let projectionLabel: string | null = null
     if (daysOut > 0 && last) {
       // Shared with the Season river: the effective plan where its weeks have
-      // sessions, current rhythm (tapered into the race) where they don't.
+      // sessions, the outline's weekly target where they don't, current
+      // rhythm (tapered into the race) outside the plan.
       const projection = projectRaceFitness({
         seed: last,
         endDate: raceDate,
         dailyLoad,
         plannedLoadByDay: plannedLoad,
         planWindow: plan ? { startDate: plan.startDate, endDate: plan.endDate } : null,
+        outlineLoadByWeek: outlineLoad,
         race: { date: raceDate, priority: pr.priority },
       })
       projectionBasis = projection.basis

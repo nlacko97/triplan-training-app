@@ -14,7 +14,8 @@
  * every day's load bar and the TSB strip above re-project, and edge zones allow
  * moving to the same weekday of the previous / next week. Rules come from
  * shared/planRules.ts (same code the move endpoint validates with): HARD
- * violations snap back with a toast; SOFT warnings ask for confirmation.
+ * violations snap back with a toast; hard-day stacking moves and then shows a
+ * warning toast naming both sessions; other SOFT warnings ask for confirmation.
  *
  * Events:
  *   - `focus(dayOfWeek)`                 – a day was clicked / activated
@@ -29,6 +30,7 @@ import { sessionLogKey, type ApiPlanSession, type ApiSessionLogEntry } from '~~/
 import { isHighIntensity, type RuleIssue } from '~~/shared/planRules'
 import { useDragSession, type DropTarget } from '~/composables/useDragSession'
 import { VERDICT, type Verdict } from '~/utils/plan-outcome'
+import { RACE_FLAG_ICON, type DayRace } from '~/utils/races'
 
 /** A synced workout no session claimed (the weekly review's extras). */
 type BoardExtra = { workoutId: string; date: string; sport: string; title: string; durationMin: number }
@@ -59,6 +61,15 @@ const props = withDefaults(
     verdicts?: Record<number, Verdict>
     /** Unplanned workouts, shown as dashed chips on their day. */
     extras?: BoardExtra[]
+    /** Races on this week's days (a race card at the top of the day). */
+    races?: DayRace[]
+    /** Per-day load that replaces the plan estimate in the form strip
+     *  (actual for past days, outline target for an empty week). */
+    loadOverrides?: Record<string, number> | null
+    /** What the form strip starts from (labels it). */
+    formBasis?: 'actual' | 'projected' | null
+    /** The outline's weekly target as load, when the week has no sessions. */
+    outlineLoad?: number | null
   }>(),
   {
     seedLoad: null,
@@ -71,6 +82,10 @@ const props = withDefaults(
     allowCrossWeek: true,
     verdicts: () => ({}),
     extras: () => [],
+    races: () => [],
+    loadOverrides: null,
+    formBasis: null,
+    outlineLoad: null,
   },
 )
 const emit = defineEmits<{
@@ -93,6 +108,7 @@ const drag = useDragSession({
   sessions: toRef(props, 'sessions'),
   neighborSessions: toRef(props, 'neighborSessions'),
   seedLoad: effectiveSeed,
+  loadOverrides: toRef(props, 'loadOverrides'),
   planStartDate: toRef(props, 'planStartDate'),
   planEndDate: toRef(props, 'planEndDate'),
   isRaceWeek: toRef(props, 'isRaceWeek'),
@@ -167,6 +183,7 @@ const days = computed(() => {
       dateNum: Number(iso.slice(8, 10)),
       sessions,
       extras: props.extras.filter((e) => e.date === iso),
+      races: props.races.filter((r) => r.date === iso),
       minutes: p.minutes,
       load: p.load,
       loadDelta: p.load - b.load,
@@ -186,8 +203,13 @@ function columnClass(d: (typeof days.value)[number]): string[] {
   if (d.severity === 'hard') return ['border-danger', 'ring-2', 'ring-danger/30', 'bg-danger-soft/40']
   if (d.severity === 'soft') return ['border-warn', 'ring-2', 'ring-warn/30', 'bg-warn-soft/40']
   if (d.severity === 'ok') return ['border-accent', 'ring-2', 'ring-accent/30', 'bg-accent-soft/50']
+  const race = d.races.length > 0
   const base =
-    d.day === props.focusedDay ? ['border-ink', 'shadow-soft', 'bg-card'] : ['border-line', 'bg-card/70', 'hover:border-ink/50']
+    d.day === props.focusedDay
+      ? ['border-ink', 'shadow-soft', race ? 'bg-accent-soft' : 'bg-card']
+      : race
+        ? ['border-accent', 'bg-accent-soft/70', 'hover:border-ink/50']
+        : ['border-line', 'bg-card/70', 'hover:border-ink/50']
   if (d.isToday && d.day !== props.focusedDay) base.push('border-accent/60')
   return base
 }
@@ -505,6 +527,9 @@ function onCancelPending() {
         :preview="drag.previewFitness.value"
         :active="drag.target.value !== null"
         :seeded="effectiveSeed != null"
+        :basis="formBasis"
+        :outline-load="outlineLoad"
+        :actual-days="Object.keys(loadOverrides ?? {}).filter((k) => k < todayIso).length"
       />
       <div
         v-if="showEdges"
@@ -553,7 +578,7 @@ function onCancelPending() {
           role="button"
           tabindex="0"
           :data-drop="d.day"
-          :aria-label="`${d.label} ${d.dateNum}, ${d.sessions.length} session${d.sessions.length === 1 ? '' : 's'}`"
+          :aria-label="`${d.label} ${d.dateNum}${d.races.length ? `, race: ${d.races.map((r) => r.name).join(', ')}` : ''}, ${d.sessions.length} session${d.sessions.length === 1 ? '' : 's'}`"
           class="rounded-card-tight border p-2 flex flex-row flex-wrap md:flex-col md:flex-nowrap gap-2 md:gap-1.5 min-h-[52px] md:min-h-[150px] cursor-pointer transition focus-coral"
           :class="columnClass(d)"
           @click="emit('focus', d.day)"
@@ -584,6 +609,25 @@ function onCancelPending() {
 
           <!-- Session cards -->
           <div class="flex flex-row flex-wrap md:flex-col md:flex-nowrap gap-1.5 flex-1 min-w-0">
+            <!-- Race day: the race itself, above whatever else is planned -->
+            <NuxtLink
+              v-for="r in d.races"
+              :key="`race-${r.id}`"
+              :to="`/races/${r.id}`"
+              class="rounded-md bg-accent text-bg pl-2 pr-1.5 py-1.5 flex-1 basis-full min-w-0 md:basis-auto md:flex-none hover:opacity-90 transition focus-coral"
+              :title="`${r.name} · ${r.distanceLabel}`"
+              @click.stop
+            >
+              <div class="flex items-center justify-between gap-1 mb-0.5">
+                <span class="flex items-center gap-1 text-[11px] font-mono uppercase tracking-mono font-bold">
+                  <svg viewBox="0 0 24 24" class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="RACE_FLAG_ICON" /></svg>
+                  Race
+                </span>
+                <span v-if="r.priority" class="text-[11px] font-mono font-bold tnum opacity-80">{{ r.priority }}</span>
+              </div>
+              <div class="text-[11px] leading-tight font-semibold truncate">{{ r.name }}</div>
+              <div class="text-[11px] leading-tight opacity-80 truncate">{{ r.distanceLabel }}</div>
+            </NuxtLink>
             <div
               v-for="s in d.sessions"
               :key="s.id"
@@ -660,7 +704,7 @@ function onCancelPending() {
             </NuxtLink>
 
             <!-- Rest day -->
-            <div v-if="d.sessions.length === 0 && d.extras.length === 0 && !d.ghost" class="flex-1 flex items-center md:justify-center">
+            <div v-if="d.sessions.length === 0 && d.extras.length === 0 && d.races.length === 0 && !d.ghost" class="flex-1 flex items-center md:justify-center">
               <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2">rest</span>
             </div>
           </div>
@@ -714,17 +758,23 @@ function onCancelPending() {
       <div class="text-[11px] leading-tight font-medium truncate text-ink-2">{{ float.title }}</div>
     </div>
 
-    <!-- Toast for blocked moves -->
-    <Transition name="tp-toast">
-      <div
-        v-if="drag.toast.value"
-        role="alert"
-        class="fixed z-50 left-1/2 bottom-6 -translate-x-1/2 max-w-[min(92vw,420px)] rounded-card-tight border px-3 py-2 shadow-soft text-[12px] font-medium"
-        :class="drag.toast.value.tone === 'danger' ? 'bg-danger-soft border-danger/50 text-danger' : 'bg-warn-soft border-warn/50 text-warn'"
-      >
-        {{ drag.toast.value.message }}
-      </div>
-    </Transition>
+    <!-- Toast: blocked moves, and the stacking warning after a move. On body so the bottom nav can't cover it. -->
+    <Teleport to="body">
+      <Transition name="tp-toast">
+        <div
+          v-if="drag.toast.value"
+          role="alert"
+          data-testid="week-move-toast"
+          class="fixed z-50 left-1/2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 -translate-x-1/2 w-max max-w-[min(92vw,440px)] rounded-card-tight border px-3 py-2 shadow-soft text-[12px] font-medium flex items-start gap-2"
+          :class="drag.toast.value.tone === 'danger' ? 'bg-danger-soft border-danger/50 text-danger' : 'bg-warn-soft border-warn/50 text-ink-2'"
+        >
+          <span>
+            <span v-if="drag.toast.value.tone === 'warn'" class="font-bold text-warn">Moved. Heads up: </span>{{ drag.toast.value.message }}
+          </span>
+          <button type="button" class="shrink-0 text-mute hover:text-ink leading-none focus-coral" aria-label="Dismiss" @click="drag.dismissToast()">✕</button>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 

@@ -2,18 +2,19 @@
 /** Expanded view of one day: every recorded field, deltas vs 7d / 60d baselines, sessions. */
 import type { DayRef, HealthDay } from '~~/shared/health'
 import { readinessState } from '~/composables/useReadiness'
-import { SPORT_LABEL, SPORT_VAR, fmtNum, fmtSigned, fmtSleepH, statusColor } from './healthFormat'
+import { BAND_COLOR, SPORT_LABEL, SPORT_VAR, fmtNum, fmtSigned, fmtSleepH } from './healthFormat'
+import { BAND_LABEL } from '~~/shared/healthBands'
 import { formatDuration } from '~/composables/useFormat'
 
 const props = defineProps<{ day: HealthDay }>()
 
-type Row = { label: string; value: string; unit?: string; ref?: DayRef; dec: number; raw: number | null; lowerIsBetter?: boolean; scale?: number }
+type Row = { label: string; value: string; unit?: string; ref?: DayRef; dec: number; raw: number | null; scale?: number }
 
 const vitals = computed<Row[]>(() => {
   const d = props.day
   return [
     { label: 'HRV (rMSSD)', value: fmtNum(d.hrv, 0), unit: 'ms', ref: d.refs.hrv, dec: 0, raw: d.hrv },
-    { label: 'Resting HR', value: fmtNum(d.rhr, 0), unit: 'bpm', ref: d.refs.rhr, dec: 1, raw: d.rhr, lowerIsBetter: true },
+    { label: 'Resting HR', value: fmtNum(d.rhr, 0), unit: 'bpm', ref: d.refs.rhr, dec: 1, raw: d.rhr },
     { label: 'Sleep', value: fmtSleepH(d.sleepSec), ref: d.refs.sleepSec, dec: 1, raw: d.sleepSec, scale: 1 / 60 },
     { label: 'Sleep score', value: fmtNum(d.sleepScore, 0), ref: d.refs.sleepScore, dec: 0, raw: d.sleepScore },
   ].filter((r) => r.raw !== null) as Row[]
@@ -82,9 +83,9 @@ const TERM: Record<string, string> = { 'HRV (rMSSD)': 'hrv', 'Resting HR': 'rest
                 <span v-if="r.ref?.deltaPct != null" class="text-mute-2">({{ fmtSigned(r.ref.deltaPct, 1) }}%)</span>
               </td>
               <td class="py-1.5">
-                <span v-if="r.ref && r.ref.status !== 'unknown'" class="inline-flex items-center gap-1.5 text-[11px]" :style="{ color: statusColor(r.ref.status, r.lowerIsBetter) }">
-                  <span class="w-1.5 h-1.5 rounded-full" :style="{ background: statusColor(r.ref.status, r.lowerIsBetter) }" />
-                  {{ r.ref.status === 'normal' ? 'Normal' : r.ref.status === 'above' ? 'Above' : 'Below' }}
+                <span v-if="r.ref && r.ref.band !== 'unknown'" class="inline-flex items-center gap-1.5 text-[11px]" :style="{ color: BAND_COLOR[r.ref.band] }">
+                  <span class="w-1.5 h-1.5 rounded-full" :style="{ background: BAND_COLOR[r.ref.band] }" />
+                  {{ BAND_LABEL[r.ref.band] }}
                   <span v-if="r.ref.z !== null" class="font-mono text-mute-2">{{ fmtSigned(r.ref.z, 1) }} SD</span>
                 </span>
                 <span v-else class="text-mute-2">—</span>

@@ -287,14 +287,16 @@ export async function loadLinkedPlanned(userId: string, activityExternalId: stri
   const row = await refreshFromPlan(userId, found, planSessionId)
   const { settings, zoneCounts } = await getWorkoutSettings(userId)
   const parsed = parseWorkout(row.workoutText, { sport: row.sport, zoneCounts: zoneCounts[row.sport] })
-  const resolved = resolveWorkout(parsed.doc, row.sport, settings[row.sport])
+  const sport = settings[row.sport]
+  const resolved = resolveWorkout(parsed.doc, row.sport, sport)
   return {
     link: toApiLink(row, planSessionId),
     text: row.workoutText,
     timeline: resolved.timeline,
     totals: resolved.totals,
     missing: resolved.missing,
-    paceUnit: defaultPaceUnit(settings[row.sport].paceUnits),
+    paceUnit: defaultPaceUnit(sport.paceUnits),
+    thresholds: { power: sport.ftp ?? null, hr: sport.lthr ?? null, pace: sport.thresholdPace ?? null },
   }
 }
 

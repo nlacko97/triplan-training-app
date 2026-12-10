@@ -36,7 +36,7 @@ const trace = (() => {
   <div class="ap-pu" :class="{ show }">
     <div class="h"><small>Squad pulse · this week</small><b>{{ Math.floor(total) }}h {{ Math.round((total % 1) * 60) }}m</b><span>together so far</span></div>
     <svg viewBox="0 0 340 50" preserveAspectRatio="none" class="tr">
-      <polyline :points="trace" pathLength="1" />
+      <polyline :points="trace" />
       <line x1="180" y1="40" x2="340" y2="40" class="fut" />
       <circle cx="180" cy="40" r="4" class="now" />
     </svg>
@@ -104,12 +104,11 @@ small,
   stroke-width: 2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 1.6s ease-out;
+  clip-path: inset(-20% 100% -20% -20%);
+  transition: clip-path 1.6s ease-out;
 }
 .show .tr polyline {
-  stroke-dashoffset: 0;
+  clip-path: inset(-20%);
 }
 .fut {
   stroke: var(--ap-line);

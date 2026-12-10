@@ -17,7 +17,7 @@ const rows = RUN_FORM.map((m) => ({ ...m, pts: polyline(m.trend, 80, 22) }))
     <div class="head"><b>Run form</b><span>At your usual pace · last 7 weeks</span></div>
     <button v-for="(m, i) in rows" :key="m.label" class="row" :class="{ open: open === i }" :style="{ transitionDelay: `${i * 0.08}s` }" @click="open = i">
       <span class="lab">{{ m.label }}</span>
-      <svg viewBox="0 0 80 22" preserveAspectRatio="none"><polyline :points="m.pts" pathLength="1" /></svg>
+      <svg viewBox="0 0 80 22" preserveAspectRatio="none"><polyline :points="m.pts" /></svg>
       <b>{{ m.value }}<small>{{ m.unit }}</small></b>
       <em :class="m.status">{{ LABEL[m.status] }}</em>
       <p>{{ m.note }}</p>
@@ -88,13 +88,12 @@ polyline {
   fill: none;
   stroke: var(--ap-run);
   stroke-width: 1.6;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+  clip-path: inset(-20% 100% -20% -20%);
   vector-effect: non-scaling-stroke;
-  transition: stroke-dashoffset 1.4s 0.3s;
+  transition: clip-path 1.4s 0.3s;
 }
 .show polyline {
-  stroke-dashoffset: 0;
+  clip-path: inset(-20%);
 }
 .row b {
   font-family: 'Anybody', sans-serif;

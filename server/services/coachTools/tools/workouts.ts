@@ -32,8 +32,9 @@ const SPORTS = ['swim', 'bike', 'run'] as const
 
 const SPEC_HELP =
   'workout is a WorkoutSpec: warmup / main / cooldown; main holds steps and repeats ({kind:"repeat", reps, steps}). ' +
-  'Each step: exactly one of seconds / metres, one target (bike: pct_ftp, watts; run: hr_zone for easy, pct_threshold_pace or ' +
-  'pace in s/km for quality; swim: metres with pace in s/100m or pct_threshold_pace, rests as timed steps with rest=true, no HR). ' +
+  'Each step: exactly one of seconds / metres, one target (bike: pct_ftp, watts; run: hr_zone for easy continuous running, pct_threshold_pace or ' +
+  'pace in s/km for reps and quality; swim: metres with pace in s/100m or pct_threshold_pace, rests as timed steps with rest=true, no HR). ' +
+  'Recoveries between reps: run = pace_zone 1–2 for a jog, or a set pace for a float that is part of the work; bike = 45–55% FTP. HR lags short efforts, so no HR target on steps under 5 min. ' +
   'Omitted step fields default to null / false.'
 
 function summaryOf(r: CheckResult) {

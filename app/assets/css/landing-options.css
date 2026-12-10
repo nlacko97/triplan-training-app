@@ -1,0 +1,149 @@
+/*
+ * Shared type and layout for the landing options in app/pages/welcome/v/*.
+ * Everything goes through the page's tokens: --ap-* (app palette), --hi
+ * (accent), --display (display face), --lo-bg (page ground).
+ * Class names are prefixed lo- so they never touch the app.
+ */
+.lo {
+  min-height: 100vh;
+  background: var(--lo-bg, var(--ap-bg));
+  color: var(--ap-ink);
+  font-family: 'Sora', system-ui, sans-serif;
+  overflow-x: clip;
+}
+.lo-h1,
+.lo-h2 {
+  margin: 0;
+  font-family: var(--display, 'Sora'), sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.lo-h1 {
+  font-size: clamp(46px, 6.4vw, 96px);
+  line-height: 0.98;
+}
+.lo-h2 {
+  max-width: 900px;
+  font-size: clamp(32px, 4.2vw, 60px);
+  line-height: 1.03;
+}
+.lo-h1 em,
+.lo-h2 em {
+  display: block;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--hi, var(--ap-pos));
+  transition: color 1.2s;
+}
+.lo-lede {
+  max-width: 540px;
+  margin: 26px 0 28px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--ap-ink2);
+}
+.lo-body {
+  max-width: 640px;
+  margin: 22px 0 0;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--ap-ink2);
+}
+.lo-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 30px;
+}
+.lo-cta > span {
+  font-size: 15px;
+  color: var(--ap-ink2);
+}
+.lo-btn {
+  display: inline-flex;
+  padding: 14px 26px;
+  border-radius: 99px;
+  background: var(--lo-btn-bg, var(--ap-ink));
+  color: var(--lo-btn-fg, var(--ap-bg));
+  font-weight: 600;
+  font-size: 16px;
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s;
+}
+.lo-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 40px -10px var(--hi, transparent);
+}
+.lo a:focus-visible,
+.lo button:focus-visible {
+  outline: 2px solid var(--hi, var(--ap-pos));
+  outline-offset: 3px;
+}
+.lo-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 48px;
+  min-height: 100vh;
+  padding: 120px clamp(16px, 5vw, 72px) 70px;
+}
+.lo-hero > * {
+  position: relative;
+  z-index: 2;
+}
+.lo-sec {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 140px clamp(16px, 4vw, 40px) 0;
+}
+.lo-card {
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--ap-card);
+  border: 1px solid var(--ap-line);
+}
+.lo-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 44px;
+}
+.lo-grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 44px;
+}
+.lo-grid2 > *,
+.lo-grid3 > * {
+  min-width: 0;
+}
+.lo-note {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ap-ink2);
+}
+@media (max-width: 960px) {
+  .lo-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding-top: 100px;
+  }
+  .lo-grid2,
+  .lo-grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .lo-lede {
+    font-size: 17px;
+  }
+  .lo-sec {
+    padding-top: 100px;
+  }
+}

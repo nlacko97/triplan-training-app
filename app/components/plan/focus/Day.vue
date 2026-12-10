@@ -13,6 +13,7 @@ import {
 import type { ExtraWorkout, SessionOutcome } from '~~/server/services/review/types'
 import { classifyIntensity, isHighIntensity, sessionLoad } from '~~/shared/planRules'
 import { VERDICT, type Verdict } from '~/utils/plan-outcome'
+import { RACE_FLAG_ICON, type DayRace } from '~/utils/races'
 
 const props = defineProps<{
   dateIso: string
@@ -23,7 +24,10 @@ const props = defineProps<{
   verdicts: Record<number, Verdict>
   extras: ExtraWorkout[]
   pushingId: number | null
+  /** Races on this day: shown first, so race morning opens on the race. */
+  races?: DayRace[]
 }>()
+const races = computed(() => props.races ?? [])
 
 const emit = defineEmits<{
   'open-log': [session: ApiPlanSession]
@@ -97,6 +101,25 @@ const dayCost = computed(() => {
           <span v-if="training.length > 1" class="text-[11px] font-mono uppercase tracking-mono text-mute-2 tnum shrink-0">{{ fmtMinutes(plannedMin) }}</span>
         </div>
 
+        <div v-if="races.length" class="space-y-2 mb-6">
+          <NuxtLink
+            v-for="r in races"
+            :key="r.id"
+            :to="`/races/${r.id}`"
+            class="flex items-center gap-4 rounded-card-tight bg-accent text-bg px-4 py-3.5 hover:opacity-95 transition focus-coral"
+          >
+            <svg viewBox="0 0 24 24" class="w-8 h-8 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="RACE_FLAG_ICON" /></svg>
+            <span class="min-w-0 flex-1">
+              <span class="block text-[11px] font-mono uppercase tracking-mono font-bold opacity-85">
+                {{ isToday ? 'Race day' : isPast ? 'Raced' : 'Race' }}<template v-if="r.priority"> · {{ r.priority }} race</template>
+              </span>
+              <span class="block font-display font-extrabold text-[20px] md:text-[22px] leading-tight tracking-tight truncate">{{ r.name }}</span>
+              <span class="block text-[12.5px] opacity-85 truncate">{{ r.distanceLabel }}<template v-if="r.location"> · {{ r.location }}</template></span>
+            </span>
+            <span class="text-[11px] font-mono uppercase tracking-mono opacity-80 shrink-0 hidden sm:inline">Race page ›</span>
+          </NuxtLink>
+        </div>
+
         <div v-if="training.length" class="space-y-6">
           <PlanFocusSession
             v-for="s in training"
@@ -122,7 +145,7 @@ const dayCost = computed(() => {
             @unpair="emit('unpair', s)"
           />
         </div>
-        <div v-else class="py-2">
+        <div v-else-if="!races.length" class="py-2">
           <p class="font-display font-bold text-[18px] leading-tight">Rest day</p>
           <p class="text-[13px] text-mute mt-1">Nothing planned. Recovery is part of the plan.</p>
         </div>

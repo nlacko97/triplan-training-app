@@ -22,9 +22,13 @@ import {
  * Validation uses the same shared rules the board previews with
  * (shared/planRules.ts → `evaluateMove`):
  *   - `newDate` must fall within the plan's start/end dates      → 422
- *   - HARD rule violations (hard-day stacking, race-week growth)  → 422
+ *   - race week growing past its cap                             → 422
  *     `{ statusMessage: <joined reasons>, data: { reasons: string[], violations: RuleIssue[], warnings: string[] } }`
- *   - SOFT warnings never block; they're returned as `warnings`.
+ *   - SOFT warnings never block; they're returned as `warnings` /
+ *     `warningIssues`. Hard-day stacking (same day, consecutive days) is one:
+ *     this is the athlete's own move, so it is saved and the warning names
+ *     both sessions and days. The board shows those itself after the drop.
+ *     (Coach-proposed changes still treat stacking as a violation: policy.ts.)
  *
  * Cross-week moves are allowed (the board's edge drop zones use them).
  */

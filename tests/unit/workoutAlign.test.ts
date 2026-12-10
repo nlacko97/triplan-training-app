@@ -156,4 +156,38 @@ describe('workout alignment', () => {
     expect(m.avgPower).toBeCloseTo(125)
     expect(m.distanceM).toBe(3000)
   })
+
+  it('shows heart rate on short steps as a guide, not a score', () => {
+    reset()
+    const tl = plan('- 15m Z1-Z2 HR\n\n5x\n- 1km 4:30-4:35/km Pace\n- 400mtr Z1 HR', 'run')
+    expect(tl).toHaveLength(11)
+    const laps = [lap(0, 900, { avgHr: 135, avgSpeed: 2.9 })]
+    for (let k = 0; k < 5; k++) {
+      laps.push(lap(laps.length, 262, { avgHr: 160, avgSpeed: 1000 / 262 }))
+      laps.push(lap(laps.length, 140, { avgHr: 150, avgSpeed: 400 / 140 }))
+    }
+    const r = alignWorkout(tl, laps)
+    const jogs = r.pairs.filter((p) => p.step?.text === undefined && p.stepIndex !== 0 && p.step?.target?.kind === 'hr')
+    expect(jogs).toHaveLength(5)
+    for (const j of jogs) {
+      expect(j.verdict).toBe('none')
+      expect(j.actual).toBe(150)
+    }
+    // Warm-up (15 min, scored on HR) + 5 reps (pace, a bit faster than the band).
+    expect(r.summary.targeted).toBe(6)
+    expect(r.summary.hit).toBe(1)
+    expect(r.summary.over).toBe(5)
+  })
+
+  it('a Z1–Z2 pace recovery has no floor: walking it is on target, running it fast is not', () => {
+    reset()
+    const tl = plan('3x\n- 1km 4:30-4:35/km Pace\n- 400mtr Z1-Z2 Pace', 'run')
+    const jog = tl[1]!
+    expect(jog.target?.kind).toBe('pace')
+    expect(jog.target?.lo).toBe(0)
+    const walk = lap(1, 300, { avgSpeed: 1.4 })
+    const fast = lap(2, 100, { avgSpeed: jog.target!.hi * 1.2 })
+    expect(judge(jog, walk).verdict).toBe('hit')
+    expect(judge(jog, fast).verdict).toBe('over')
+  })
 })

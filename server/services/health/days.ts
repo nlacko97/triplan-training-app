@@ -2,9 +2,10 @@
  * Pure builders that turn raw wellness rows + activities into the dense,
  * per-calendar-day records the Health page and the insight engine consume.
  */
-import { computeReadinessDetail, READINESS_HISTORY_DAYS, READINESS_NORMAL_BAND_SD } from '../../../shared/readiness'
-import type { DayRef, DaySession, HealthDay, HealthSport, MetricStatus } from '../../../shared/health'
-import { isNum, mean, sd } from './stats'
+import { computeReadinessDetail, READINESS_HISTORY_DAYS } from '../../../shared/readiness'
+import { bandOf, baselineStats, zAgainst } from '../../../shared/healthBands'
+import type { DayRef, DaySession, HealthDay, HealthSport } from '../../../shared/health'
+import { isNum, mean } from './stats'
 
 /** The subset of the normalized Wellness payload we read. */
 export type WellnessLike = {
@@ -45,7 +46,7 @@ export const isoFromDayNum = (n: number) => new Date(n * MS_DAY).toISOString().s
 
 const SPORTS = new Set(['swim', 'bike', 'run', 'strength', 'ski', 'basketball', 'climbing', 'other'])
 
-/** SD floors as a fraction of the baseline mean (mirrors the readiness model). */
+/** SD floors as a fraction of the baseline mean (HRV: log units, 0.04 ≈ 4 %). Mirrors the readiness model. */
 const SD_FLOOR: Record<string, number> = { hrv: 0.04, rhr: 0.02, sleepSec: 0.04, sleepScore: 0.04 }
 
 const val = (v: unknown): number | null => (isNum(v) ? v : null)
@@ -115,20 +116,16 @@ function refFor(dense: DenseDay[], i: number, m: Metric): DayRef {
     const x = metricOf(dense[k]!.w, m)
     if (x !== null) base.push(x)
   }
-  const mean7 = mean(trail7)
-  const base60 = base.length >= 7 ? mean(base) : null
-  let sd60: number | null = null
-  if (base60 !== null) sd60 = Math.max(sd(base) ?? 0, base60 * SD_FLOOR[m]!)
-  const z = v !== null && base60 !== null && sd60 ? (v - base60) / sd60 : null
-  let status: MetricStatus = 'unknown'
-  if (z !== null) status = z > READINESS_NORMAL_BAND_SD ? 'above' : z < -READINESS_NORMAL_BAND_SD ? 'below' : 'normal'
+  const log = m === 'hrv'
+  const b = baselineStats(base, { log, sdFloor: SD_FLOOR[m]! })
+  const z = v !== null && b ? zAgainst(v, b, log) : null
   return {
-    mean7,
-    base60,
-    sd60,
+    mean7: mean(trail7),
+    base60: b?.center ?? null,
+    sd60: b?.sd ?? null,
     z,
-    deltaPct: v !== null && base60 ? ((v - base60) / base60) * 100 : null,
-    status,
+    deltaPct: v !== null && b?.center ? ((v - b.center) / b.center) * 100 : null,
+    band: bandOf(z, m === 'rhr'),
   }
 }
 

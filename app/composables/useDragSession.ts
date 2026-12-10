@@ -5,6 +5,7 @@ import {
   dailyLoads,
   evaluateMove,
   projectFitness,
+  STACKING_CODES,
   weekdayShort,
   type MoveEvaluation,
   type RuleIssue,
@@ -18,9 +19,13 @@ import {
  *
  *   idle ──pickUp──▶ dragging ──over(target)──▶ dragging (live preview)
  *                       │
- *                       ├─drop─▶ hard violation → snap-back + toast → idle
- *                       ├─drop─▶ soft warnings  → pendingConfirm  → confirm / cancel
- *                       └─drop─▶ clean           → commit          → idle
+ *                       ├─drop─▶ hard violation  → snap-back + toast   → idle
+ *                       ├─drop─▶ only stacking    → commit + warn toast → idle
+ *                       ├─drop─▶ other soft warnings → pendingConfirm   → confirm / cancel
+ *                       └─drop─▶ clean            → commit              → idle
+ *
+ * Hard-day stacking (STACKING_CODES) doesn't ask first: the athlete decides,
+ * and the toast names both sessions and days.
  *
  * Every preview number (day loads, TSB projection, warnings) is computed from
  * shared/planRules.ts — the same code the move endpoint validates with.
@@ -43,6 +48,9 @@ export type UseDragSessionOptions = {
   sessions: Ref<ApiPlanSession[]>
   neighborSessions: Ref<ApiPlanSession[]>
   seedLoad: Ref<{ ctl: number; atl: number } | null | undefined>
+  /** Load per date that replaces the plan estimate in the form projection
+   *  (actual load for past days, the outline target for an empty week). */
+  loadOverrides?: Ref<Record<string, number> | null | undefined>
   planStartDate: Ref<string | undefined>
   planEndDate: Ref<string | undefined>
   isRaceWeek: Ref<boolean>
@@ -136,8 +144,12 @@ export function useDragSession(opts: UseDragSessionOptions) {
 
   const baselineLoads = computed(() => dailyLoads(opts.sessions.value, opts.weekStartDate.value))
   const previewLoads = computed(() => dailyLoads(previewSessions.value, opts.weekStartDate.value))
-  const baselineFitness = computed(() => projectFitness(baselineLoads.value, opts.seedLoad.value ?? undefined))
-  const previewFitness = computed(() => projectFitness(previewLoads.value, opts.seedLoad.value ?? undefined))
+  const withOverrides = (loads: { date: string; load: number }[]) => {
+    const o = opts.loadOverrides?.value
+    return o ? loads.map((l) => (o[l.date] != null ? { ...l, load: o[l.date]! } : l)) : loads
+  }
+  const baselineFitness = computed(() => projectFitness(withOverrides(baselineLoads.value), opts.seedLoad.value ?? undefined))
+  const previewFitness = computed(() => projectFitness(withOverrides(previewLoads.value), opts.seedLoad.value ?? undefined))
 
   /* ─────────────── transitions ─────────────── */
 
@@ -218,6 +230,14 @@ export function useDragSession(opts: UseDragSessionOptions) {
       cancel(false)
       return 'rejected'
     }
+    if (ev.soft.length && ev.soft.every((i) => STACKING_CODES.has(i.code))) {
+      const note = ev.soft.map((i) => i.message).join(' · ')
+      commit(payload)
+      showToast(note, 'warn')
+      announce(`Moved ${s.title} to ${targetLabel(t)}. ${note}.`)
+      cancel(false)
+      return 'committed'
+    }
     if (ev.soft.length) {
       pending.value = { ...payload, label: targetLabel(t) }
       announce(
@@ -262,7 +282,13 @@ export function useDragSession(opts: UseDragSessionOptions) {
   function showToast(message: string, tone: 'danger' | 'warn') {
     toast.value = { message, tone }
     if (toastTimer) clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => (toast.value = null), 4500)
+    // A warning is information to act on: keep it up long enough to read.
+    toastTimer = setTimeout(() => (toast.value = null), tone === 'warn' ? 9000 : 4500)
+  }
+
+  function dismissToast() {
+    if (toastTimer) clearTimeout(toastTimer)
+    toast.value = null
   }
 
   function announce(text: string) {
@@ -318,6 +344,7 @@ export function useDragSession(opts: UseDragSessionOptions) {
     confirmPending,
     cancelPending,
     showToast,
+    dismissToast,
     // helpers
     dateForDay,
     dayIndexInWeek,

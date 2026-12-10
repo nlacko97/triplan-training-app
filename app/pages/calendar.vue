@@ -3,6 +3,7 @@ import type { ApiActivity, SportType } from '~~/shared/types/activity'
 import { sessionLogKey, type ApiPlan, type ApiPlanSession } from '~~/shared/schemas/plan'
 import { todayIso } from '~/composables/useFormat'
 import { raceKind } from '~~/shared/schemas/race'
+import { racesByDate, toDayRaces } from '~/utils/races'
 
 function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00`)
@@ -143,13 +144,23 @@ const selectedActivities = computed(() =>
 
 // Triathlon balance only makes sense for someone training for a triathlon: judge by the
 // goal races. With no races at all, fall back to what they actually did (all three sports).
-type RaceLite = { raceDate: string; distance: string; customDistances: { swimKm?: number; bikeKm?: number; runKm?: number } | null }
+type RaceLite = {
+  id: number
+  name: string
+  raceDate: string
+  distance: string
+  customDistances: { swimKm?: number; bikeKm?: number; runKm?: number } | null
+  location: string | null
+}
 const races = ref<RaceLite[]>([])
 try {
   races.value = (await api<{ races: RaceLite[] }>('/api/races')).races
 } catch {
   // non-blocking
 }
+const raceDays = computed(() => racesByDate(toDayRaces(races.value, plan.value?.races ?? [])))
+const racesForSelected = computed(() => raceDays.value[selectedDate.value] ?? [])
+
 const isTriathlete = computed(() => {
   const recent = races.value.filter((r) => r.raceDate >= addDaysIso(today, -120))
   if (recent.length) return recent.some((r) => raceKind(r.distance, r.customDistances) === 'triathlon')
@@ -207,13 +218,14 @@ const isTriathlete = computed(() => {
         :activities="activities"
         :selected-date="selectedDate"
         :planned="plannedByDate"
+        :races="raceDays"
         @select="(d) => (selectedDate = d)"
         @change-month="(m) => (monthAnchor = m)"
       />
 
       <!-- Phones/tablets: the tapped day right under the grid (desktop keeps it in the side column). -->
       <div class="xl:hidden">
-        <CalendarDayPanel :date="selectedDate" :activities="selectedActivities" :planned="plannedForSelected" />
+        <CalendarDayPanel :date="selectedDate" :activities="selectedActivities" :planned="plannedForSelected" :races="racesForSelected" />
       </div>
 
       <!-- Selected week: per-discipline progress -->
@@ -238,7 +250,7 @@ const isTriathlete = computed(() => {
 
     <!-- Right: day panel -->
     <div class="hidden xl:block xl:sticky xl:top-4 xl:self-start">
-      <CalendarDayPanel :date="selectedDate" :activities="selectedActivities" :planned="plannedForSelected" />
+      <CalendarDayPanel :date="selectedDate" :activities="selectedActivities" :planned="plannedForSelected" :races="racesForSelected" />
     </div>
   </div>
 </template>

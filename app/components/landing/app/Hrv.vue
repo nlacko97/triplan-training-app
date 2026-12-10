@@ -27,7 +27,7 @@ const pct = Math.round(((last - HRV_BASE.mean) / HRV_BASE.mean) * 100)
     <svg :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" :style="{ height: `${height}px` }">
       <rect x="0" :y="y(HRV_BASE.hi)" :width="W" :height="y(HRV_BASE.lo) - y(HRV_BASE.hi)" class="band" />
       <circle v-for="(d, i) in dots" :key="i" :cx="d.cx" :cy="d.cy" r="2.4" :class="{ low: d.low }" :style="{ transitionDelay: `${i * 0.012}s` }" />
-      <polyline :points="line" class="avg" pathLength="1" />
+      <polyline :points="line" class="avg" />
     </svg>
     <div class="leg"><span><i class="l" />7-day avg</span><span><i class="d" />daily</span><span><i class="b" />60-day normal</span></div>
   </div>
@@ -106,12 +106,11 @@ circle.low {
   stroke: var(--ap-pos);
   stroke-width: 2.2;
   vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 1.8s cubic-bezier(0.4, 0, 0.2, 1);
+  clip-path: inset(-20% 100% -20% -20%);
+  transition: clip-path 1.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .show .avg {
-  stroke-dashoffset: 0;
+  clip-path: inset(-20%);
 }
 .leg {
   display: flex;

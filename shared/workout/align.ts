@@ -1,4 +1,5 @@
 import type { ResolvedStep, TargetKind } from './resolve'
+import { HR_TARGET_MIN_SEC } from './level'
 
 /**
  * Planned steps vs. recorded laps.
@@ -197,12 +198,23 @@ function actualFor(kind: TargetKind, lap: ActualLap): number | null {
 
 export type Judgement = { verdict: Verdict; actual: number | null; deviationPct: number | null; score: number | null }
 
+/**
+ * Whether a step's target counts towards compliance. A heart-rate target on a
+ * short step (a rep or the jog between reps) is only a guide: HR lags the
+ * effort and stays high through short recoveries (`HR_TARGET_MIN_SEC`).
+ */
+export function isScored(step: ResolvedStep): boolean {
+  const t = step.target
+  if (!t) return false
+  return t.kind !== 'hr' || step.duration >= HR_TARGET_MIN_SEC
+}
+
 /** Compare a lap with a step's target band. Exported for tests and the UI. */
 export function judge(step: ResolvedStep, lap: ActualLap): Judgement {
   const t = step.target
   if (!t) return { verdict: 'none', actual: null, deviationPct: null, score: null }
   const actual = actualFor(t.kind, lap)
-  if (actual == null) return { verdict: 'none', actual: null, deviationPct: null, score: null }
+  if (actual == null || !isScored(step)) return { verdict: 'none', actual, deviationPct: null, score: null }
   const lo = t.lo * (1 - TOLERANCE)
   const hi = t.hi * (1 + TOLERANCE)
   let verdict: Verdict = 'hit'
@@ -319,7 +331,7 @@ function finish(pairs: AlignedPair[], n: number, m: number): AlignResult {
   const skipped = count('skipped')
   const extra = count('extra')
   const merged = matchedPairs.filter((p) => p.merged).length
-  const targetedPairs = pairs.filter((p) => p.step?.target && (p.kind === 'skipped' || p.verdict !== 'none'))
+  const targetedPairs = pairs.filter((p) => p.step && isScored(p.step) && (p.kind === 'skipped' || p.verdict !== 'none'))
   const hit = targetedPairs.filter((p) => p.verdict === 'hit').length
   const under = targetedPairs.filter((p) => p.verdict === 'under').length
   const over = targetedPairs.filter((p) => p.verdict === 'over').length

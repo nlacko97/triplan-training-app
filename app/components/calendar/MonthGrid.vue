@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ApiActivity, SportType } from '~~/shared/types/activity'
 import { isoToLocalDate, todayIso, formatDuration } from '~/composables/useFormat'
+import { RACE_FLAG_ICON, type DayRace } from '~/utils/races'
 
 type PlannedCell = {
   sports: SportType[]
@@ -16,17 +17,25 @@ const props = defineProps<{
   selectedDate: string | null
   /** Planned plan-sessions keyed by ISO date, for the planned↔actual overlay. */
   planned?: Record<string, PlannedCell>
+  /** Races keyed by ISO date: the cell turns accent with a flag and the name. */
+  races?: Record<string, DayRace[]>
 }>()
+
+function racesFor(iso: string): DayRace[] {
+  return props.races?.[iso] ?? []
+}
 
 function plannedFor(iso: string): PlannedCell | null {
   return props.planned?.[iso] ?? null
 }
 /** Sport-tinted ghost background/border for planned-but-not-yet-trained days. */
 function cellBg(cell: Cell): string {
+  if (racesFor(cell.iso).length) return 'var(--accent-soft)'
   if (cell.activities.length > 0 && cell.dominantSport) return sportTint(cell.dominantSport, 0.07)
   return cell.isFuture ? 'transparent' : 'rgb(var(--c-bg) / 0.4)'
 }
 function cellBorder(cell: Cell): string {
+  if (racesFor(cell.iso).length) return '1.5px solid var(--accent)'
   if (cell.activities.length > 0 && cell.dominantSport) return `1px solid ${sportTint(cell.dominantSport, 0.19)}`
   const p = plannedFor(cell.iso)
   if (p && p.done === 0) {
@@ -279,7 +288,7 @@ const cellMaxLoad = computed(() =>
               cell.activities.length > 0 ? 'md:hover:-translate-y-0.5 md:hover:shadow-sm' : '',
               cell.isToday ? 'ring-2 ring-accent' : selectedDate === cell.iso ? 'ring-2 ring-ink' : '',
             ]"
-            :aria-label="cell.iso"
+            :aria-label="racesFor(cell.iso).length ? `${cell.iso}, race: ${racesFor(cell.iso).map((r) => r.name).join(', ')}` : cell.iso"
             :aria-pressed="selectedDate === cell.iso"
             :style="{ background: cellBg(cell), border: cellBorder(cell) }"
             @click="emit('select', cell.iso)"
@@ -294,6 +303,21 @@ const cellMaxLoad = computed(() =>
                   !cell.isToday && !cell.isFuture ? 'text-mute' : '',
                 ]"
               >{{ cell.day }}</span>
+              <!-- Race day flag -->
+              <svg
+                v-if="racesFor(cell.iso).length"
+                viewBox="0 0 24 24"
+                class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                :style="{ color: 'var(--accent)' }"
+              >
+                <title>Race</title>
+                <path :d="RACE_FLAG_ICON" />
+              </svg>
               <!-- Structured workout marker: activity linked to a planned workout -->
               <svg
                 v-if="cell.activities.some((a) => a.linkedWorkoutTitle)"
@@ -312,8 +336,13 @@ const cellMaxLoad = computed(() =>
             </div>
 
             <!-- Sport icons — one per unique sport -->
-            <div class="flex-1 flex items-center justify-center py-0.5">
-              <template v-if="cell.activities.length > 0">
+            <div class="flex-1 flex items-center justify-center py-0.5 min-w-0">
+              <template v-if="racesFor(cell.iso).length && cell.activities.length === 0">
+                <span class="px-1 text-center text-[9px] sm:text-[11px] font-mono uppercase tracking-normal sm:tracking-mono font-bold leading-tight line-clamp-2 break-words" :style="{ color: 'var(--accent)' }">
+                  <span class="sm:hidden">Race</span><span class="hidden sm:inline">{{ racesFor(cell.iso)[0]!.name }}</span>
+                </span>
+              </template>
+              <template v-else-if="cell.activities.length > 0">
                 <div class="flex items-center gap-px sm:gap-0.5">
                   <svg
                     v-for="(sport, si) in cellUniqueSports(cell).slice(0, 3)"
@@ -438,6 +467,10 @@ const cellMaxLoad = computed(() =>
           </svg>
           <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2 capitalize">{{ sport }}</span>
         </div>
+        <span v-if="races && Object.keys(races).length" class="flex items-center gap-1.5">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" :style="{ color: 'var(--accent)' }" aria-hidden="true"><path :d="RACE_FLAG_ICON" /></svg>
+          <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2">race</span>
+        </span>
         <span v-if="planned" class="flex items-center gap-1.5">
           <span class="w-3.5 h-3.5 rounded border border-dashed border-mute-2/70 inline-block" />
           <span class="text-[11px] font-mono uppercase tracking-mono text-mute-2">planned</span>

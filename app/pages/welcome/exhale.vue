@@ -1,61 +1,76 @@
 <script setup lang="ts">
 /**
- * Landing design "Exhale" (Second Wind, evolved). The app's own dark UI
- * floating in a slow aurora that breathes with your recovery: calm and slow
- * on a rested morning, warm and quick after a rough night. Every card is the
- * real app's layout running on demo data.
+ * Landing design "Exhale", round 3: understanding first.
+ *
+ *   1. Hero: "Finally understand your training." beside the questions athletes
+ *      ask of their data, each answered with a chart and a plain sentence
+ *      (LandingAnswers), each linked to the Learn article behind the method.
+ *   2. Numbers vs meaning: what the watch says, what TriPlan makes of it.
+ *   3. Then the week: redrafted around what the data says and around life.
+ *   4. A short list of what else is in the app, then the close.
+ *
+ * The aurora behind the hero warms up while the "Am I recovered?" answer is
+ * open. Nothing here promises sending workouts to a Garmin watch: Garmin-only
+ * athletes don't get that until Garmin approves the Training API.
+ *
+ * `?font=funnel|geist|bricolage` swaps the display face for comparison.
  */
 import { DEMO_EVENTS, type DemoEvent } from '~/utils/landing-demo'
 import { APP_DARK } from '~/utils/landing-app'
+import type { AnswerKey } from '~/utils/landing-answers'
 
 definePageMeta({ layout: false })
+
+const FONTS = {
+  funnel: { family: 'Funnel Display', css: 'Funnel+Display:wght@300..800' },
+  geist: { family: 'Geist', css: 'Geist:wght@300..800' },
+  bricolage: { family: 'Bricolage Grotesque', css: 'Bricolage+Grotesque:opsz,wght@12..96,300..800' },
+} as const
+const route = useRoute()
+const font = computed(() => FONTS[(route.query.font as keyof typeof FONTS) in FONTS ? (route.query.font as keyof typeof FONTS) : 'funnel'])
+
 useHead({
-  title: 'Exhale · Train with your recovery, not against it',
-  link: [
+  title: 'TriPlan · Finally understand your training',
+  meta: [{ name: 'description', content: 'TriPlan turns your Garmin data into clear answers: are you getting fitter, are you recovered, did that session work. Then it plans your week around them. Free during the beta.' }],
+  link: computed(() => [
     { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-    { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap' },
-  ],
+    { rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=${font.value.css}&display=swap` },
+  ]),
 })
 
-/* recovery state: auto-breathes between a good and a bad morning until touched */
-const strained = ref(false)
-const touched = ref(false)
-function setState(v: boolean) {
-  touched.value = true
-  strained.value = v
-}
+const question = ref<AnswerKey>('fitter')
+const warm = computed(() => question.value === 'recovered')
 
 /* aurora */
 const canvas = ref<HTMLCanvasElement | null>(null)
 let raf = 0
-let cycle: ReturnType<typeof setInterval> | undefined
+let onResize: (() => void) | undefined
 function aurora(reduce: boolean) {
   const c = canvas.value
   if (!c) return
   const ctx = c.getContext('2d')!
-  const resize = () => {
+  onResize = () => {
     c.width = Math.round(c.clientWidth / 3)
     c.height = Math.round(c.clientHeight / 3)
   }
-  resize()
-  window.addEventListener('resize', resize)
+  onResize()
+  window.addEventListener('resize', onResize)
   const calm = [[47, 165, 138], [61, 127, 184], [88, 178, 120], [40, 90, 130]]
-  const hot = [[255, 84, 66], [232, 146, 56], [196, 58, 85], [150, 60, 40]]
+  const hot = [[232, 146, 56], [255, 110, 70], [196, 90, 70], [150, 70, 40]]
   let mix = 0
   let phase = 0
   let prev = performance.now()
   const blobs = [
     { x: 0.2, y: 0.3, r: 0.55, sx: 0.07, sy: 0.05 },
-    { x: 0.75, y: 0.25, r: 0.5, sx: 0.05, sy: 0.08 },
-    { x: 0.55, y: 0.8, r: 0.6, sx: 0.06, sy: 0.04 },
+    { x: 0.8, y: 0.25, r: 0.5, sx: 0.05, sy: 0.08 },
+    { x: 0.6, y: 0.85, r: 0.6, sx: 0.06, sy: 0.04 },
     { x: 0.1, y: 0.85, r: 0.45, sx: 0.04, sy: 0.07 },
   ]
   const frame = (now: number) => {
     const dt = Math.min(64, now - prev) / 1000
     prev = now
-    mix += ((strained.value ? 1 : 0) - mix) * Math.min(1, dt * 1.2)
-    // ~6 breaths a minute rested, ~16 strained
-    phase += dt * (2 * Math.PI) * (0.1 + mix * 0.17)
+    mix += ((warm.value ? 1 : 0) - mix) * Math.min(1, dt * 1.2)
+    phase += dt * (2 * Math.PI) * 0.1
     const breath = 0.5 + 0.5 * Math.sin(phase)
     const t = now / 1000
     ctx.fillStyle = '#0b0a09'
@@ -67,98 +82,87 @@ function aurora(reduce: boolean) {
       const y = (b.y + Math.cos(t * b.sy + i * 2) * 0.1) * c.height
       const r = b.r * Math.max(c.width, c.height) * (0.75 + breath * 0.3)
       const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-      g.addColorStop(0, `rgba(${col.join(',')},${0.22 + breath * 0.12})`)
+      g.addColorStop(0, `rgba(${col.join(',')},${0.2 + breath * 0.1})`)
       g.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = g
       ctx.fillRect(0, 0, c.width, c.height)
     })
     ctx.globalCompositeOperation = 'source-over'
-    root.value?.style.setProperty('--breath', (0.94 + breath * 0.12).toFixed(3))
     if (!reduce) raf = requestAnimationFrame(frame)
   }
   frame(performance.now())
 }
-const root = ref<HTMLElement | null>(null)
 
-/* tilt the phone toward the pointer */
-const tilt = ref({ x: 0, y: 0 })
-function onMove(e: PointerEvent) {
-  if (e.pointerType !== 'mouse') return
-  tilt.value = { x: (e.clientX / innerWidth - 0.5) * 10, y: (e.clientY / innerHeight - 0.5) * -8 }
-}
-
-/* the rest of the product, briefly */
-const MORE = [
-  ['On your wrist', 'Structured workouts go straight to your Garmin, with targets in watts, pace or heart rate.'],
-  ['It remembers', 'Injuries, races, what works for you. The coach keeps a notebook you can read and edit.'],
-  ['Runs, rides, tris', 'Built for triathlon, at home with runners and cyclists too.'],
+/* numbers vs meaning */
+const MEANING = [
+  { watch: 'HRV 52 ms', tag: 'Unbalanced', says: 'Three mornings under your own normal, since your biggest week of the block. Thursday’s intervals move to Saturday.' },
+  { watch: '5:28 /km', tag: 'Avg HR 145', says: 'At this heart rate you ran 5:52 in May. That’s 24 seconds per kilometre of real fitness.' },
+  { watch: 'Training effect 3.4', tag: 'Threshold', says: 'All three reps on target and the last one fastest. You’re ready for 4×1k next week.' },
 ] as const
 
 /* week */
-const event = ref<DemoEvent['key']>('travel')
+const event = ref<DemoEvent['key']>('lowhrv')
 const accepted = ref(false)
 watch(event, () => (accepted.value = false))
 const trigger = computed(() => DEMO_EVENTS.find((e) => e.key === event.value)!.trigger)
 
-onMounted(() => {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  aurora(reduce)
-  cycle = setInterval(() => {
-    if (!touched.value) strained.value = !strained.value
-  }, 7000)
-})
+/* the rest of the app, briefly */
+const MORE = [
+  { t: 'Race day, planned', d: 'Targets for your course, predicted splits and a fuel plan.' },
+  { t: 'Workouts you can write', d: 'Type a session like a coach would. TriPlan checks it.' },
+  { t: 'Friends', d: 'See each other’s sessions. Never each other’s health data.' },
+  { t: '100+ explainers', d: 'Every number in the app links to what it means and the research behind it.', to: '/learn' },
+] as const
+
+onMounted(() => aurora(window.matchMedia('(prefers-reduced-motion: reduce)').matches))
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
-  clearInterval(cycle)
+  if (onResize) window.removeEventListener('resize', onResize)
 })
 </script>
 
 <template>
-  <div ref="root" class="ex" :style="APP_DARK" @pointermove="onMove">
+  <div class="ex" :class="{ warm }" :style="[APP_DARK, { '--display': `'${font.family}', 'Sora', system-ui, sans-serif` }]">
     <header class="ex-bar">
-      <NuxtLink to="/welcome" class="ex-logo"><i class="ex-breathe" />Exhale</NuxtLink>
+      <NuxtLink to="/welcome" class="ex-logo"><i />TriPlan</NuxtLink>
       <nav>
         <NuxtLink to="/login">Sign in</NuxtLink>
         <NuxtLink to="/register" class="ex-btn ex-btn--sm">Request access</NuxtLink>
       </nav>
     </header>
 
-    <section class="ex-hero" :class="{ hot: strained }">
+    <section class="ex-hero">
       <canvas ref="canvas" class="ex-aurora" aria-hidden="true" />
       <div class="ex-hero-copy">
-        <p class="ex-k">AI coaching for swim, bike and run</p>
-        <h1>Train with your recovery,<br /><em>not against it.</em></h1>
-        <p class="ex-lede">Every morning the coach reads your HRV, sleep and last session, then shapes today around them. Hard when you’re ready. Easy when you’re not. Always with your OK.</p>
-        <div class="ex-state" role="group" aria-label="Recovery state">
-          <button :class="{ on: !strained }" @click="setState(false)"><i />Rested morning</button>
-          <button :class="{ on: strained }" @click="setState(true)"><i />Rough night</button>
-        </div>
+        <h1>Finally understand <em>your training.</em></h1>
+        <p class="ex-lede">TriPlan turns the numbers from your Garmin into answers: are you getting fitter, are you recovered, did that session work. Then it plans your week around them, and around your life.</p>
         <div class="ex-cta">
           <NuxtLink to="/register" class="ex-btn">Request access</NuxtLink>
-          <span>Free during the beta · Garmin or intervals.icu</span>
+          <span>Free during the beta</span>
         </div>
       </div>
-      <div class="ex-phone-wrap">
-        <div class="ex-phone" :style="{ transform: `perspective(1200px) rotateY(${tilt.x - 8}deg) rotateX(${tilt.y + 4}deg)` }">
-          <div class="ex-notch" />
-          <div class="ex-screen">
-            <p class="ex-scr-k">Week 2 of 37 · Base <b>● this week</b></p>
-            <p class="ex-scr-h">Block B, week 1</p>
-            <LandingAppToday :strained="strained" stack />
-          </div>
-        </div>
-        <div class="ex-halo ex-breathe" />
-      </div>
+      <LandingAnswers v-model="question" class="ex-answers" />
     </section>
 
     <section class="ex-sec">
-      <LandingReveal class="ex-head">
-        <p class="ex-k">The week</p>
-        <h2>Life moves.<br /><em>Your week moves with it.</em></h2>
-        <p class="ex-body">Tell the coach what’s coming, or let your watch tell it. It redrafts the week with the same rules a good coach uses: hard days never back to back, quality kept, volume trimmed when stress rises. You accept the draft, or you don’t.</p>
-      </LandingReveal>
-      <div class="ex-evs" role="group" aria-label="What happened">
-        <button v-for="e in DEMO_EVENTS" :key="e.key" :class="{ on: event === e.key }" @click="event = e.key">{{ e.label }}</button>
+      <h2>Your watch gives you numbers. <em>TriPlan tells you what they mean.</em></h2>
+      <ul class="ex-mean">
+        <li v-for="m in MEANING" :key="m.watch">
+          <div class="ex-watch">
+            <b>{{ m.watch }}</b>
+            <span>{{ m.tag }}</span>
+          </div>
+          <span class="ex-arrow" aria-hidden="true">→</span>
+          <p>{{ m.says }}</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="ex-sec">
+      <h2>Then a week <em>that fits your life.</em></h2>
+      <p class="ex-body">Every Sunday TriPlan drafts next week from what your data says. A bad night, a work trip, a crushed Thursday: tell it, and it redrafts with the rules a good coach uses. Nothing changes until you accept.</p>
+      <div class="ex-evs" role="group" aria-label="What happened this week">
+        <button v-for="e in DEMO_EVENTS" :key="e.key" :class="{ on: event === e.key }" :aria-pressed="event === e.key" @click="event = e.key">{{ e.label }}</button>
       </div>
       <p class="ex-trigger">{{ trigger }}</p>
       <div class="ex-week">
@@ -168,67 +172,39 @@ onBeforeUnmount(() => {
     </section>
 
     <section class="ex-sec">
-      <LandingReveal class="ex-head">
-        <p class="ex-k">Every session</p>
-        <h2>Read back to you,<br /><em>rep by rep.</em></h2>
-        <p class="ex-body">Drag through the ride. The coach finds the reps on its own, checks them against the plan and tells you if they held: power, heart rate, drift, time in zone.</p>
-      </LandingReveal>
-      <LandingReveal v-slot="{ shown }" class="ex-analysis">
-        <div class="ex-debrief">
-          <small>Coach debrief</small>
-          <p>“Threshold 3×12′ held together. Rep 3 within 2 W of rep 1, heart rate drift 3.1%. That’s ready for 3×15′ next week.”</p>
-        </div>
-        <LandingAppTelemetry glow class="ex-tel" />
-        <LandingAppZones :show="shown" class="ex-zones" />
-      </LandingReveal>
-    </section>
-
-    <section class="ex-sec ex-rec">
-      <LandingReveal class="ex-head">
-        <p class="ex-k">Recovery</p>
-        <h2>Measured against<br /><em>you, not an average.</em></h2>
-        <p class="ex-body">HRV is compared with your own 60-day normal, alongside sleep, resting heart rate and Body Battery. When the numbers sag for a few days in a row, the coach notices before you do.</p>
-      </LandingReveal>
-      <LandingReveal v-slot="{ shown }" class="ex-rec-grid">
-        <div class="ex-ring-card">
-          <LandingAppRing :strained="shown && strained" :size="200" />
-          <button class="ex-flip" @click="setState(!strained)">{{ strained ? 'Show a rested morning' : 'Show a rough night' }}</button>
-        </div>
-        <LandingAppHrv :show="shown" />
-      </LandingReveal>
-    </section>
-
-    <section class="ex-sec">
-      <div class="ex-more">
-        <LandingReveal v-for="(f, i) in MORE" :key="f[0]" class="ex-more-c" :style="{ transitionDelay: `${i * 0.1}s` }">
-          <b>{{ f[0] }}</b>
-          <p>{{ f[1] }}</p>
-        </LandingReveal>
-      </div>
+      <h2>Also in TriPlan</h2>
+      <ul class="ex-more">
+        <li v-for="f in MORE" :key="f.t">
+          <NuxtLink v-if="'to' in f" :to="f.to"><b>{{ f.t }} →</b></NuxtLink>
+          <b v-else>{{ f.t }}</b>
+          <p>{{ f.d }}</p>
+        </li>
+      </ul>
     </section>
 
     <section class="ex-end">
-      <div class="ex-breath ex-breathe" />
-      <h2>Breathe in.<br /><em>Then train.</em></h2>
+      <h2>See what your training <em>is really doing.</em></h2>
       <NuxtLink to="/register" class="ex-btn">Request access</NuxtLink>
     </section>
 
     <footer class="ex-foot">
-      <span>Exhale · a working name for TriPlan</span>
-      <nav><NuxtLink to="/privacy">Privacy</NuxtLink><NuxtLink to="/terms">Terms</NuxtLink><NuxtLink to="/legal">Legal</NuxtLink></nav>
+      <span>© TriPlan</span>
+      <nav><NuxtLink to="/learn">Learn</NuxtLink><NuxtLink to="/privacy">Privacy</NuxtLink><NuxtLink to="/terms">Terms</NuxtLink><NuxtLink to="/legal">Legal</NuxtLink></nav>
     </footer>
   </div>
 </template>
 
 <style scoped>
 .ex {
-  --serif: 'Instrument Serif', Georgia, serif;
   --hi: #5fd3b0;
   min-height: 100vh;
   background: #0b0a09;
   color: var(--ap-ink);
   font-family: 'Sora', system-ui, sans-serif;
   overflow-x: clip;
+}
+.ex.warm {
+  --hi: #f0a050;
 }
 .ex-bar {
   position: absolute;
@@ -245,11 +221,10 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--serif);
-  font-size: 26px;
-}
-.ex-breathe {
-  transform: scale(var(--breath, 1));
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: -0.02em;
 }
 .ex-logo i {
   width: 14px;
@@ -257,6 +232,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: radial-gradient(circle, #fff 0, var(--hi) 60%, transparent 70%);
   box-shadow: 0 0 18px var(--hi);
+  transition: box-shadow 1.2s;
 }
 .ex-bar nav {
   display: flex;
@@ -266,12 +242,12 @@ onBeforeUnmount(() => {
 }
 .ex-btn {
   display: inline-flex;
-  padding: 13px 24px;
+  padding: 14px 26px;
   border-radius: 99px;
   background: var(--ap-ink);
   color: #0b0a09;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 16px;
   transition:
     transform 0.25s,
     box-shadow 0.25s;
@@ -280,22 +256,26 @@ onBeforeUnmount(() => {
   transform: translateY(-2px);
   box-shadow: 0 10px 40px -8px var(--hi);
 }
+.ex-btn:focus-visible,
+.ex-evs button:focus-visible,
+.ex-more a:focus-visible {
+  outline: 2px solid var(--hi);
+  outline-offset: 3px;
+}
 .ex-btn--sm {
   padding: 8px 16px;
   font-size: 13px;
 }
 
+/* hero */
 .ex-hero {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
-  gap: 40px;
+  gap: clamp(32px, 4vw, 64px);
   min-height: 100vh;
-  padding: 110px clamp(16px, 5vw, 72px) 70px;
-}
-.ex-hero.hot {
-  --hi: #ff7a5c;
+  padding: 120px clamp(16px, 5vw, 72px) 80px;
 }
 .ex-aurora {
   position: absolute;
@@ -312,77 +292,41 @@ onBeforeUnmount(() => {
   background: linear-gradient(transparent, #0b0a09);
 }
 .ex-hero-copy,
-.ex-phone-wrap {
+.ex-answers {
   position: relative;
   z-index: 2;
 }
-.ex-k {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ap-mute);
-}
 h1,
 h2 {
-  font-family: var(--serif);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 0.98;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 h1 {
-  margin: 18px 0 22px;
-  font-size: clamp(48px, 7vw, 104px);
+  font-size: clamp(48px, 6.4vw, 96px);
+  line-height: 0.98;
 }
 h2 {
-  margin: 12px 0 18px;
-  font-size: clamp(40px, 5vw, 72px);
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.04;
+  max-width: 900px;
 }
 h1 em,
 h2 em {
+  display: block;
+  font-style: normal;
+  font-weight: 400;
   color: var(--hi);
   transition: color 1.2s;
 }
 .ex-lede {
   max-width: 520px;
-  font-size: 17px;
+  margin: 26px 0 34px;
+  font-size: 18px;
   line-height: 1.6;
   color: var(--ap-ink2);
-}
-.ex-state {
-  display: inline-flex;
-  gap: 4px;
-  margin: 28px 0 30px;
-  padding: 4px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
-}
-.ex-state button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
-  border-radius: 99px;
-  font-size: 13px;
-  color: var(--ap-mute);
-  transition:
-    background 0.4s,
-    color 0.4s;
-}
-.ex-state button i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #5fd3b0;
-}
-.ex-state button:last-child i {
-  background: #ff7a5c;
-}
-.ex-state button.on {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--ap-ink);
 }
 .ex-cta {
   display: flex;
@@ -391,93 +335,74 @@ h2 em {
   gap: 18px;
 }
 .ex-cta span {
-  font-size: 13px;
-  color: var(--ap-mute);
-}
-.ex-phone-wrap {
-  display: flex;
-  justify-content: center;
-}
-.ex-phone {
-  position: relative;
-  z-index: 2;
-  width: 360px;
-  max-width: 100%;
-  padding: 14px;
-  border-radius: 48px;
-  background: #1a1916;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
-    0 40px 120px -30px rgba(0, 0, 0, 0.9),
-    0 0 80px -20px var(--hi);
-  transition:
-    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 1.2s;
-}
-.ex-notch {
-  width: 96px;
-  height: 26px;
-  margin: 2px auto 8px;
-  border-radius: 99px;
-  background: #000;
-}
-.ex-screen {
-  padding: 6px 4px 8px;
-  border-radius: 36px;
-  background: var(--ap-bg);
-  overflow: hidden;
-}
-.ex-scr-k {
-  margin: 10px 14px 2px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ap-mute);
-}
-.ex-scr-k b {
-  color: var(--ap-accent);
-  font-weight: 400;
-}
-.ex-scr-h {
-  margin: 0 14px 12px;
-  font-family: 'Anybody', sans-serif;
-  font-variation-settings: 'wdth' 90;
-  font-weight: 800;
-  font-size: 22px;
-  letter-spacing: -0.02em;
-}
-.ex-screen :deep(.ap-today) {
-  border-radius: 26px;
-  padding: 18px 16px;
-}
-.ex-halo {
-  position: absolute;
-  inset: 8% 0;
-  z-index: 1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--hi) 30%, transparent), transparent);
-  filter: blur(20px);
+  font-size: 15px;
+  color: var(--ap-ink2);
 }
 
+/* sections */
 .ex-sec {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 120px clamp(16px, 4vw, 40px) 0;
-}
-.ex-head {
-  max-width: 640px;
+  padding: 140px clamp(16px, 4vw, 40px) 0;
 }
 .ex-body {
-  font-size: 16px;
+  max-width: 640px;
+  margin: 22px 0 0;
+  font-size: 17px;
   line-height: 1.65;
   color: var(--ap-ink2);
 }
+
+/* numbers vs meaning */
+.ex-mean {
+  display: grid;
+  gap: 0;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ap-line);
+}
+.ex-mean li {
+  display: grid;
+  grid-template-columns: 260px 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 30px 0;
+  border-bottom: 1px solid var(--ap-line);
+}
+.ex-watch {
+  display: grid;
+  gap: 4px;
+}
+.ex-watch b {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 22px;
+  color: var(--ap-mute);
+}
+.ex-watch span {
+  font-size: 15px;
+  color: var(--ap-mute);
+}
+.ex-arrow {
+  font-size: 28px;
+  color: var(--hi);
+}
+.ex-mean p {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(20px, 2.1vw, 28px);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+
+/* week */
 .ex-evs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 30px;
+  margin-top: 34px;
 }
 .ex-evs button {
   padding: 10px 18px;
@@ -491,20 +416,17 @@ h2 em {
   border-color: var(--hi);
   color: var(--ap-ink);
   background: color-mix(in srgb, var(--hi) 12%, transparent);
-  box-shadow: 0 0 24px -6px var(--hi);
 }
 .ex-trigger {
-  margin: 14px 0 22px;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 22px;
-  color: var(--ap-mute);
+  margin: 16px 0 24px;
+  font-size: 18px;
+  color: var(--ap-ink2);
 }
 .ex-week {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 22px;
-  align-items: start;
+  align-items: center;
 }
 .ex-board {
   --ap-hi: var(--hi);
@@ -517,101 +439,41 @@ h2 em {
 .ex-chat {
   min-height: 320px;
 }
-.ex-analysis {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 20px;
-  margin-top: 40px;
-}
-.ex-debrief {
-  grid-column: 1 / -1;
-  padding: 22px 26px;
-  border-radius: 22px;
-  background: linear-gradient(120deg, color-mix(in srgb, var(--hi) 14%, var(--ap-card)), var(--ap-card));
-  border: 1px solid var(--ap-line);
-}
-.ex-debrief small {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ap-mute);
-}
-.ex-debrief p {
-  margin: 8px 0 0;
-  font-family: var(--serif);
-  font-size: clamp(22px, 2.6vw, 30px);
-  line-height: 1.25;
-}
-.ex-rec-grid {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 20px;
-  margin-top: 40px;
-}
-.ex-ring-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 24px;
-  border-radius: 22px;
-  background: var(--ap-card);
-  border: 1px solid var(--ap-line);
-}
-.ex-flip {
-  font-size: 12px;
-  color: var(--ap-mute);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+
+/* more */
 .ex-more {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  margin: 36px 0 0;
+  padding: 26px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--ap-line);
 }
-.ex-more-c {
-  padding: 26px;
-  border-radius: 22px;
-  border: 1px solid var(--ap-line);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.04), transparent);
+.ex-more b {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 21px;
+  letter-spacing: -0.02em;
 }
-.ex-more-c b {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: 28px;
+.ex-more a:hover b {
+  color: var(--hi);
 }
-.ex-more-c p {
+.ex-more p {
   margin: 8px 0 0;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.55;
   color: var(--ap-ink2);
 }
+
+/* end */
 .ex-end {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 160px 16px 140px;
+  gap: 34px;
+  padding: 170px 16px 150px;
   text-align: center;
-}
-.ex-breath {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 460px;
-  height: 460px;
-  margin: -230px 0 0 -230px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--hi) 26%, transparent), transparent);
-}
-.ex-end h2 {
-  position: relative;
-  margin-bottom: 30px;
-}
-.ex-end .ex-btn {
-  position: relative;
 }
 .ex-foot {
   display: flex;
@@ -620,7 +482,7 @@ h2 em {
   gap: 12px;
   padding: 26px clamp(16px, 4vw, 48px);
   border-top: 1px solid var(--ap-line);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ap-mute);
 }
 .ex-foot nav {
@@ -628,41 +490,46 @@ h2 em {
   gap: 18px;
 }
 
+@media (max-width: 1080px) {
+  .ex-more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 960px) {
   .ex-hero {
     grid-template-columns: minmax(0, 1fr);
-    padding-top: 96px;
+    min-height: 0;
+    padding-top: 100px;
   }
-  .ex-week,
-  .ex-analysis,
-  .ex-rec-grid {
+  .ex-week {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ex-more {
+  .ex-mean li {
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 24px 0;
+  }
+  .ex-arrow {
+    display: none;
   }
 }
 @media (max-width: 560px) {
-  .ex-bar nav a:first-child {
+  .ex-bar nav a:not(.ex-btn) {
     display: none;
   }
-  .ex-phone {
-    width: 100%;
-    border-radius: 40px;
-    padding: 10px;
+  .ex-lede {
+    font-size: 17px;
+    margin: 20px 0 26px;
   }
   .ex-sec {
-    padding-top: 90px;
+    padding-top: 100px;
   }
-  .ex-breath {
-    width: 320px;
-    height: 320px;
-    margin: -160px 0 0 -160px;
+  .ex-more {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ex-phone {
-    transform: none !important;
+  .ex-end {
+    padding: 110px 16px 100px;
   }
 }
 </style>

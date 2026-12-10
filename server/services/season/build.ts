@@ -1,5 +1,5 @@
 import { addDays, isoDate, parseISO } from '../plan/date'
-import { plannedLoadByDay, projectionBasisLabel, projectRaceFitness, type ProjectionResult } from '../insights/projection'
+import { outlineWeekLoads, plannedLoadByDay, projectionBasisLabel, projectRaceFitness, type ProjectionResult } from '../insights/projection'
 import {
   buildFitnessSeries,
   fitnessInputsFromRows,
@@ -427,6 +427,7 @@ export function buildSeason(input: BuildSeasonInput): SeasonResponse {
         lpm,
       ),
       planWindow: plan ? { startDate: plan.startDate, endDate: plan.endDate } : null,
+      outlineLoadByWeek: plan ? outlineWeekLoads(plan.startDate, input.planWeeks, lpm) : null,
       race: target ? { date: target.date, priority: target.priority ?? null } : null,
     })
     for (const p of projection.points) fitnessByDay.set(p.date, p)

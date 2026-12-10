@@ -8,11 +8,13 @@
  */
 import type { HealthDay, HealthDaysResponse } from '~~/shared/health'
 import { readinessState } from '~/composables/useReadiness'
-import { dateParts, fmtNum, fmtSigned, fmtSleepH, SPORT_LABEL, SPORT_VAR, statusColor } from './healthFormat'
+import { BAND_COLOR, bandTitle, dateParts, fmtNum, fmtSleepH, sleepSignal, SPORT_LABEL, SPORT_VAR } from './healthFormat'
+import { BAND_LABEL } from '~~/shared/healthBands'
 import { todayIso, addDays } from '~/composables/useFormat'
 
 const api = useApi()
 const PAGE = 45
+const LEGEND = ['high', 'good', 'low', 'warn'] as const
 
 type RangeKey = '30' | '90' | '365' | 'all'
 const range = ref<RangeKey>('30')
@@ -158,6 +160,12 @@ function stateOf(d: HealthDay) {
         <div class="text-[12px] text-mute">
           {{ rangeLabel }} · {{ withData }} of {{ days.length }} days with a record
         </div>
+        <div class="flex items-center gap-x-3 gap-y-1 flex-wrap mt-1.5 text-[11px] text-mute" data-testid="band-legend">
+          <span v-for="b in LEGEND" :key="b" class="inline-flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full" :style="{ background: BAND_COLOR[b] }" />{{ BAND_LABEL[b] }}
+          </span>
+          <span class="text-mute-2">vs your last 60 days</span>
+        </div>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <div class="inline-flex p-0.5 rounded-card-tight border border-line bg-card" role="tablist" aria-label="Log range">
@@ -251,8 +259,8 @@ function stateOf(d: HealthDay) {
                         {{ fmtNum(it.day.hrv, 0) }}
                         <span
                           class="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle"
-                          :style="{ background: statusColor(it.day.refs.hrv.status) }"
-                          :title="it.day.refs.hrv.deltaPct !== null ? `${fmtSigned(it.day.refs.hrv.deltaPct, 1)}% vs 60-day baseline` : 'No baseline yet'"
+                          :style="{ background: BAND_COLOR[it.day.refs.hrv.band] }"
+                          :title="bandTitle(it.day.refs.hrv)"
                         />
                       </template>
                       <span v-else class="text-mute-2/60">·</span>
@@ -262,8 +270,8 @@ function stateOf(d: HealthDay) {
                         {{ fmtNum(it.day.rhr, 0) }}
                         <span
                           class="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle"
-                          :style="{ background: statusColor(it.day.refs.rhr.status, true) }"
-                          :title="it.day.refs.rhr.deltaPct !== null ? `${fmtSigned(it.day.refs.rhr.deltaPct, 1)}% vs 60-day baseline` : 'No baseline yet'"
+                          :style="{ background: BAND_COLOR[it.day.refs.rhr.band] }"
+                          :title="bandTitle(it.day.refs.rhr)"
                         />
                       </template>
                       <span v-else class="text-mute-2/60">·</span>
@@ -272,6 +280,11 @@ function stateOf(d: HealthDay) {
                       <template v-if="it.day.sleepSec !== null">
                         <span :class="it.day.sleepSec < 6.5 * 3600 && 'text-warn'">{{ fmtSleepH(it.day.sleepSec) }}</span>
                         <span v-if="it.day.sleepScore !== null" class="text-mute-2 ml-1.5 text-[11px]">{{ fmtNum(it.day.sleepScore, 0) }}</span>
+                        <span
+                          class="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle"
+                          :style="{ background: BAND_COLOR[sleepSignal(it.day).band] }"
+                          :title="sleepSignal(it.day).title"
+                        />
                       </template>
                       <span v-else class="text-mute-2/60">·</span>
                     </td>
@@ -341,21 +354,21 @@ function stateOf(d: HealthDay) {
                 <div>
                   <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2">HRV</div>
                   <div class="font-mono text-[14px] tnum">
-                    <template v-if="it.day.hrv !== null">{{ fmtNum(it.day.hrv, 0) }}<span class="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle" :style="{ background: statusColor(it.day.refs.hrv.status) }" /></template>
+                    <template v-if="it.day.hrv !== null">{{ fmtNum(it.day.hrv, 0) }}<span class="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle" :style="{ background: BAND_COLOR[it.day.refs.hrv.band] }" :title="bandTitle(it.day.refs.hrv)" /></template>
                     <span v-else class="text-mute-2/60">·</span>
                   </div>
                 </div>
                 <div>
                   <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2">RHR</div>
                   <div class="font-mono text-[14px] tnum">
-                    <template v-if="it.day.rhr !== null">{{ fmtNum(it.day.rhr, 0) }}<span class="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle" :style="{ background: statusColor(it.day.refs.rhr.status, true) }" /></template>
+                    <template v-if="it.day.rhr !== null">{{ fmtNum(it.day.rhr, 0) }}<span class="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle" :style="{ background: BAND_COLOR[it.day.refs.rhr.band] }" :title="bandTitle(it.day.refs.rhr)" /></template>
                     <span v-else class="text-mute-2/60">·</span>
                   </div>
                 </div>
                 <div>
                   <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2">Sleep</div>
-                  <div class="font-mono text-[14px] tnum" :class="it.day.sleepSec !== null && it.day.sleepSec < 6.5 * 3600 && 'text-warn'">
-                    <template v-if="it.day.sleepSec !== null">{{ fmtSleepH(it.day.sleepSec) }}</template>
+                  <div class="font-mono text-[14px] tnum">
+                    <template v-if="it.day.sleepSec !== null"><span :class="it.day.sleepSec < 6.5 * 3600 && 'text-warn'">{{ fmtSleepH(it.day.sleepSec) }}</span><span class="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle" :style="{ background: BAND_COLOR[sleepSignal(it.day).band] }" :title="sleepSignal(it.day).title" /></template>
                     <span v-else class="text-mute-2/60">·</span>
                   </div>
                 </div>

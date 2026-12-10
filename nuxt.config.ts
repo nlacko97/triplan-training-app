@@ -23,7 +23,9 @@ export default defineNuxtConfig({
     experimental: {
       tasks: true,
     },
-    scheduledTasks: {
+    // DISABLE_CRON=1 (read when `nuxt dev` / `nuxt build` starts) turns every schedule
+    // off: once production runs the jobs, a laptop must not sync, brief or push too.
+    scheduledTasks: process.env.DISABLE_CRON === '1' ? {} : {
       // Every 30 minutes, pull activities + wellness for connected users.
       '*/30 * * * *': ['sync:intervals-icu'],
       // Garmin Connect (Personal API, pull), offset from the intervals sync.

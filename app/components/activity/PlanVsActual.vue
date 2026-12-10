@@ -8,12 +8,19 @@
  *
  * Alignment (shared/workout/align.ts) copes with manual lap presses, skipped
  * steps and trailing laps; the notes say what it had to do.
+ *
+ * Every column is drawn as a fraction of the athlete's threshold for its own
+ * target type, so a pace rep and the heart-rate jog after it share one axis
+ * (a threshold rep ~100 %, a Z1 jog well below). Scaling everything to the
+ * type with the most planned time put pace reps at a default height under
+ * the jogs' HR bands, which read as upside down.
  */
 import type { SportType } from '~~/shared/types/activity'
 import type { ReplayLap } from '~~/server/services/replay/types'
 import type { ApiLinkedPlanned } from '~~/shared/schemas/workouts'
 import {
   alignWorkout,
+  isScored,
   toActualLaps,
   type AlignedPair,
   type Verdict,
@@ -78,35 +85,59 @@ function signed(n: number, dp = 0): string {
 }
 
 /* ── chart geometry ── */
-const stepPairs = computed(() => result.value.pairs.filter((p) => p.step))
 const totalSec = computed(() => props.planned.timeline.reduce((a, s) => a + s.duration, 0) || 1)
 
-/** The target dimension most steps use; the chart scales to it. */
+/** The one target type of the workout (for "slower" / "below"), or null when steps mix types. */
 const kind = computed<TargetKind | null>(() => {
-  const n: Record<string, number> = {}
-  for (const s of props.planned.timeline) if (s.target) n[s.target.kind] = (n[s.target.kind] ?? 0) + s.duration
-  const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0]
-  return (best?.[0] as TargetKind | undefined) ?? null
+  const kinds = new Set(props.planned.timeline.flatMap((s) => (s.target ? [s.target.kind] : [])))
+  return kinds.size === 1 ? [...kinds][0]! : null
 })
+const underWord = computed(() => (kind.value === 'pace' ? 'Slower' : kind.value ? 'Below' : 'Easier'))
+const overWord = computed(() => (kind.value === 'pace' ? 'Faster' : kind.value ? 'Above' : 'Harder'))
+const hasGuides = computed(() => props.planned.timeline.some((s) => s.target && !isScored(s)))
 
-/** Displayed band: a runaway top zone (999 % FTP) is capped. */
+function thresholdOf(s: ResolvedStep): number | null {
+  const k = s.target?.kind
+  const v = k ? props.planned.thresholds?.[k] : null
+  return v && v > 0 ? v : null
+}
+
+/** The target band as fractions of threshold. Zone 1 has no floor (drawn from 60 % of its top); a runaway top zone is capped. */
 function shownBand(s: ResolvedStep): { lo: number; hi: number } | null {
-  if (!s.target || s.target.kind !== kind.value) return null
-  let { lo, hi } = s.target
-  if (hi > lo * 1.8 && lo > 0) hi = lo * 1.25
+  const thr = thresholdOf(s)
+  if (!s.target || !thr) return null
+  let lo = s.target.lo / thr
+  let hi = s.target.hi / thr
+  if (lo <= 0) lo = hi * 0.6
+  if (hi > lo * 1.8) hi = lo * 1.25
   return { lo, hi }
+}
+function shownActual(p: AlignedPair): number | null {
+  const thr = p.step ? thresholdOf(p.step) : null
+  return p.actual != null && thr ? p.actual / thr : null
+}
+/** Height of the planned block: the band's middle, else the resolved intensity (max efforts), else none. */
+function blockLevel(s: ResolvedStep): number | null {
+  const b = shownBand(s)
+  if (b) return (b.lo + b.hi) / 2
+  return s.intensity ? (s.intensity.start + s.intensity.end) / 2 : null
 }
 
 const scale = computed(() => {
   const vals: number[] = []
-  for (const p of stepPairs.value) {
-    const b = p.step ? shownBand(p.step) : null
-    if (b) vals.push(b.hi, b.lo || b.hi * 0.6)
-    if (p.actual != null && p.step?.target?.kind === kind.value) vals.push(p.actual)
+  for (const p of result.value.pairs) {
+    if (!p.step) continue
+    const b = shownBand(p.step)
+    if (b) vals.push(b.lo, b.hi)
+    const lvl = blockLevel(p.step)
+    if (lvl != null) vals.push(lvl)
+    const a = shownActual(p)
+    if (a != null) vals.push(a)
   }
-  if (!vals.length) return { min: 0, max: 1 }
-  const hi = Math.max(...vals)
-  const lo = Math.min(...vals.filter((v) => v > 0))
+  const pos = vals.filter((v) => v > 0)
+  if (!pos.length) return { min: 0, max: 1 }
+  const hi = Math.max(...pos)
+  const lo = Math.min(...pos)
   const max = hi * 1.08
   // Power starts at zero (like the builder); pace and heart rate would be a flat wall, so they float.
   const min = kind.value === 'power' ? 0 : Math.max(0, lo - (hi - lo) * 0.45 - hi * 0.04)
@@ -135,18 +166,18 @@ const cols = computed<Col[]>(() =>
     const s = pair.step
     if (!s) return []
     const band = shownBand(s)
-    const mark = pair.actual != null && s.target?.kind === kind.value ? pos(pair.actual) : null
-    const mid = band ? pos((band.lo + band.hi) / 2) : 22
+    const actual = shownActual(pair)
+    const level = blockLevel(s)
     return [
       {
         idx,
         pair,
         left: (s.start / totalSec.value) * 100,
         width: (s.duration / totalSec.value) * 100,
-        block: mid,
-        bandLo: band ? pos(band.lo || band.hi * 0.6) : null,
-        bandH: band ? Math.max(pos(band.hi) - pos(band.lo || band.hi * 0.6), 3.5) : null,
-        mark,
+        block: level != null ? pos(level) : 22,
+        bandLo: band ? pos(band.lo) : null,
+        bandH: band ? Math.max(pos(band.hi) - pos(band.lo), 3.5) : null,
+        mark: actual != null ? pos(actual) : null,
         color: verdictColor(pair.kind === 'skipped' ? 'skipped' : pair.verdict),
         zoneFill: zoneColor(s.zone),
         skipped: pair.kind === 'skipped',
@@ -227,8 +258,9 @@ const detail = computed(() => {
     if (k !== 'pace' && props.sport === 'run' && p.lap.avgSpeed) rows.push({ label: 'Pace', plan: '—', done: fmtSpeedAsPace(p.lap.avgSpeed, props.planned.paceUnit) })
   }
   const title = s ? stepName(s) : `Extra lap ${p.lap ? p.lap.indexes[0]! + 1 : ''}`
+  const guide = !!s?.target && !isScored(s)
   const badge =
-    p.kind === 'skipped' ? 'Skipped' : p.kind === 'extra' ? 'Not in plan' : verdictWord(k, p.verdict)
+    p.kind === 'skipped' ? 'Skipped' : p.kind === 'extra' ? 'Not in plan' : guide ? 'HR guide' : verdictWord(k, p.verdict)
   return {
     title,
     rep: s ? repText(s) : null,
@@ -236,6 +268,7 @@ const detail = computed(() => {
     color: p.kind === 'matched' ? verdictColor(p.verdict) : 'var(--mute-2)',
     score: p.score != null && p.kind === 'matched' && p.verdict !== 'none' ? Math.round(p.score * 100) : null,
     rows,
+    guide,
     merged: p.merged,
     pair: p,
   }
@@ -251,8 +284,8 @@ const segments = computed(() => {
   const total = s.targeted || 1
   return [
     { key: 'hit', n: s.hit, color: 'var(--positive)', label: 'on target' },
-    { key: 'under', n: s.under, color: 'var(--warn)', label: kind.value === 'pace' ? 'slower' : 'below' },
-    { key: 'over', n: s.over, color: 'var(--danger)', label: kind.value === 'pace' ? 'faster' : 'above' },
+    { key: 'under', n: s.under, color: 'var(--warn)', label: underWord.value.toLowerCase() },
+    { key: 'over', n: s.over, color: 'var(--danger)', label: overWord.value.toLowerCase() },
     { key: 'skipped', n: Math.max(0, s.targeted - s.hit - s.under - s.over), color: 'var(--mute-2)', label: 'skipped' },
   ]
     .filter((x) => x.n > 0)
@@ -313,8 +346,9 @@ function rowClass(i: number): string {
       <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] font-mono uppercase tracking-mono text-mute">
         <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-sm border border-mute-2" style="background: color-mix(in srgb, var(--mute-2) 25%, transparent)" aria-hidden="true" />Target band</span>
         <span class="inline-flex items-center gap-1.5"><span class="h-1 w-3.5 rounded-full" style="background: var(--positive)" aria-hidden="true" />On target</span>
-        <span class="inline-flex items-center gap-1.5"><span class="h-1 w-3.5 rounded-full" style="background: var(--warn)" aria-hidden="true" />{{ kind === 'pace' ? 'Slower' : 'Below' }}</span>
-        <span class="inline-flex items-center gap-1.5"><span class="h-1 w-3.5 rounded-full" style="background: var(--danger)" aria-hidden="true" />{{ kind === 'pace' ? 'Faster' : 'Above' }}</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-1 w-3.5 rounded-full" style="background: var(--warn)" aria-hidden="true" />{{ underWord }}</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-1 w-3.5 rounded-full" style="background: var(--danger)" aria-hidden="true" />{{ overWord }}</span>
+        <span v-if="hasGuides" class="inline-flex items-center gap-1.5"><span class="h-1 w-3.5 rounded-full" style="background: var(--mute-2)" aria-hidden="true" />HR guide, not scored</span>
         <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-sm" style="background: repeating-linear-gradient(45deg, var(--line) 0 3px, transparent 3px 6px)" aria-hidden="true" />Skipped</span>
       </div>
 
@@ -401,6 +435,9 @@ function rowClass(i: number): string {
             </div>
           </dl>
           <p v-else class="mt-2 text-[12px] text-mute">{{ detail.pair.kind === 'skipped' ? 'No lap lined up with this step.' : 'This lap is not part of the planned workout.' }}</p>
+          <p v-if="detail.guide && detail.rows.length" class="mt-2 text-[11.5px] leading-relaxed text-mute">
+            Heart rate takes a minute or two to follow the effort and stays high through short recoveries, so on a step this short it's a guide and isn't scored.
+          </p>
           <div class="mt-2 flex items-center justify-between gap-3">
             <span v-if="detail.merged" class="text-[11px] text-mute">Several laps joined to cover this step.</span>
             <span v-else />
@@ -467,7 +504,8 @@ function rowClass(i: number): string {
               <template v-else>—</template>
             </td>
             <td class="whitespace-nowrap px-2 py-2 text-right" :style="{ color: p.kind === 'matched' ? verdictColor(p.verdict) : undefined }">
-              <template v-if="p.kind === 'matched' && p.verdict === 'hit'">✓</template>
+              <template v-if="p.kind === 'matched' && p.step && p.step.target && !isScored(p.step)"><span class="text-mute-2">guide</span></template>
+              <template v-else-if="p.kind === 'matched' && p.verdict === 'hit'">✓</template>
               <template v-else-if="p.kind === 'matched' && p.deviationPct != null">{{ signed(p.deviationPct, 1) }}%</template>
               <template v-else>—</template>
             </td>

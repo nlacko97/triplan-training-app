@@ -5,6 +5,7 @@ import {
   MAX_HARD_DAYS_PER_WEEK,
   MAX_SESSIONS_PER_DAY,
   sessionLoad,
+  type Intensity,
   type RuleSession,
 } from '~~/shared/planRules'
 import type { PlanSessionType } from '~~/shared/schemas/plan'
@@ -38,31 +39,34 @@ export type WeekRuleResult = {
   byDay: string[]
 }
 
-const INTENSITY_WORD = { rest: '', recovery: '', easy: '', moderate: 'steady', hard: 'hard' } as const
-
 /**
- * `labelOnly`: classify each session by its `intensity` alone, not by the
- * words in its title/description ("VO2-style, moderated" is not hard). Use it
- * when the intensity was measured from the workout targets.
+ * The author's label decides easy/rest/hard. 'moderate' is a floor: the
+ * workout (or, without one, the title) can still make it hard, unless
+ * `labelOnly`. The description never counts ("no hard climbing" in an easy
+ * ride's notes is not a hard day).
+ *
+ * `labelOnly`: classify each session by its `intensity` alone, not by its
+ * title or workout ("VO2-style, moderated" is not hard). Use it when the
+ * intensity was measured from the workout targets.
  */
 export function evaluateWeek(weekOf: string, sessions: WeekRuleInput[], opts: { labelOnly?: boolean } = {}): WeekRuleResult {
-  const rules: RuleSession[] = sessions.map((s, i) => ({
-    id: i + 1,
-    type: s.type,
-    title: opts.labelOnly ? '' : s.title,
-    // The rules classify from text; the author's own intensity label must win.
-    description: opts.labelOnly
-      ? INTENSITY_WORD[s.intensity]
-      : [INTENSITY_WORD[s.intensity], s.description, s.workoutText].filter(Boolean).join('\n'),
-    durationMin: s.durationMin,
-    scheduledDate: s.date,
-  }))
-  // The author's label decides easy/rest/hard; text classification only for
-  // 'moderate' ("no hard climbing" in an easy ride's notes is not a hard day).
-  const hard = rules.map((s, i) => {
-    const label = sessions[i]!.intensity
-    return label === 'hard' || (label === 'moderate' && classifyIntensity(s) === 'hard')
+  const rules: RuleSession[] = sessions.map((s, i) => {
+    const rule: RuleSession = {
+      id: i + 1,
+      type: s.type,
+      title: s.title,
+      description: s.description,
+      durationMin: s.durationMin,
+      target: s.workoutText ? { workoutText: s.workoutText } : null,
+      scheduledDate: s.date,
+    }
+    let label: Intensity
+    if (s.intensity === 'hard') label = 'hard'
+    else if (s.intensity === 'moderate') label = !opts.labelOnly && classifyIntensity(rule) === 'hard' ? 'hard' : 'moderate'
+    else label = 'easy'
+    return { ...rule, intensityLabel: label }
   })
+  const hard = rules.map((s) => s.type !== 'rest' && s.intensityLabel === 'hard')
   const hardDates = rules.filter((_, i) => hard[i]).map((s) => s.scheduledDate)
   const issues: WeekRuleIssue[] = detectStacking([], hardDates).map((i) => ({ severity: 'hard' as const, message: i.message }))
   const hardDays = new Set(hardDates).size

@@ -178,9 +178,13 @@ async function share() {
         </div>
       </div>
 
-      <!-- controls -->
-      <div class="shrink-0 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:w-[320px] md:p-6">
-        <div class="flex items-start justify-between gap-3">
+      <!--
+        controls: on a phone they get at most about half the sheet, so the
+        preview above always keeps room. The header and Share stay put; only
+        the choices in between scroll.
+      -->
+      <div class="flex max-h-[52%] min-h-0 shrink-0 flex-col md:max-h-none md:w-[320px]">
+        <div class="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-4 md:px-6 md:pt-6">
           <div>
             <p class="text-[11px] font-mono uppercase tracking-mono text-mute-2">Postcard</p>
             <h2 class="mt-1 font-display text-[22px] font-extrabold leading-none tracking-tight">Share this session</h2>
@@ -190,7 +194,7 @@ async function share() {
           </button>
         </div>
 
-        <div class="mt-4 grid grid-cols-1 gap-y-4">
+        <div class="grid min-h-0 flex-1 grid-cols-1 content-start gap-y-4 overflow-y-auto overscroll-contain px-4 py-1 md:px-6">
           <fieldset>
             <legend class="mb-1.5 text-[11px] font-mono uppercase tracking-mono text-mute-2">Size</legend>
             <div class="flex flex-wrap gap-1.5">
@@ -272,16 +276,18 @@ async function share() {
           </div>
         </div>
 
-        <button
-          type="button"
-          class="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-[14px] font-semibold text-on-dark shadow-pop transition hover:opacity-95 disabled:opacity-60 focus-coral"
-          :disabled="busy"
-          @click="share"
-        >
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>
-          {{ busy ? 'Making the image…' : 'Share or save' }}
-        </button>
-        <p class="mt-2 text-center text-[11.5px] font-mono text-mute" role="status">{{ note ?? size.label }}</p>
+        <div class="shrink-0 border-t border-line px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-6 md:pb-6">
+          <button
+            type="button"
+            class="flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-[14px] font-semibold text-on-dark shadow-pop transition hover:opacity-95 disabled:opacity-60 focus-coral"
+            :disabled="busy"
+            @click="share"
+          >
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>
+            {{ busy ? 'Making the image…' : 'Share or save' }}
+          </button>
+          <p class="mt-2 text-center text-[11.5px] font-mono text-mute" role="status">{{ note ?? size.label }}</p>
+        </div>
       </div>
     </div>
   </div>

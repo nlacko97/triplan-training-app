@@ -2,6 +2,7 @@
 import type { ApiActivity, SportType } from '~~/shared/types/activity'
 import { SPORT_LABELS } from '~~/shared/types/activity'
 import { formatDistance, formatDuration, formatPace, formatSwimPacePer100m, isoToLocalDate, todayIso } from '~/composables/useFormat'
+import { RACE_FLAG_ICON, type DayRace } from '~/utils/races'
 
 type PlannedSession = {
   id: number
@@ -16,9 +17,18 @@ const props = defineProps<{
   date: string
   activities: ApiActivity[]
   planned?: PlannedSession[]
+  races?: DayRace[]
 }>()
 
 const planned = computed(() => props.planned ?? [])
+const races = computed(() => props.races ?? [])
+const raceOnly = computed(() => races.value.length > 0 && props.activities.length === 0 && planned.value.length === 0)
+const raceWhen = computed(() => {
+  const days = Math.round((isoToLocalDate(props.date).getTime() - isoToLocalDate(todayIso()).getTime()) / 86_400_000)
+  if (days === 0) return 'Race day'
+  if (days < 0) return 'Raced'
+  return days === 1 ? 'Race tomorrow' : `Race in ${days} days`
+})
 
 const PLANNED_STATUS: Record<PlannedSession['status'], { label: string; hex: string }> = {
   done: { label: 'Done', hex: 'var(--positive)' },
@@ -71,7 +81,7 @@ const sportSummaries = computed(() => {
 <template>
   <div class="bg-card rounded-card border border-line overflow-hidden">
     <!-- Day header -->
-    <div class="px-5 pt-5 pb-4 border-b border-line">
+    <div class="px-5 pt-5 pb-4" :class="raceOnly ? '' : 'border-b border-line'">
       <div class="flex items-start justify-between gap-3 mb-1">
         <div>
           <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2 mb-1">
@@ -96,12 +106,27 @@ const sportSummaries = computed(() => {
           {{ planned.length }} planned
         </div>
         <div
-          v-else
+          v-else-if="!races.length"
           class="px-3 py-1.5 rounded-full border border-line text-[11px] font-mono uppercase tracking-mono text-mute"
         >
           Rest
         </div>
       </div>
+
+      <!-- Race banner -->
+      <NuxtLink
+        v-for="r in races"
+        :key="r.id"
+        :to="`/races/${r.id}`"
+        class="mt-3 flex items-center gap-3 rounded-card-tight bg-accent text-bg px-3.5 py-3 hover:opacity-95 transition focus-coral"
+      >
+        <svg viewBox="0 0 24 24" class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="RACE_FLAG_ICON" /></svg>
+        <span class="min-w-0">
+          <span class="block text-[11px] font-mono uppercase tracking-mono font-bold opacity-85">{{ raceWhen }}<template v-if="r.priority"> · {{ r.priority }} race</template></span>
+          <span class="block font-display font-extrabold text-[17px] leading-tight truncate">{{ r.name }}</span>
+          <span class="block text-[12px] opacity-85 truncate">{{ r.distanceLabel }}<template v-if="r.location"> · {{ r.location }}</template></span>
+        </span>
+      </NuxtLink>
 
       <!-- Sport pills (triathlon breakdown) -->
       <div v-if="sportSummaries.length > 0" class="flex gap-2 mt-3 flex-wrap">
@@ -136,8 +161,8 @@ const sportSummaries = computed(() => {
       </div>
     </div>
 
-    <!-- Activity list -->
-    <div class="p-3">
+    <!-- Activity list (a race day with nothing else needs none) -->
+    <div v-if="!raceOnly" class="p-3">
       <!-- Planned (planned ↔ actual overlay) -->
       <div v-if="planned.length" class="mb-3">
         <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2 mb-2 px-1">Planned</div>

@@ -23,8 +23,9 @@ import {
   type ApiWeeklyCheckinEntry,
   type PlanGenerationInput,
 } from '~~/shared/schemas/plan'
-import { addDaysIso, isHighIntensity, isoDayOfWeek } from '~~/shared/planRules'
+import { addDaysIso, isHighIntensity, isoDayOfWeek, STACKING_CODES, type RuleIssue } from '~~/shared/planRules'
 import { fallbackVerdict, outcomeVerdict, type Verdict } from '~/utils/plan-outcome'
+import { toDayRaces } from '~/utils/races'
 import type {
   CustomSessionCreateInput,
   CustomSessionPayload,
@@ -45,6 +46,7 @@ type RaceRow = {
   id: number
   name: string
   distance: string
+  customDistances: { swimKm?: number; bikeKm?: number; runKm?: number } | null
   raceDate: string
   location: string | null
 }
@@ -184,6 +186,15 @@ const focusedDaySessions = computed(() =>
     .filter((s) => s.dayOfWeek === focusedDay.value)
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate)),
 )
+/** Every race the athlete has (priority from this plan's goals), for the board and the focused day. */
+const dayRaces = computed(() => toDayRaces(races.value, plan.value?.races ?? []))
+const weekRaces = computed(() => {
+  const w = activeWeek.value
+  if (!w) return []
+  const end = addDaysIso(w.weekStartDate, 6)
+  return dayRaces.value.filter((r) => r.date >= w.weekStartDate && r.date <= end)
+})
+const focusedRaces = computed(() => dayRaces.value.filter((r) => r.date === focusedDayDate.value))
 const activeCheckin = computed<ApiWeeklyCheckinEntry | null>(() =>
   plan.value?.checkins[String(selectedWeek.value)] ?? null,
 )
@@ -308,23 +319,50 @@ const reflow = ref<{ proposal: ReflowProposal | null; blocked: Array<{ title: st
   blocked: [],
 })
 const reflowBusy = ref(false)
-const form = ref<{ ctl: number; atl: number } | null>(null)
+/** The week board's form strip: start + real/outline days (services/plan/weekForm.ts). */
+type WeekForm = {
+  weekStart: string
+  seed: { ctl: number; atl: number } | null
+  seedBasis: 'actual' | 'projected' | null
+  loadByDate: Record<string, number>
+  outlineLoad: number | null
+}
+const weekForm = ref<WeekForm | null>(null)
+async function loadWeekForm() {
+  const start = activeWeek.value?.weekStartDate
+  if (!start) return
+  try {
+    const r = await api<WeekForm>('/api/plan/week-form', { query: { weekStart: start } })
+    // A slow answer for a week the athlete already left is dropped.
+    if (activeWeek.value?.weekStartDate === r.weekStart) weekForm.value = r
+  } catch {
+    weekForm.value = null
+  }
+}
+const boardForm = computed(() =>
+  weekForm.value && weekForm.value.weekStart === activeWeek.value?.weekStartDate ? weekForm.value : null,
+)
 
 async function loadExtras() {
   if (!plan.value) return
   // Each is optional garnish: a failure must never break the plan page.
-  const [rv, rf, st] = await Promise.allSettled([
+  const [rv, rf] = await Promise.allSettled([
     api<{ review: WeeklyReviewDto | null }>('/api/plan/review/last'),
     api<{ proposal: ReflowProposal | null; blocked: Array<{ title: string; reasons: string[] }> }>('/api/plan/reflow'),
-    api<{ formNow?: { ctl: number | null; atl: number | null } | null }>('/api/stats/progress'),
+    loadWeekForm(),
   ])
   review.value = rv.status === 'fulfilled' ? rv.value.review : null
   reflow.value =
     rf.status === 'fulfilled' ? { proposal: rf.value.proposal, blocked: rf.value.blocked ?? [] } : { proposal: null, blocked: [] }
-  const f = st.status === 'fulfilled' ? st.value.formNow : null
-  form.value = f && f.ctl != null && f.atl != null ? { ctl: f.ctl, atl: f.atl } : null
 }
 onMounted(loadExtras)
+// Another week picked, or the plan reloaded after a move/fill: re-seed the strip.
+watch(
+  () => [activeWeek.value?.weekStartDate, plan.value] as const,
+  () => {
+    if (import.meta.client) loadWeekForm()
+  },
+)
 
 // Only a *completed* week gets the one-liner, and only next to the current week.
 const lastWeekVisible = computed(
@@ -742,11 +780,11 @@ async function moveSession(sessionId: number, newDate: string, targetDay: number
   }
   focusedDay.value = targetDay
   try {
-    const res = await api<{ warnings?: string[] }>(`/api/plan/sessions/${sessionId}/move`, {
+    const res = await api<{ warnings?: string[]; warningIssues?: RuleIssue[] }>(`/api/plan/sessions/${sessionId}/move`, {
       method: 'PUT',
       body: { newDate },
     })
-    showMoveWarnings(res.warnings)
+    showMoveWarnings(res)
   } catch (e) {
     // Snap back on rejection.
     if (plan.value) {
@@ -760,19 +798,23 @@ async function moveSession(sessionId: number, newDate: string, targetDay: number
   }
 }
 
-function showMoveWarnings(warnings: string[] | undefined) {
-  if (warnings?.length) notice.value = warnings.join(' ')
+/** The board already showed hard-day stacking in its own toast; the rest goes in the notice. */
+function showMoveWarnings(res: { warnings?: string[]; warningIssues?: RuleIssue[] }) {
+  const rest = res.warningIssues
+    ? res.warningIssues.filter((i) => !STACKING_CODES.has(i.code)).map((i) => i.message)
+    : (res.warnings ?? [])
+  if (rest.length) notice.value = rest.join(' ')
 }
 
 /** Drop on the board's ‹ / › edge zones: the session lands in another week. */
 async function moveAcrossWeek(sessionId: number, newDate: string) {
   error.value = null
   try {
-    const res = await api<{ warnings?: string[] }>(`/api/plan/sessions/${sessionId}/move`, {
+    const res = await api<{ warnings?: string[]; warningIssues?: RuleIssue[] }>(`/api/plan/sessions/${sessionId}/move`, {
       method: 'PUT',
       body: { newDate },
     })
-    showMoveWarnings(res.warnings)
+    showMoveWarnings(res)
   } catch (e) {
     error.value = extractError(e)
   }
@@ -1019,6 +1061,7 @@ const logDialogExisting = computed(() => {
         <PlanFocusDay
           :date-iso="focusedDayDate"
           :sessions="focusedDaySessions"
+          :races="focusedRaces"
           :logs="plan.logs"
           :matches="reconciliation"
           :outcomes="weekOutcomes"
@@ -1057,8 +1100,11 @@ const logDialogExisting = computed(() => {
           :sessions="weekSessions"
           :logs="mergedLogs"
           :focused-day="focusedDay"
-          :start-ctl="form?.ctl"
-          :start-atl="form?.atl"
+          :seed-load="boardForm?.seed ?? null"
+          :load-overrides="boardForm?.loadByDate ?? null"
+          :form-basis="boardForm?.seedBasis ?? null"
+          :outline-load="boardForm?.outlineLoad ?? null"
+          :races="weekRaces"
           :neighbor-sessions="neighborSessions"
           :plan-start-date="plan.startDate"
           :plan-end-date="plan.endDate"

@@ -2,9 +2,11 @@
  * Types shared by the Health page and the /api/wellness/{days,insights}
  * endpoints. Pure types — no runtime imports.
  */
+import type { MetricBand } from './healthBands'
 
 export type HealthSport = 'swim' | 'bike' | 'run' | 'strength' | 'ski' | 'basketball' | 'climbing' | 'other'
 export type MetricStatus = 'below' | 'normal' | 'above' | 'unknown'
+export type { MetricBand }
 
 export type DaySession = {
   /** intervals.icu external id (e.g. "i193348048") — the /activities/[id] key. */
@@ -19,14 +21,17 @@ export type DaySession = {
 export type DayRef = {
   /** Trailing 7-day mean including the day. */
   mean7: number | null
-  /** Mean / SD of the 60 days before the day. */
+  /** Centre of the 60 days before the day, outlier nights left out
+   *  (`shared/healthBands.ts`; geometric mean for HRV). */
   base60: number | null
+  /** SD on the comparison scale (log units for HRV). */
   sd60: number | null
-  /** (value - base60) / sd60 */
+  /** Deviation from base60 in SDs (log scale for HRV). */
   z: number | null
   /** value vs base60, in % */
   deltaPct: number | null
-  status: MetricStatus
+  /** Band in the metric's good direction (resting HR flipped). */
+  band: MetricBand
 }
 
 export type HealthDay = {

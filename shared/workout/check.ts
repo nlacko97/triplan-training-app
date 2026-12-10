@@ -1,5 +1,6 @@
 import { parseWorkout } from './parse'
 import { DEFAULT_PACE_ZONES, DEFAULT_POWER_ZONES, resolveWorkout, type ResolvedStep, type ResolvedWorkout } from './resolve'
+import { HR_TARGET_MIN_SEC, stepLevel } from './level'
 import { serializeWorkout } from './serialize'
 import {
   BLANK_STEP,
@@ -25,6 +26,10 @@ import type { SportSettings, WorkoutSport } from './types'
  *   to the bike;
  * - swim rests: an untargeted timed swim step is a rest, and only
  *   `intensity=rest` makes it one on Garmin; rests carry no target;
+ * - heart rate off short recoveries: the jog or spin between reps (an easy
+ *   step after the first in a repeat, under `HR_TARGET_MIN_SEC`) gets an easy
+ *   pace band instead (run: Z1–Z2 pace, so only jogging too fast is off
+ *   target) or 45–55 % FTP (bike);
  * - a one-rep repeat flattened;
  * - a quality session given an easy warmup / cooldown when it has none;
  * - the total fitted to the session length by stretching the steady steps
@@ -33,7 +38,8 @@ import type { SportSettings, WorkoutSport } from './types'
  * Left to the author (in `problems`, `ok: false`): anything that needs a
  * coaching decision or can't be resolved from the athlete's settings, such as
  * a power target on a run, a % FTP target with no FTP, a hard set in a session
- * planned as easy, or a length that still doesn't fit.
+ * planned as easy, a short rep held to a heart rate (it lags: use pace or
+ * power), or a length that still doesn't fit.
  *
  * The returned `text` is always serialized from the fixed spec, so it parses
  * the way intervals.icu reads it.
@@ -94,9 +100,6 @@ const MAX_REPS = 50
 /** More lines than this is unreadable on a watch: use repeats. */
 const MAX_LINES = 50
 
-/** Hard / moderate thresholds as a fraction of threshold, by the step's primary target. */
-const HARD = { power: 0.88, hr: 0.95, pace: 0.95 }
-const MODERATE = { power: 0.76, hr: 0.88, pace: 0.88 }
 
 const unitLabel: Record<SpecTargetUnit, string> = {
   pct_ftp: '% FTP',
@@ -331,17 +334,6 @@ function easyStep(ctx: CheckContext, phase: 'warmup' | 'cooldown'): SpecStep {
   return step
 }
 
-type Level = 'hard' | 'moderate' | 'easy'
-
-function levelOf(e: ResolvedStep): Level {
-  if (e.step.maxeffort) return 'hard'
-  if (!e.intensity || !e.primary) return 'easy'
-  const f = Math.max(e.intensity.start, e.intensity.end)
-  if (f >= HARD[e.primary]) return 'hard'
-  if (f >= MODERATE[e.primary]) return 'moderate'
-  return 'easy'
-}
-
 function resolveSpec(spec: WorkoutSpec, ctx: CheckContext): ResolvedWorkout {
   return resolveWorkout(specToDoc(spec, ctx.sport), ctx.sport, ctx.settings)
 }
@@ -373,6 +365,55 @@ function byPath(r: ResolvedWorkout): { step: Map<string, ResolvedStep>; top: Map
     top.set(e.path[0]!, (top.get(e.path[0]!) ?? 0) + e.duration)
   }
   return { step, top }
+}
+
+/**
+ * Heart rate on short main-set steps (see `HR_TARGET_MIN_SEC`): it lags the
+ * effort and stays high through short recoveries, so an HR band there is
+ * either unreachable (the jog after a hard rep) or late (a 3-min rep). Easy
+ * steps after the first in a repeat are recoveries and are fixed here; short
+ * moderate or hard steps held to HR are reported, since swapping in a pace or
+ * power is a coaching decision.
+ */
+function checkShortHr(spec: WorkoutSpec, ctx: CheckContext, fixes: CheckNote[], problems: CheckNote[]): void {
+  if (ctx.sport === 'swim') return
+  const isHr = (s: SpecStep) => !!s.target && HR_UNITS.has(s.target.unit)
+  if (!spec.main.some((m) => (m.kind === 'repeat' ? m.steps.some(isHr) : isHr(m)))) return
+  const { step: secs } = byPath(resolveSpec(spec, ctx))
+  const { step: lv } = byPath(resolveForLevels(spec, ctx))
+  const w = spec.warmup.length
+  spec.main.forEach((m, i) => {
+    const items =
+      m.kind === 'repeat'
+        ? m.steps.map((s, j) => ({ s, key: `${w + i}.${j}`, path: `main[${i}].steps[${j}]`, recovery: j > 0 }))
+        : [{ s: m as SpecStep, key: `${w + i}`, path: `main[${i}]`, recovery: false }]
+    for (const it of items) {
+      const dur = secs.get(it.key)?.duration ?? 0
+      if (!isHr(it.s) || !(dur > 0) || dur >= HR_TARGET_MIN_SEC) continue
+      const e = lv.get(it.key)
+      const level = e ? stepLevel(e) : 'easy'
+      if (it.recovery && level === 'easy') {
+        if (ctx.sport === 'bike' && ctx.settings.ftp) {
+          it.s.target = { unit: 'pct_ftp', low: 45, high: 55 }
+          fixes.push({ path: it.path, message: 'Recovery spin set to 45–55% FTP: heart rate stays high after a rep, so an HR band there is unreachable.' })
+        } else if (ctx.sport === 'run' && ctx.settings.thresholdPace) {
+          // Zone 1 has no floor (resolve), so walking is fine and only jogging too fast is off target.
+          it.s.target = ctx.settings.paceZones?.length
+            ? { unit: 'pace_zone', low: 1, high: 2 }
+            : { unit: 'pct_threshold_pace', low: 60, high: Math.round(DEFAULT_PACE_ZONES[1]!) }
+          fixes.push({ path: it.path, message: 'Recovery jog set to Z1–Z2 pace: heart rate stays high after a rep, so an HR band there is unreachable.' })
+        } else {
+          it.s.target = null
+          fixes.push({ path: it.path, message: 'Dropped the HR target on the recovery: heart rate stays high after a rep, so it is a jog by time or distance.' })
+        }
+      } else if (level !== 'easy') {
+        problems.push({
+          path: it.path,
+          message: `${Math.round(dur / 60) || 1}-min ${level} step held to heart rate, which lags short efforts: use ${ctx.sport === 'bike' ? 'power (pct_ftp or watts)' : 'pace (pace or pct_threshold_pace)'}.`,
+        })
+      }
+    }
+  })
 }
 
 type Adjustable = { step: SpecStep; docIndex: number }
@@ -414,7 +455,7 @@ function fitLength(spec: WorkoutSpec, ctx: CheckContext, fixes: CheckNote[]): vo
   const w = spec.warmup.length
   const stretchable = (a: Adjustable, r: ResolvedWorkout) => {
     const e = byPath(r).step.get(String(a.docIndex))
-    return !a.step.max_effort && !a.step.lap_button && !a.step.rest && !!e && e.duration >= 300 && levelOf(e) !== 'hard'
+    return !a.step.max_effort && !a.step.lap_button && !a.step.rest && !!e && e.duration >= 300 && stepLevel(e) !== 'hard'
   }
   const changed: string[] = []
   const off = () => {
@@ -436,7 +477,7 @@ function fitLength(spec: WorkoutSpec, ctx: CheckContext, fixes: CheckNote[]): vo
       const s = top.get(w + i) ?? 0
       // A hard set's rep count is deliberate (6×3′ VO2 stays 6×3′); only aerobic sets change.
       const work = step.get(`${w + i}.0`)
-      if (m.kind === 'repeat' && s > bestSecs && work && levelOf(work) !== 'hard') {
+      if (m.kind === 'repeat' && s > bestSecs && work && stepLevel(work) !== 'hard') {
         best = i
         bestSecs = s
       }
@@ -508,6 +549,7 @@ export function checkWorkout(input: unknown, ctx: CheckContext): CheckResult {
     cooldown: parsed.data.cooldown.map((s, i) => checkStep(s, `cooldown[${i}]`, ctx, fixes, problems)),
   }
   if (!spec.main.length) problems.push({ path: 'main', message: 'The workout has no main set.' })
+  checkShortHr(spec, ctx, fixes, problems)
 
   // Work steps need a target to be executable: top-level main steps and the
   // first step of each repeat (the rest are recoveries).
@@ -529,7 +571,7 @@ export function checkWorkout(input: unknown, ctx: CheckContext): CheckResult {
     let moderate = 0
     for (const e of r.timeline) {
       if (!inMain(e)) continue
-      const l = levelOf(e)
+      const l = stepLevel(e)
       if (l === 'hard') hard += e.duration
       else if (l === 'moderate') moderate += e.duration
     }

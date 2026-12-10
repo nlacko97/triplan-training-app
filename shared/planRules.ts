@@ -17,8 +17,18 @@
  *
  * Severity: `hard` blocks the move (client snaps back, server 422s);
  * `soft` allows it but should be confirmed / surfaced.
+ *
+ * `evaluateMove` is only for the athlete's own moves (week board drag, PUT
+ * /api/plan/sessions/:id/move). There hard-day stacking is a SOFT warning that
+ * names both sessions and days: the athlete decides. Only plan bounds and the
+ * race-week growth cap block. AI-authored changes (coach policy, evaluateWeek)
+ * call `detectStacking` themselves and still treat stacking as a violation.
  */
-import type { PlanSessionType, SessionTarget } from './schemas/plan'
+import type { BlockTarget, PlanSessionType, SessionBlock, SessionTarget } from './schemas/plan'
+import { levelOfFraction, stepLevel, type StepLevel } from './workout/level'
+import { parseWorkout } from './workout/parse'
+import { resolveWorkout, type ResolvedStep } from './workout/resolve'
+import type { SportSettings, WorkoutSport } from './workout/types'
 
 /* ─────────────────────────── Types ─────────────────────────── */
 
@@ -32,6 +42,9 @@ export type RuleSession = {
   durationMin: number | null
   target?: Partial<SessionTarget> | null
   scheduledDate: string // YYYY-MM-DD
+  /** The author's own intensity label (e.g. a drafted week's `intensity`).
+   *  When set it wins over the workout structure and the title. */
+  intensityLabel?: Intensity | null
 }
 
 export type PlanPhaseKey = 'base' | 'build' | 'peak' | 'taper' | 'race' | 'recovery'
@@ -136,10 +149,40 @@ export function capitalize(s: string): string {
 
 /* ─────────────────────────── Classification ─────────────────────────── */
 
-function textBlob(s: RuleSession): string {
+/*
+ * How hard a session is, in this order:
+ *   1. the author's `intensityLabel`, when given;
+ *   2. the workout itself: `target.workoutText` (parsed + resolved with the
+ *      shared workout grammar), else `target.structure.blocks`. Hard = at
+ *      least HARD_WORK_SEC of work at or above threshold-ish targets (the
+ *      same bar as `checkWorkout`); a structure with targets the rules can't
+ *      judge without the athlete's thresholds (absolute watts or paces) is
+ *      inconclusive unless it is already hard;
+ *   3. the title and target labels (zone, intervals, pace, power) against
+ *      HIGH_INTENSITY_REGEX.
+ * The free-text `description` is never read: a note like "easy spin after
+ * the hard swim" talks about another session.
+ */
+
+/** Work at or above threshold that makes a session hard (= `measuredIntensity`). */
+export const HARD_WORK_SEC = 300
+/** Work at or above tempo that makes a non-hard session moderate. */
+export const MODERATE_WORK_SEC = 600
+/** An untargeted step this short is a recovery; a longer one can't be judged. */
+const UNTARGETED_EASY_SEC = 120
+
+/** Threshold speeds (m/s) used only to estimate distance steps' durations. */
+const ESTIMATE_THRESHOLD_SPEED: Record<WorkoutSport, number | null> = {
+  run: 1000 / 285, // 4:45/km
+  swim: 100 / 110, // 1:50/100 m
+  bike: null,
+}
+
+type StructureLevel = Exclude<Intensity, 'rest'>
+
+function labelBlob(s: RuleSession): string {
   return [
     s.title,
-    s.description ?? '',
     s.target?.zone ?? '',
     s.target?.intervals ?? '',
     s.target?.pacePerKm ?? '',
@@ -147,20 +190,178 @@ function textBlob(s: RuleSession): string {
   ].join(' ')
 }
 
+function workoutSport(type: PlanSessionType): WorkoutSport | null {
+  return type === 'run' || type === 'bike' || type === 'swim' ? type : null
+}
+
+/** Sum work seconds by level; `unknown` counts work the rules can't judge. */
+type Tally = { hard: number; moderate: number; unknown: number; judged: number }
+
+function verdict(t: Tally): StructureLevel | null {
+  if (t.hard >= HARD_WORK_SEC) return 'hard'
+  if (t.unknown > 0 || t.judged === 0) return null
+  if (t.hard + t.moderate >= MODERATE_WORK_SEC) return 'moderate'
+  return 'easy'
+}
+
+function addTo(t: Tally, level: StepLevel | null, sec: number): void {
+  if (!(sec > 0)) return
+  if (level === null) {
+    t.unknown += sec
+    return
+  }
+  t.judged += sec
+  if (level === 'hard') t.hard += sec
+  else if (level === 'moderate') t.moderate += sec
+}
+
+/** HR steps the shared rules can't resolve (no LTHR here): judge the spec itself. */
+function hrSpecLevel(step: ResolvedStep['step']): StepLevel | null {
+  const hr = step.hr
+  if (!hr) return null
+  const lo = Number(hr.value ?? hr.start)
+  const hi = Number(hr.value ?? hr.end)
+  const v = Math.max(lo, hi)
+  if (!Number.isFinite(v)) return null
+  if (hr.units === 'hr_zone') return v >= 4 ? 'hard' : v >= 3 ? 'moderate' : 'easy'
+  const mid = (lo + hi) / 2
+  // % of max HR → % of LTHR with LTHR ≈ 90 % of max.
+  const fracLthr = hr.units === '%hr' ? mid / 100 / 0.9 : mid / 100
+  return levelOfFraction('hr', fracLthr)
+}
+
+const ABSOLUTE_PACE = (u: string) => u !== '%pace' && u !== 'pace_zone'
+
+function resolvedStepLevel(e: ResolvedStep): StepLevel | null {
+  const st = e.step
+  if (st.maxeffort) return 'hard'
+  // Untargeted: a recovery or freeride; a long untargeted step can't be judged.
+  if (!st.power && !st.hr && !st.pace) return st.freeride || e.duration <= UNTARGETED_EASY_SEC ? 'easy' : null
+  // Absolute paces are resolved against an estimate-only threshold: don't trust them.
+  if (e.primary === 'pace' && st.pace && ABSOLUTE_PACE(st.pace.units)) return null
+  if (e.primary && e.intensity) return stepLevel(e)
+  if (e.primary === 'hr' || (!e.primary && st.hr)) return hrSpecLevel(st)
+  return null // absolute watts with no FTP, custom zones…
+}
+
+const textCache = new Map<string, StructureLevel | null>()
+
+function workoutTextLevel(text: string, sport: WorkoutSport): StructureLevel | null {
+  const key = `${sport}\n${text}`
+  if (textCache.has(key)) return textCache.get(key)!
+  let out: StructureLevel | null = null
+  try {
+    const parsed = parseWorkout(text, { sport })
+    const pace = ESTIMATE_THRESHOLD_SPEED[sport]
+    const settings: SportSettings = pace ? { thresholdPace: pace } : {}
+    const r = resolveWorkout(parsed.doc, sport, settings)
+    const t: Tally = { hard: 0, moderate: 0, unknown: 0, judged: 0 }
+    for (const e of r.timeline) {
+      if (e.step.warmup || e.step.cooldown || e.step.intensity === 'rest') continue
+      addTo(t, resolvedStepLevel(e), e.duration)
+    }
+    out = verdict(t)
+  } catch {
+    out = null
+  }
+  if (textCache.size > 500) textCache.clear()
+  textCache.set(key, out)
+  return out
+}
+
+const MAX_LEVEL: Record<StepLevel, number> = { easy: 0, moderate: 1, hard: 2 }
+const EASY_WORDS = /\b(easy|recovery|aerobic|endurance|z[12])\b/i
+
+/** Level of one AI block / rep step from its target strings; null = can't tell. */
+function blockTargetLevel(t: BlockTarget | undefined, label: string | undefined, sec: number): StepLevel | null {
+  if (!t || !Object.values(t).some((v) => v !== undefined && v !== '')) {
+    if (label && HIGH_INTENSITY_REGEX.test(label)) return 'hard'
+    return sec <= UNTARGETED_EASY_SEC ? 'easy' : null
+  }
+  const found: StepLevel[] = []
+  if (typeof t.rpe === 'number') found.push(t.rpe >= 7 ? 'hard' : t.rpe >= 5 ? 'moderate' : 'easy')
+  const zones = [t.zone, t.heartRate, t.power, t.pace]
+    .flatMap((x) => [...(x ?? '').matchAll(/\bz(?:one)?\s?([1-7])\b/gi)])
+    .map((m) => Number(m[1]))
+  if (zones.length) {
+    const z = Math.max(...zones)
+    found.push(z >= 4 ? 'hard' : z >= 3 ? 'moderate' : 'easy')
+  }
+  const pct = (t.power ?? '').match(/(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?\s*%/)
+  if (pct) {
+    const lo = Number(pct[1])
+    const hi = Number(pct[2] ?? pct[1])
+    found.push(levelOfFraction('power', (lo + hi) / 200))
+  }
+  if (found.length) return found.reduce((a, b) => (MAX_LEVEL[b] > MAX_LEVEL[a] ? b : a))
+  const words = [t.zone, label, t.power, t.pace, t.heartRate].filter(Boolean).join(' ')
+  if (HIGH_INTENSITY_REGEX.test(words)) return 'hard'
+  if (MODERATE_REGEX.test(words)) return 'moderate'
+  if (EASY_WORDS.test(words)) return 'easy'
+  return null
+}
+
+const blocksCache = new WeakMap<SessionBlock[], StructureLevel | null>()
+
+function blocksLevel(blocks: SessionBlock[]): StructureLevel | null {
+  const hit = blocksCache.get(blocks)
+  if (hit !== undefined) return hit
+  const t: Tally = { hard: 0, moderate: 0, unknown: 0, judged: 0 }
+  for (const b of blocks) {
+    if (b.kind === 'warmup' || b.kind === 'cooldown' || b.kind === 'rest') continue
+    if (b.reps) {
+      for (const st of b.reps.steps) {
+        // An untargeted step inside a set is its recovery.
+        const level = st.target ? blockTargetLevel(st.target, st.label, st.durationMin * 60) : 'easy'
+        addTo(t, level, st.durationMin * 60 * b.reps.count)
+      }
+    } else {
+      addTo(t, blockTargetLevel(b.target, b.label, b.durationMin * 60), b.durationMin * 60)
+    }
+  }
+  const out = verdict(t)
+  blocksCache.set(blocks, out)
+  return out
+}
+
+/** Intensity from the workout structure; null when there is none or it can't be judged. */
+export function structureIntensity(s: RuleSession): StructureLevel | null {
+  const sport = workoutSport(s.type)
+  const text = s.target?.workoutText?.trim()
+  if (sport && text) {
+    const level = workoutTextLevel(text, sport)
+    if (level) return level
+  }
+  const blocks = s.target?.structure?.blocks
+  if (blocks?.length) return blocksLevel(blocks)
+  return null
+}
+
+/** Intensity ignoring the rest / test special cases. */
+function sessionLevel(s: RuleSession): StructureLevel {
+  if (s.intensityLabel && s.intensityLabel !== 'rest') return s.intensityLabel
+  const structured = structureIntensity(s)
+  if (structured) return s.type === 'brick' && structured === 'easy' ? 'moderate' : structured
+  const blob = labelBlob(s)
+  if (HIGH_INTENSITY_REGEX.test(blob)) return 'hard'
+  if (s.type === 'brick' || MODERATE_REGEX.test(blob)) return 'moderate'
+  return 'easy'
+}
+
 /** Policy-engine definition of a high-intensity ("hard") session. */
 export function isHighIntensity(s: RuleSession): boolean {
   if (s.type === 'rest' || s.type === 'test') return false
-  return HIGH_INTENSITY_REGEX.test(textBlob(s))
+  if (s.intensityLabel === 'rest') return false
+  return sessionLevel(s) === 'hard'
 }
 
 /** Finer-grained classification used for load weighting. `hard` is exactly
- *  `isHighIntensity`, so the two never disagree. */
+ *  `isHighIntensity` (plus tests, which are always hard for load), so the two
+ *  never disagree. */
 export function classifyIntensity(s: RuleSession): Intensity {
-  if (s.type === 'rest') return 'rest'
-  if (isHighIntensity(s)) return 'hard'
+  if (s.type === 'rest' || s.intensityLabel === 'rest') return 'rest'
   if (s.type === 'test') return 'hard'
-  if (s.type === 'brick' || MODERATE_REGEX.test(textBlob(s))) return 'moderate'
-  return 'easy'
+  return sessionLevel(s)
 }
 
 export function isLongSession(s: RuleSession): 'run' | 'bike' | null {
@@ -430,10 +631,12 @@ function sportNoun(kind: 'run' | 'bike'): string {
 }
 
 /**
- * Simulate moving one session to `newDate` and report which rules it trips.
- * Stacking is evaluated "newly introduced" exactly as the policy engine does,
- * so a week that already had back-to-back hard days isn't blamed on an
- * unrelated move.
+ * Simulate the athlete moving one session to `newDate` and report which rules
+ * it trips. Stacking is evaluated "newly introduced" exactly as the policy
+ * engine does, so a week that already had back-to-back hard days isn't blamed
+ * on an unrelated move, but here it is a soft warning (`STACKING_CODES`), e.g.
+ * "Wed: VO2 30/15s makes 2 hard days in a row (Thu: Coach swim)". Hard (422):
+ * outside the plan dates, race week growing past its cap.
  */
 export function evaluateMove(ctx: MoveContext): MoveEvaluation {
   const hard: RuleIssue[] = []
@@ -457,30 +660,41 @@ export function evaluateMove(ctx: MoveContext): MoveEvaluation {
     hard.push({ code: 'out_of_plan', severity: 'hard', date: newDate, message: `${newDate} is after the plan ends (${ctx.planEndDate}).` })
   }
 
-  /* Hard-day stacking (policy rule) */
+  /* Hard-day stacking: a warning, not a block. The athlete decides; the coach
+   * policy and evaluateWeek (AI-authored changes) still treat it as a violation. */
   const movingIsHard = isHighIntensity(moving)
   if (movingIsHard) {
     const beforeHi = before.filter(isHighIntensity).map((s) => s.scheduledDate)
-    const afterHi = after.filter(isHighIntensity).map((s) => s.scheduledDate)
-    for (const issue of detectStacking(beforeHi, afterHi)) {
-      if (issue.kind === 'same_day') {
-        hard.push({
-          code: 'hard_same_day',
-          severity: 'hard',
-          date: issue.dates[0],
-          message: `${issue.count} hard sessions on ${weekdayShort(issue.dates[0]!)}`,
-        })
-      } else {
-        // Only blame this move when one side of the pair is the new date.
-        if (!issue.dates.includes(newDate)) continue
-        const other = issue.dates.find((d) => d !== newDate) ?? issue.dates[0]!
-        hard.push({
-          code: 'hard_consecutive',
-          severity: 'hard',
-          date: newDate,
-          message: `2nd hard day in a row next to ${weekdayShort(other)}`,
-        })
-      }
+    const afterHardSessions = after.filter(isHighIntensity)
+    const afterHi = afterHardSessions.map((s) => s.scheduledDate)
+    const hardOn = (d: string) => afterHardSessions.filter((s) => s.scheduledDate === d && s.id !== moving.id)
+    const where = `${weekdayShort(newDate)}: ${shortTitle(moving.title)}`
+    const issues = detectStacking(beforeHi, afterHi)
+    for (const issue of issues) {
+      if (issue.kind !== 'same_day' || issue.dates[0] !== newDate) continue
+      soft.push({
+        code: 'hard_same_day',
+        severity: 'soft',
+        date: newDate,
+        message: `${where} makes ${issue.count} hard sessions that day (with ${titles(hardOn(newDate))})`,
+      })
+    }
+    // Only blame this move when one side of a new pair is the new date.
+    if (issues.some((i) => i.kind === 'consecutive' && i.dates.includes(newDate))) {
+      const days = new Set(afterHi)
+      const streak: string[] = [newDate]
+      for (let d = addDaysIso(newDate, -1); days.has(d); d = addDaysIso(d, -1)) streak.unshift(d)
+      for (let d = addDaysIso(newDate, 1); days.has(d); d = addDaysIso(d, 1)) streak.push(d)
+      const others = streak
+        .filter((d) => d !== newDate)
+        .map((d) => `${weekdayShort(d)}: ${titles(hardOn(d))}`)
+        .join(' · ')
+      soft.push({
+        code: 'hard_consecutive',
+        severity: 'soft',
+        date: newDate,
+        message: `${where} makes ${streak.length} hard days in a row (${others})`,
+      })
     }
 
     /* Max hard days per week */
@@ -565,6 +779,22 @@ export function evaluateMove(ctx: MoveContext): MoveEvaluation {
 
   return { ok: hard.length === 0, hard: dedupe(hard), soft: dedupe(soft), after }
 }
+
+/** "VO2 30/15s: 3 × 13×(30″ …)" → "VO2 30/15s"; long titles are cut at a word. */
+function shortTitle(title: string): string {
+  const head = title.split(':')[0]!.trim()
+  const t = head.length >= 4 ? head : title.trim()
+  if (t.length <= 40) return t
+  const cut = t.slice(0, 40)
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 20 ? cut.lastIndexOf(' ') : 40)}…`
+}
+
+function titles(sessions: RuleSession[]): string {
+  return sessions.map((s) => shortTitle(s.title)).join(' + ') || 'a hard session'
+}
+
+/** Issues the board shows after the move instead of asking first (hard-day stacking). */
+export const STACKING_CODES: ReadonlySet<RuleIssue['code']> = new Set(['hard_same_day', 'hard_consecutive'])
 
 function dedupe(issues: RuleIssue[]): RuleIssue[] {
   const seen = new Set<string>()
