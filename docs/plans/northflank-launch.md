@@ -1,6 +1,8 @@
 # Launch on Northflank (free Sandbox)
 
-Status: 10 Dec 2026. Container tested locally; Northflank account not created yet.
+Status: **live since 10 Dec 2026** at https://http--triplan-app--sr4kffbrzxyd.code.run
+(project `triplan`, Frankfurt: service `triplan-app` nf-compute-20, addon `triplan-db`
+Postgres 16 nf-compute-20 / 4 GB). Builds from `main` on every push.
 Goal: the app reachable from phones, for ~$0, with no code rewrite. The
 Cloudflare + Neon design (`production-architecture.md`) stays the long-term plan.
 
@@ -76,32 +78,41 @@ Budget: app nf-compute-20 $5.40 + Postgres nf-compute-20 $5.40 + 4 GB disk ≈ $
 
 | Variable | Value |
 |---|---|
-| `DATABASE_URL` | Northflank addon connection string (internal host) |
+| `DATABASE_URL` | Secret group `triplan-db-connection`: the addon's **`POSTGRES_URI_ADMIN`** (internal host). The plain `POSTGRES_URI` user can't `CREATE SCHEMA drizzle`, so migrations fail with it |
 | `APP_URL`, `BETTER_AUTH_URL` | `https://<service>.code.run` (or a custom domain later) |
 | `BETTER_AUTH_SECRET` | Keep the current one: it also decrypts stored credentials |
-| `SIGNUP_ALLOWED_EMAILS` | **Must be set.** Empty = anyone can sign up |
+| `SIGNUP_ALLOWED_EMAILS` | Left unset on purpose (10 Dec): anyone can sign up. Coach spend is capped by `COACH_MONTHLY_BUDGET_USD` |
 | `OPENAI_API_KEY`, `COACH_MONTHLY_BUDGET_USD` | Real key; budget default $3/athlete |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Same keys; phones re-subscribe on the new address |
 | `SMTP_URL`, `RESEND_FROM_EMAIL` | Gmail SMTP with an app password (`smtps://you%40gmail.com:APP_PASSWORD@smtp.gmail.com:465`), from = that Gmail. Never the Mailpit URL. No domain needed |
 | `COACH_MCP_TOKENS` | Only if the `/api/mcp` endpoint should be reachable |
 | Not needed | `GARMIN_API_KEY` (scripts only), `GOOGLE_*` (Google sign-in is not configured) |
 
+## Where the settings live
+
+- Service env (`triplan-app`): `APP_URL`, `BETTER_AUTH_URL`.
+- Secret group `triplan-app-secrets` (made by hand in the UI, all workloads): auth secret,
+  OpenAI key, VAPID keys, Gmail SMTP. Source file `tmp/northflank/secrets-to-paste.env`
+  (git-ignored).
+- Data loaded 10 Dec from a plain gzipped `pg_dump --no-owner --no-privileges` (psql
+  `\restrict` lines stripped) through addon → Backups → Import → Restore: 263 MB, 5 min.
+  The database stays private (no external access).
+
 ## Go / no-go checklist
 
 Before deploying (in the Northflank console, Sandbox project):
-- [ ] A service can use **512 MB** (nf-compute-20 or bigger).
-- [ ] The free addon is **PostgreSQL 16+**, with ≥ 1 GB storage.
-- [ ] An **EU region** (europe-west / Frankfurt / Netherlands) is selectable.
-- [ ] The addon can be reached from the laptop once (port-forward or temporary
-      public TLS) to load the `pg_dump`.
+- [x] A service can use **512 MB** (nf-compute-20 or bigger).
+- [x] The free addon is **PostgreSQL 16+**, with ≥ 1 GB storage.
+- [x] An **EU region** (europe-west / Frankfurt / Netherlands) is selectable.
+- [x] Data loaded by dashboard upload (no port-forward or public access needed).
 
 After deploying:
-- [ ] Logs show `[migrate] done` and `Listening`.
+- [x] Logs show `[migrate] done` and `Listening`.
 - [ ] Login with email + password on the phone; pages load.
 - [ ] A coach reply streams to the end (checks the ingress doesn't cut SSE).
 - [ ] Settings → Phone notifications: subscribe, then `push-test` from the laptop
       pointed at the prod DB, or wait for the morning brief.
 - [ ] A test email arrives (Gmail SMTP).
 - [ ] After 30 min: a new `sync_jobs` row per connected athlete.
-- [ ] Laptop `.env` has `DISABLE_CRON=1`; dev uses its own DB from now on.
-- [ ] Nightly backup: the addon's backups switched on (included in Sandbox).
+- [x] Laptop `.env` has `DISABLE_CRON=1`; dev uses its own DB from now on.
+- [x] Nightly backup: daily `dump` (zstd) at 02:30 UTC, kept 3 days (short on purpose: unsure whether backup storage counts toward the $20).

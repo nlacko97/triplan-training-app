@@ -8,6 +8,21 @@ export default defineNuxtConfig({
     compatibilityVersion: 4,
   },
   routeRules: {
+    // Signed-in pages render in the browser: the server (0.2 vCPU in production)
+    // only answers their API calls instead of rendering every page to HTML first.
+    // Public pages keep server rendering for search engines and link previews.
+    '/**': { ssr: false },
+    '/learn': { ssr: true },
+    '/learn/**': { ssr: true },
+    '/welcome': { ssr: true },
+    '/welcome/**': { ssr: true },
+    '/wrapped/s/**': { ssr: true },
+    '/invite/**': { ssr: true },
+    '/privacy': { ssr: true },
+    '/terms': { ssr: true },
+    '/legal': { ssr: true },
+    '/login': { ssr: true },
+    '/register': { ssr: true },
     // The page was renamed from Stats to Fitness; keep old links and bookmarks working.
     '/stats': { redirect: '/fitness' },
     '/settings/sync': { redirect: '/settings/integrations' },
@@ -17,6 +32,9 @@ export default defineNuxtConfig({
     // zod 4 to node_modules/zod, so app code (written against the root zod 3)
     // ran on zod 4 in production and `zod/v4` failed to resolve.
     externals: { inline: ['zod'] },
+    // Ship .br/.gz copies of the JS/CSS/fonts so they go out compressed at no CPU
+    // cost. Dynamic responses are compressed by server/plugins/compress.ts.
+    compressPublicAssets: { gzip: true, brotli: true },
     // Learn articles + sources (content/learn), read with useStorage('assets:learn').
     // Dev reads the files live; the build bundles them into the server output.
     serverAssets: [{ baseName: 'learn', dir: '../content/learn' }],
@@ -70,6 +88,14 @@ export default defineNuxtConfig({
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-title', content: 'TriPlan' },
       ],
+      // Same as THEME_INIT_SCRIPT (app/composables/useTheme.ts), here so the
+      // browser-rendered pages' HTML shell applies a stored dark theme before
+      // first paint too; app.vue's copy (same key) replaces it once Vue runs.
+      script: [{
+        key: 'theme-init',
+        innerHTML: `(function(){try{var t=localStorage.getItem('triplan-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()`,
+        tagPosition: 'head',
+      }],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
