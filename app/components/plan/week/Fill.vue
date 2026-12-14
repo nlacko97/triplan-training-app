@@ -25,7 +25,12 @@ const emit = defineEmits<{ accepted: [message: string]; close: [] }>()
 const api = useApi()
 const { confirm } = useConfirm()
 
-const draft = ref<ApiWeekDraft | null>(null)
+// Each week's draft is cached across navigation: the board shows it at once while it refreshes.
+const draftCache = usePageCache<Record<number, ApiWeekDraft | null>>('plan:weekDrafts', () => ({}))
+const draft = ref<ApiWeekDraft | null>(draftCache.value[props.week.weekNumber] ?? null)
+/** This week's draft has been asked for once (now or earlier): until then a skeleton, not the empty form. */
+const draftKnown = ref(props.week.weekNumber in draftCache.value)
+watch(draft, (v) => (draftCache.value = { ...draftCache.value, [props.week.weekNumber]: v }))
 const context = ref('')
 /** "Not right? Re-plan with notes": separate from the original notes and cleared once the new draft lands. */
 const replanNotes = ref('')
@@ -46,13 +51,19 @@ function errorText(e: unknown): string {
 async function loadDraft() {
   error.value = null
   expanded.value = new Set()
+  const week = props.week.weekNumber
+  draftKnown.value = week in draftCache.value
+  draft.value = draftCache.value[week] ?? null
   try {
-    const res = await api<{ draft: ApiWeekDraft | null }>(`/api/plan/weeks/${props.week.weekNumber}/draft`)
+    const res = await api<{ draft: ApiWeekDraft | null }>(`/api/plan/weeks/${week}/draft`)
+    if (week !== props.week.weekNumber) return
     draft.value = res.draft
     context.value = res.draft?.context ?? ''
   } catch (e) {
     draft.value = null
     error.value = errorText(e)
+  } finally {
+    if (week === props.week.weekNumber) draftKnown.value = true
   }
 }
 onMounted(loadDraft)
@@ -188,7 +199,8 @@ const showForm = computed(() => props.canFill && !draft.value && (!props.hasSess
 </script>
 
 <template>
-  <section v-if="draft || (canFill && !quiet)" class="bg-card border border-line rounded-card-tight p-5" aria-labelledby="week-fill-title">
+  <UiSkeleton v-if="!draftKnown && canFill && !quiet" class="h-[150px]" aria-label="Loading this week's draft" />
+  <section v-else-if="draft || (canFill && !quiet)" class="bg-card border border-line rounded-card-tight p-5" aria-labelledby="week-fill-title">
     <!-- Header: the outline for this week -->
     <div class="flex items-start justify-between gap-3 flex-wrap">
       <div class="min-w-0">

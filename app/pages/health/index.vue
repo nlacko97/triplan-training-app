@@ -11,11 +11,9 @@ import { formatDuration, formatRelativeDate, todayIso } from '~/composables/useF
 
 definePageMeta({ middleware: 'auth' })
 
-const { history, plan, loading, error, syncStatus, problems, load } = useHealthData({ plan: true })
-await load()
-const gate = computed(() =>
-  history.value.length > 0 ? null : error.value ? 'error' : syncStatus.value && !syncStatus.value.connected ? 'connect' : null,
-)
+const { history, plan, loading, problems, load, gate } = useHealthData({ plan: true })
+// Never awaited: the page renders at once (skeleton or cached data) and fills in.
+load()
 
 const today = todayIso()
 

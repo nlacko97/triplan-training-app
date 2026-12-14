@@ -7,14 +7,12 @@ import { readinessHistory } from '~/composables/useReadiness'
 
 definePageMeta({ middleware: 'auth' })
 
-const { history, form, loading, error, syncStatus, insightsData, insightsRange, problems, load } = useHealthData({
+const { history, form, loading, insightsData, insightsRange, problems, load, gate } = useHealthData({
   form: true,
   insights: true,
 })
-await load()
-const gate = computed(() =>
-  history.value.length > 0 ? null : error.value ? 'error' : syncStatus.value && !syncStatus.value.connected ? 'connect' : null,
-)
+// Never awaited: the page renders at once (skeleton or cached data) and fills in.
+load()
 
 const recoveryLoadRows = computed(() => {
   const atlByDate = new Map(form.value.map((f) => [f.date, f.atl]))

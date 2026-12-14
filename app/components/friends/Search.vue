@@ -123,7 +123,7 @@ async function accept(p: ApiPersonSearchResult) {
     <p v-if="tooShort" class="mt-2 px-1 text-[12px] text-mute">Keep typing: at least {{ MIN }} letters.</p>
     <p v-if="error" class="mt-2 px-1 text-[12.5px] font-mono text-warn" role="alert">{{ error }}</p>
 
-    <div v-if="searching && !results.length" class="mt-3 h-14 card-tight animate-pulse" aria-busy="true" />
+    <UiSkeleton v-if="searching && !results.length" class="mt-3 h-14" />
 
     <ul v-else-if="results.length" class="mt-3 divide-y divide-line" aria-live="polite">
       <li v-for="p in results" :key="p.id" class="flex items-center gap-3 py-2.5">

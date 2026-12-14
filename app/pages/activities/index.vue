@@ -72,7 +72,10 @@ const activePreset = computed(() => {
   return 'custom'
 })
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
-const items = ref<ApiActivity[]>([])
+/** First page per filter, cached across navigation: coming back shows the list at once while it refreshes. */
+const firstPages = usePageCache<Record<string, ApiActivity[]>>('activities:firstPages', () => ({}))
+const filterKey = () => `${sport.value}|${dateFrom.value}|${dateTo.value}`
+const items = ref<ApiActivity[]>(firstPages.value[filterKey()] ?? [])
 const loading = ref(false)
 const loadingMore = ref(false)
 const exhausted = ref(false)
@@ -101,8 +104,12 @@ async function reload() {
   loading.value = true
   error.value = null
   exhausted.value = false
+  const key = filterKey()
+  items.value = firstPages.value[key] ?? []
   try {
     const rows = await fetchPage()
+    firstPages.value = { ...firstPages.value, [key]: rows }
+    if (key !== filterKey()) return
     items.value = rows
     exhausted.value = rows.length < PAGE_SIZE
   } catch (e) {
@@ -132,7 +139,8 @@ async function loadMore() {
   }
 }
 
-await reload()
+// Never awaited: the page shows at once (skeleton or cached list) and fills in.
+reload()
 
 watch(sport, (s) => {
   router.replace({ query: { ...route.query, sport: s === 'all' ? undefined : s } })
@@ -299,9 +307,9 @@ function keyMetric(a: ApiActivity): string | null {
   </div>
 
   <!-- Loading skeleton -->
-  <div v-if="loading" class="space-y-2" aria-busy="true" aria-live="polite">
+  <div v-if="loading && items.length === 0" class="space-y-2" aria-busy="true" aria-live="polite">
     <span class="sr-only">Loading activities…</span>
-    <div v-for="n in 6" :key="n" class="h-16 rounded-card-tight bg-line/60 animate-pulse" />
+    <UiSkeleton v-for="n in 6" :key="n" class="h-16" />
   </div>
 
   <!-- Empty states -->

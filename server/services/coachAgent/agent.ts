@@ -13,6 +13,7 @@ import { addUsage, aiCostUsd, type TokenUsage } from '../../utils/ai-pricing'
 import { COACH_AGENT_SYSTEM_PROMPT } from './prompt'
 import { collectEvidence, unsupportedClaims, verifyPrompt } from './verify'
 import { COACH_TOOL_LABELS } from '~~/shared/schemas/coach'
+import { isReasoningModel } from '../plan/openai'
 
 /**
  * The tool-using coach: an OpenAI Responses API loop over the coach tools.
@@ -89,9 +90,7 @@ export function toolLabel(name: string): string {
   return COACH_TOOL_LABELS[name] ?? name
 }
 
-export function isReasoningModel(model: string): boolean {
-  return /^(gpt-[56]|o\d)/.test(model) && !model.includes('chat-latest')
-}
+export { isReasoningModel }
 
 export function responsesTools(tools: CoachTool[]) {
   return tools.map((t) => ({

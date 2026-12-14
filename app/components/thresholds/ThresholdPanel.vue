@@ -10,11 +10,13 @@ import {
 const emit = defineEmits<{ applied: [] }>()
 
 const api = useApi()
-const suggestions = ref<ThresholdSuggestion[]>([])
+// Cached across navigation: a return visit shows the last copy at once while it refreshes.
+const suggestions = usePageCache<ThresholdSuggestion[]>('thresholds:suggestions', () => [])
 const busyId = ref<number | null>(null)
 const checking = ref(false)
 const error = ref<string | null>(null)
 const checked = ref(false)
+const loaded = usePageCache('thresholds:loaded', () => false)
 
 async function load() {
   try {
@@ -22,9 +24,12 @@ async function load() {
     suggestions.value = res.suggestions
   } catch {
     suggestions.value = []
+  } finally {
+    loaded.value = true
   }
 }
-await load()
+// Never awaited: an awaited load here holds up navigation to the whole page.
+load()
 
 async function detect() {
   error.value = null
@@ -83,7 +88,8 @@ function delta(s: ThresholdSuggestion): string | null {
       </button>
     </div>
 
-    <p v-if="!suggestions.length" class="text-[12.5px] text-mute-2 font-mono">
+    <UiSkeleton v-if="!loaded" :lines="1" class="max-w-[420px]" />
+    <p v-else-if="!suggestions.length" class="text-[12.5px] text-mute-2 font-mono">
       {{ checked ? 'Your saved thresholds match your recent training.' : 'No threshold changes detected from your recent training.' }}
     </p>
 

@@ -15,7 +15,7 @@ if (!Number.isInteger(year) || year < 2000 || year > 2100) throw createError({ s
 useHead({ title: `Your ${year} Wrapped` })
 
 const api = useApi()
-const { data, status, error, refresh } = await useAsyncData(`wrapped-${year}`, () => api<ApiWrapped>(`/api/wrapped/${year}`), { server: false })
+const { data, status, error, refresh } = useCachedAsyncData(`wrapped-${year}`, () => api<ApiWrapped>(`/api/wrapped/${year}`))
 const wrapped = ref<ApiWrapped | null>(null)
 watch(data, (v) => v && (wrapped.value = v), { immediate: true })
 
@@ -41,7 +41,7 @@ function close() {
         <NuxtLink to="/" class="px-5 py-2.5 rounded-full border border-line text-[11px] font-mono uppercase tracking-mono focus-coral">Home</NuxtLink>
       </div>
     </div>
-    <div v-else-if="loading" class="min-h-dvh flex flex-col items-center justify-center gap-5 px-6 text-center" aria-busy="true">
+    <div v-else-if="loading && !wrapped" class="min-h-dvh flex flex-col items-center justify-center gap-5 px-6 text-center" aria-busy="true">
       <div class="font-display font-extrabold text-[96px] leading-none tracking-[-0.04em] animate-pulse">{{ String(year).slice(0, 2) }}<span class="text-accent">{{ String(year).slice(2) }}</span></div>
       <p class="text-[14px] text-mute">Counting up your year…</p>
     </div>

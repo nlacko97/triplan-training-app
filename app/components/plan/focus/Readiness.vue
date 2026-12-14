@@ -188,7 +188,7 @@ async function act(path: 'apply' | 'revert' | 'dismiss') {
     </div>
 
     <div v-if="loading && !data" class="space-y-3" aria-hidden="true">
-      <div v-for="i in 4" :key="i" class="h-9 rounded-md bg-line/50 animate-pulse" />
+      <div v-for="i in 4" :key="i" class="skeleton h-9 rounded-md" />
     </div>
 
     <template v-else-if="data">

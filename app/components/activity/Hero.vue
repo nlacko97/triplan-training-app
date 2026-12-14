@@ -157,8 +157,8 @@ const verdictWhy = computed(() => {
         <p class="text-[17px] font-medium leading-snug text-ink-2 md:text-[20px]">{{ verdict.headline }}</p>
       </template>
       <div v-else aria-busy="true" aria-label="Reading the session">
-        <div class="mb-2 h-2.5 w-28 animate-pulse rounded-full bg-line" />
-        <div class="h-5 w-full max-w-xl animate-pulse rounded-full bg-line/70" />
+        <div class="skeleton mb-2 h-2.5 w-28 rounded-full" />
+        <div class="skeleton h-5 w-full max-w-xl rounded-full" />
       </div>
     </div>
 

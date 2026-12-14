@@ -15,7 +15,9 @@ type RaceRow = {
 
 const api = useApi()
 const { confirm } = useConfirm()
-const races = ref<RaceRow[]>([])
+// Cached across navigation: coming back shows the list at once while it refreshes.
+const races = usePageCache<RaceRow[]>('races:list', () => [])
+const loaded = usePageCache('races:loaded', () => false)
 const editingId = ref<number | null>(null)
 const route = useRoute()
 const adding = ref(route.query.new === '1')
@@ -25,8 +27,10 @@ const error = ref<string | null>(null)
 async function load() {
   const data = await api<{ races: RaceRow[] }>('/api/races')
   races.value = data.races
+  loaded.value = true
 }
-await load()
+// Never awaited: the page shows at once and fills in.
+load().catch((e) => (error.value = e instanceof Error ? e.message : 'Failed to load races.'))
 
 function startAdd() {
   editingId.value = null
@@ -129,7 +133,10 @@ function formatDate(d: string) {
 
   <p v-if="error" class="text-[12.5px] text-warn font-mono mb-3">{{ error }}</p>
 
-  <p v-if="races.length === 0 && !adding" class="text-[13px] text-mute py-8 text-center">
+  <div v-if="!loaded && races.length === 0" class="space-y-3" role="status" aria-label="Loading races">
+    <UiSkeleton v-for="i in 2" :key="i" class="h-[92px]" />
+  </div>
+  <p v-else-if="races.length === 0 && !adding" class="text-[13px] text-mute py-8 text-center">
     No races yet. Add your A race when you have one — periodization works from there.
   </p>
 

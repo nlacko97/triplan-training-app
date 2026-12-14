@@ -10,8 +10,8 @@ const props = defineProps<{
   title: string[]
   loading?: boolean
   problems?: string[]
-  /** 'error' = wellness failed to load; 'connect' = nothing connected yet. null = show the slot. */
-  gate?: 'error' | 'connect' | null
+  /** 'loading' = first load still running; 'error' = wellness failed to load; 'connect' = nothing connected yet. null = show the slot. */
+  gate?: 'loading' | 'error' | 'connect' | null
 }>()
 const emit = defineEmits<{ retry: [] }>()
 
@@ -62,7 +62,13 @@ const hasProblems = computed(() => (props.problems?.length ?? 0) > 0)
     <button type="button" class="shrink-0 underline hover:text-ink" :disabled="loading" @click="emit('retry')">Retry</button>
   </div>
 
-  <UiCard v-if="gate === 'error'" class="mb-4" padding="p-6">
+  <div v-if="gate === 'loading'" class="space-y-4" role="status" aria-label="Loading">
+    <UiSkeleton :tight="false" class="h-[260px]" />
+    <UiSkeleton class="h-[120px]" />
+    <UiSkeleton class="h-[180px]" />
+  </div>
+
+  <UiCard v-else-if="gate === 'error'" class="mb-4" padding="p-6">
     <UiChipLabel tone="warn" dot class="mb-3">Couldn't load wellness</UiChipLabel>
     <p class="text-[13px] text-mute leading-relaxed">
       Readiness, HRV and recovery need your wellness history. Try again in a moment.

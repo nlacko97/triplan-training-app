@@ -28,7 +28,8 @@ type SyncStatus = {
 
 const api = useApi()
 const { confirm } = useConfirm()
-const status = ref<SyncStatus | null>(null)
+// Cached across navigation: a return visit shows the last status at once while it refreshes.
+const status = usePageCache<SyncStatus | null>('integrations:status', () => null)
 const loading = ref(false)
 const syncing = ref(false)
 const error = ref<string | null>(null)
@@ -46,7 +47,8 @@ async function loadStatus() {
     loading.value = false
   }
 }
-await loadStatus()
+// Never awaited: the page shows at once and the status fills in.
+loadStatus()
 
 async function connect() {
   error.value = null
@@ -250,6 +252,8 @@ function jobDuration(job: SyncJob) {
       </p>
     </div>
   </UiCard>
+
+  <UiSkeleton v-else-if="!status && loading" class="h-[200px] mb-4" />
 
   <!-- Connect form -->
   <UiCard v-else class="mb-4">

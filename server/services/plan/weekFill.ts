@@ -2,7 +2,7 @@ import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod/v4'
 import type OpenAI from 'openai'
 import { useDb, schema } from '../../db/client'
-import { useOpenAi } from './openai'
+import { isReasoningModel, useOpenAi } from './openai'
 import { addDays, isoDate, parseISO } from './date'
 import { createChatWithRetry, extensionCapMin, formatWeekBrief, loadContext } from './generator'
 import type { OutlineSkeletonWeek } from './skeleton'
@@ -43,7 +43,8 @@ import type { ApiWeekDraft } from '~~/shared/schemas/weekDraft'
  * accepted (./weekDraft).
  */
 
-const MODEL = process.env.WEEK_FILL_MODEL?.trim() || 'gpt-5-mini'
+// gpt-5-mini was retired by OpenAI in Dec 2026 (the Dec 13 Sunday re-plan 404'd on it).
+const MODEL = process.env.WEEK_FILL_MODEL?.trim() || 'gpt-6-luna'
 // One week of fully structured sessions is ~5–9k output tokens; 'low'
 // reasoning adds a few k. Generous cap, billed only for what's generated.
 const MAX_TOKENS = 24_000
@@ -146,7 +147,7 @@ async function callModel(
     messages,
   }
   // Planning a week is a real decision (load, recovery, stacking), so a little reasoning pays off.
-  if (/^(gpt-5|o\d)/.test(MODEL)) (params as unknown as Record<string, unknown>).reasoning_effort = 'low'
+  if (isReasoningModel(MODEL)) (params as unknown as Record<string, unknown>).reasoning_effort = 'low'
   const resp = await createChatWithRetry(openai, params, `week fill (${MODEL})`)
   const usage: AiUsageInfo = resp.usage
     ? { promptTokens: resp.usage.prompt_tokens ?? null, completionTokens: resp.usage.completion_tokens ?? null, totalTokens: resp.usage.total_tokens ?? null }

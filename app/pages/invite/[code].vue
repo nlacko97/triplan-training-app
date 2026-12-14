@@ -16,8 +16,11 @@ const code = computed(() => String(route.params.code))
 definePageMeta({ layout: 'auth' })
 useHead({ title: 'Train together · TriPlan', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { data: info, status } = await useAsyncData(`invite-${code.value}`, () =>
-  api<ApiInviteInfo>(`/api/friends/invites/${encodeURIComponent(code.value)}`),
+// lazy: an in-app visit shows the card at once; a shared link is still server-rendered with the data.
+const { data: info, status } = await useAsyncData(
+  `invite-${code.value}`,
+  () => api<ApiInviteInfo>(`/api/friends/invites/${encodeURIComponent(code.value)}`),
+  { lazy: true },
 )
 const next = computed(() => `/invite/${code.value}`)
 const loggedIn = computed(() => !!user.value)
@@ -42,7 +45,12 @@ async function accept() {
 <template>
   <div>
     <div class="card-raised p-6 md:p-7 text-center">
-      <template v-if="status === 'error' || !info?.valid">
+      <div v-if="!info && status !== 'error'" class="space-y-4 py-2" role="status" aria-label="Loading invite">
+        <UiSkeleton class="mx-auto h-[72px] w-[144px] !rounded-full" />
+        <UiSkeleton class="mx-auto h-8 w-2/3" />
+        <UiSkeleton :lines="2" />
+      </div>
+      <template v-else-if="status === 'error' || !info?.valid">
         <UiMonoLabel class="mb-2">Invite</UiMonoLabel>
         <h1 class="font-display font-extrabold text-[28px] leading-tight">This link isn't working.</h1>
         <p class="mt-2 text-[14px] text-mute leading-relaxed">

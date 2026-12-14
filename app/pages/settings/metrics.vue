@@ -5,19 +5,27 @@ import { formatZoneBoundary } from '~~/shared/schemas/zones'
 
 definePageMeta({ middleware: 'auth' })
 
-const metrics = ref<AthleteMetricsInput>({})
-const zones = ref<DerivedZones>({ power: null, pace: null, hr: null })
+// Cached across navigation: a return visit shows the form at once while it refreshes.
+const metrics = usePageCache<AthleteMetricsInput>('metrics:metrics', () => ({}))
+const zones = usePageCache<DerivedZones>('metrics:zones', () => ({ power: null, pace: null, hr: null }))
 const saving = ref(false)
 const error = ref<string | null>(null)
 const saved = ref(false)
+/** The form copies `initial` once, so it waits for the first load (skeleton until then)... */
+const loaded = usePageCache('metrics:loaded', () => false)
+/** ...and is re-mounted when a refresh brings different values than the cached ones it showed. */
+const formKey = ref(0)
 
 const api = useApi()
 async function load() {
   const data = await api<{ metrics: AthleteMetricsInput; zones: DerivedZones }>('/api/metrics')
+  if (loaded.value && JSON.stringify(data.metrics) !== JSON.stringify(metrics.value)) formKey.value++
   metrics.value = data.metrics
   zones.value = data.zones
+  loaded.value = true
 }
-await load()
+// Never awaited: the page shows at once and the form fills in.
+load().catch((e) => (error.value = e instanceof Error ? e.message : 'Failed to load metrics.'))
 
 async function save(data: AthleteMetricsInput) {
   error.value = null
@@ -50,7 +58,12 @@ function formatBand(low: number, high: number, unit: 'watts' | 'bpm' | 'pace') {
 
   <ThresholdsThresholdPanel @applied="load" />
 
+  <div v-if="!loaded && !error" class="space-y-3" role="status" aria-label="Loading metrics">
+    <UiSkeleton class="h-[320px]" />
+  </div>
   <FormsMetricsForm
+    v-else-if="loaded"
+    :key="formKey"
     :initial="metrics"
     submit-label="Save"
     :saving="saving"
@@ -61,7 +74,7 @@ function formatBand(low: number, high: number, unit: 'watts' | 'bpm' | 'pace') {
   <p v-if="saved" class="text-[12.5px] text-positive font-mono mt-3">Saved — zones refreshed.</p>
 
   <!-- Derived zones -->
-  <section class="mt-10">
+  <section v-if="loaded" class="mt-10">
     <UiMonoLabel class="mb-3">Derived zones</UiMonoLabel>
 
     <div class="space-y-4">

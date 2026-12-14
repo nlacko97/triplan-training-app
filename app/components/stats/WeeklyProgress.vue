@@ -39,11 +39,12 @@ type VolumeResponse = {
 }
 
 const api = useApi()
-const metric = ref<Metric>('time')
-const sport = ref<VolumeResponse['sport']>('all')
-const range = ref<VolumeResponse['range']>('3m')
-const compare = ref<VolumeResponse['compare']>('none')
-const data = ref<VolumeResponse | null>(null)
+// Cached across navigation: a return visit shows the last copy at once while it refreshes.
+const metric = usePageCache<Metric>('volume:metric', () => 'time')
+const sport = usePageCache<VolumeResponse['sport']>('volume:sport', () => 'all')
+const range = usePageCache<VolumeResponse['range']>('volume:range', () => '3m')
+const compare = usePageCache<VolumeResponse['compare']>('volume:compare', () => 'none')
+const data = usePageCache<VolumeResponse | null>('volume:data', () => null)
 const loading = ref(false)
 
 const STACK: StackSport[] = ['swim', 'bike', 'run', 'other']
@@ -88,7 +89,8 @@ async function load() {
     loading.value = false
   }
 }
-await load()
+// Never awaited: an awaited load here holds up navigation to the whole page.
+load()
 watch([metric, sport, range, compare], () => load())
 
 function fmtValue(v: number, m: Metric = data.value?.metric ?? 'time'): string {
@@ -369,6 +371,7 @@ const hover = computed(() => {
       <div class="text-[12px] font-mono uppercase tracking-mono text-mute-2 mb-2">No volume yet</div>
       <div class="text-[13px] text-mute leading-relaxed max-w-xs mx-auto">Sync activities to see your time and load per sport here.</div>
     </div>
+    <UiSkeleton v-else class="h-[220px]" />
   </UiCard>
 </template>
 

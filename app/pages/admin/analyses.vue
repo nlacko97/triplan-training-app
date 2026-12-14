@@ -8,7 +8,7 @@ type ReportPayload = { name: string; content: string; size: number; mtime: strin
 
 const api = useApi()
 
-const items = ref<ListItem[]>([])
+const items = usePageCache<ListItem[]>('admin:analyses', () => [])
 const listLoading = ref(false)
 const listError = ref<string | null>(null)
 
@@ -50,7 +50,8 @@ async function select(name: string) {
   }
 }
 
-await loadList()
+// Never awaited: the page shows at once and fills in.
+loadList()
 
 function fmtBytes(n: number) {
   if (n < 1024) return `${n} B`
@@ -98,7 +99,8 @@ function fmtWhen(iso: string) {
         <div class="text-[11px] uppercase tracking-mono font-mono text-mute px-2 py-2">
           {{ items.length }} report{{ items.length === 1 ? '' : 's' }}
         </div>
-        <div v-if="!items.length && !listLoading" class="px-2 py-3 text-[12px] text-mute">
+        <UiSkeleton v-if="!items.length && listLoading" :lines="4" class="px-2 py-3" />
+        <div v-else-if="!items.length" class="px-2 py-3 text-[12px] text-mute">
           No reports yet. Run the <code class="font-mono">/analyze-training</code> skill to
           generate one.
         </div>
@@ -129,7 +131,7 @@ function fmtWhen(iso: string) {
       <!-- Viewer -->
       <section class="card p-6 md:p-8 min-h-[60dvh] min-w-0">
         <div v-if="reportError" class="text-warn text-sm">{{ reportError }}</div>
-        <div v-else-if="reportLoading" class="text-[12px] text-mute font-mono">Loading…</div>
+        <UiSkeleton v-else-if="reportLoading" :lines="8" />
         <div v-else-if="!report" class="text-[12px] text-mute">Select a report from the list.</div>
         <article
           v-else

@@ -1,6 +1,6 @@
 # TriPlan: agent guide
 
-AI-coached triathlon training app. Nuxt 3 (srcDir `app/`, compatibilityVersion 4) + Nitro + Drizzle/Postgres + Tailwind. Data comes from intervals.icu (activities, wellness, streams, curves); AI is OpenAI (plan generator `gpt-5-mini`, coach `gpt-5-mini` with strict structured outputs, override with `COACH_MODEL`).
+AI-coached triathlon training app. Nuxt 3 (srcDir `app/`, compatibilityVersion 4) + Nitro + Drizzle/Postgres + Tailwind. Data comes from intervals.icu (activities, wellness, streams, curves); AI is OpenAI: everything defaults to `gpt-6-luna` (coach `COACH_MODEL`, plan generator `PLAN_MODEL`, week fill `WEEK_FILL_MODEL`). `gpt-5-mini` was retired in Dec 2026 and 404s; when OpenAI retires a model, grep for it and add the new one to `server/utils/ai-pricing.ts`.
 
 **Read `docs/AUDIT_2026-10.md` first.** It describes the October 2026 overhaul: what changed, why, and the open follow-ups. `APPLICATION_REVIEW.md` is the older June review; much of it is now done.
 
@@ -62,6 +62,7 @@ BASE=http://localhost:3127 node server/scripts/brief-postcard-smoke.mjs   # brie
   - Dark mode exists, so never hard-code hex.
   - `app/utils/sport.ts` is the single source of sport colours, labels and icons.
 - **Dialogs:** destructive confirms use `useConfirm()`, not `window.confirm`.
+- **Page loading (never block navigation):** a page or any component inside it never `await`s data in `<script setup>`: an awaited load holds the old page on screen until every call returns (that made prod feel choppy). Call `load()` without awaiting, or pass `lazy: true` to `useAsyncData`, and render `<UiSkeleton>` blocks until the first load lands. Main pages keep their data in `usePageCache(key, init)` (`app/composables/usePageCache.ts`, `useState` under `page:`) so a return visit shows the last data at once and refreshes behind it; For `useAsyncData`, use `useCachedAsyncData(key, fetcher, opts)` from the same file (lazy, client-only, starts from the last answer). Shared components cache their state too (settings cards, volume, daily log, durability, week drafts), and placeholders are `<UiSkeleton>` / `.skeleton`, never ad-hoc `animate-pulse` blocks. `clearPageCache()` runs on sign-out. Check with `node --env-file=.env tmp/nav-smoke.mjs` against a running build (delays every API call 1.5 s; page swap should stay < 50 ms).
 - **Hydration:** `useAsyncData(..., { server: false })` has status `'idle'` during SSR. Treat it as loading, or wrap the widget in `<ClientOnly>`, to avoid hydration mismatches.
 - **Workout text (intervals.icu syntax):** parse with `shared/workout/parse.ts`, resolve with `shared/workout/resolve.ts`.
   - Never write another parser. The grammar is pinned by a golden corpus captured from intervals' own parser (`tests/unit/fixtures/intervals-parse.json`); add new edge cases with `node --env-file=.env scripts/intervals-parse-corpus.mjs extra.json`.

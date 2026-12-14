@@ -25,7 +25,8 @@ type PlaceHit = { label: string; lat: number; lon: number }
 const api = useApi()
 const push = usePush()
 onMounted(() => void push.load())
-const prefs = ref<Prefs | null>(null)
+// Cached across navigation: the switches show their last state at once while they refresh.
+const prefs = usePageCache<Prefs | null>('settings:notifPrefs', () => null)
 const saving = ref<keyof Prefs | null>(null)
 const error = ref<string | null>(null)
 
@@ -56,9 +57,11 @@ const pushRows: Array<{ key: PushKey; label: string; hint: string }> = [
 const HOURS = [5, 6, 7, 8, 9, 10]
 
 onMounted(async () => {
+  // Fetch the town in parallel when the cached prefs already say the brief is on.
+  const placeEarly = prefs.value?.morningBrief ? loadPlace() : null
   try {
     prefs.value = await api<Prefs>('/api/notifications/prefs')
-    if (prefs.value.morningBrief) void loadPlace()
+    if (prefs.value.morningBrief && !placeEarly) void loadPlace()
   } catch {
     error.value = 'Could not load your notification settings.'
   }
@@ -84,7 +87,7 @@ async function toggle(key: SwitchKey) {
 }
 
 /* ── weather town ── */
-const place = ref<Place | null | undefined>(undefined)
+const place = usePageCache<Place | null | undefined>('settings:weatherPlace', () => undefined)
 const editingPlace = ref(false)
 const q = ref('')
 const hits = ref<PlaceHit[]>([])
@@ -284,7 +287,7 @@ onMounted(() => {
           <div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span class="text-[12px] text-mute">Weather for</span>
-              <span v-if="place === undefined" class="h-3 w-28 animate-pulse rounded-full bg-line" aria-label="Loading" />
+              <span v-if="place === undefined" class="skeleton inline-block h-3 w-28 rounded-full" aria-label="Loading" />
               <span v-else class="text-[12.5px] font-medium text-ink">{{ place?.label ?? 'No place yet' }}</span>
               <button v-if="!editingPlace" type="button" class="text-[12px] text-accent hover:underline focus-coral rounded" @click="editingPlace = true">
                 Change

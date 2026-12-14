@@ -162,7 +162,13 @@ onBeforeRouteLeave(async () => {
     <NuxtLink to="/plan" class="text-[11px] font-mono uppercase tracking-mono text-mute hover:text-ink">← Plan</NuxtLink>
 
     <p v-if="loadError" class="text-danger text-[13px] mt-6">{{ loadError }}</p>
-    <p v-else-if="!data" class="text-center text-[12.5px] text-mute py-10">Loading…</p>
+    <div v-else-if="!data" class="mt-4 space-y-4" role="status" aria-label="Loading workout">
+      <UiSkeleton class="h-11 max-w-[520px]" />
+      <div class="grid lg:grid-cols-2 gap-4">
+        <UiSkeleton class="h-[420px]" />
+        <UiSkeleton class="h-[420px]" />
+      </div>
+    </div>
     <template v-else>
       <div class="flex flex-wrap items-end gap-3 mt-2 mb-1">
         <div class="flex-1 min-w-[220px]">

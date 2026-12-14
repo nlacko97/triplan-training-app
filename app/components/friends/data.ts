@@ -3,29 +3,26 @@ import type { ApiFriendsList, ApiFriendsSummary, ApiSharedSession } from '~~/sha
 /**
  * Shared data for the friends UI. Dates in these lists are shown relative to
  * the viewer's local "today", so they load on the client only (status 'idle'
- * during SSR counts as loading) to avoid hydration mismatches.
+ * during SSR counts as loading) to avoid hydration mismatches. Cached across
+ * navigation (`useCachedAsyncData`): a return visit shows the last copy at once.
  */
 
 export function useFriendsList() {
   const api = useApi()
-  return useAsyncData('friends-list', () => api<ApiFriendsList>('/api/friends'), { server: false })
+  return useCachedAsyncData('friends-list', () => api<ApiFriendsList>('/api/friends'))
 }
 
 export function useSharedSessions() {
   const api = useApi()
-  return useAsyncData(
-    'friends-sessions',
-    () => api<{ upcoming: ApiSharedSession[]; invites: ApiSharedSession[] }>('/api/friends/sessions'),
-    { server: false },
+  return useCachedAsyncData('friends-sessions', () =>
+    api<{ upcoming: ApiSharedSession[]; invites: ApiSharedSession[] }>('/api/friends/sessions'),
   )
 }
 
 /** Counts for the Home inbox. Resolves to null on error: Home must never break on the social layer. */
 export function useFriendsSummary() {
   const api = useApi()
-  const { data } = useAsyncData('friends-summary', () => api<ApiFriendsSummary>('/api/friends/summary').catch(() => null), {
-    server: false,
-  })
+  const { data } = useCachedAsyncData('friends-summary', () => api<ApiFriendsSummary>('/api/friends/summary').catch(() => null))
   return data
 }
 

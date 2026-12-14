@@ -20,9 +20,11 @@ const monthAnchor = ref(`${today.slice(0, 7)}-01`)
 const selectedDate = ref<string>(today)
 
 type SyncStatus = { connected: boolean; lastSync: string | null }
-const syncStatus = ref<SyncStatus | null>(null)
-const activities = ref<ApiActivity[]>([])
-const plan = ref<ApiPlan | null>(null)
+// Cached across navigation: coming back (or flipping to a month seen before) shows the last data at once.
+const syncStatus = usePageCache<SyncStatus | null>('calendar:syncStatus', () => null)
+const plan = usePageCache<ApiPlan | null>('calendar:plan', () => null)
+/** Activities per fetched range (`from..to`). */
+const activityCache = usePageCache<Record<string, ApiActivity[]>>('calendar:activities', () => ({}))
 const loading = ref(false)
 const error = ref<string | null>(null)
 
@@ -34,6 +36,8 @@ const queryRange = computed(() => {
   to.setDate(to.getDate() + 14)
   return { from: localIsoDate(from), to: localIsoDate(to) }
 })
+const rangeKey = (r: { from: string; to: string }) => `${r.from}..${r.to}`
+const activities = ref<ApiActivity[]>(activityCache.value[rangeKey(queryRange.value)] ?? [])
 
 async function loadStatus() {
   try {
@@ -56,7 +60,9 @@ async function loadActivities() {
     const data = await api<{ activities: ApiActivity[] }>('/api/activities', {
       query: { from: range.from, to: range.to, limit: 500 },
     })
-    activities.value = data.activities
+    activityCache.value = { ...activityCache.value, [rangeKey(range)]: data.activities }
+    // A slow answer for a month the athlete already left is only cached.
+    if (rangeKey(queryRange.value) === rangeKey(range)) activities.value = data.activities
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Failed to load activities.'
   } finally {
@@ -73,8 +79,14 @@ async function loadPlan() {
   }
 }
 
-await Promise.all([loadStatus(), loadActivities(), loadPlan()])
-watch(monthAnchor, () => loadActivities())
+// Never awaited: the grid shows at once and fills in.
+loadStatus()
+loadActivities()
+loadPlan()
+watch(monthAnchor, () => {
+  activities.value = activityCache.value[rangeKey(queryRange.value)] ?? []
+  loadActivities()
+})
 
 /* ── planned ↔ actual overlay ────────────────────────────────────────── */
 type PlannedSession = {
@@ -152,12 +164,12 @@ type RaceLite = {
   customDistances: { swimKm?: number; bikeKm?: number; runKm?: number } | null
   location: string | null
 }
-const races = ref<RaceLite[]>([])
-try {
-  races.value = (await api<{ races: RaceLite[] }>('/api/races')).races
-} catch {
-  // non-blocking
-}
+const races = usePageCache<RaceLite[]>('calendar:races', () => [])
+api<{ races: RaceLite[] }>('/api/races')
+  .then((r) => (races.value = r.races))
+  .catch(() => {
+    // non-blocking
+  })
 const raceDays = computed(() => racesByDate(toDayRaces(races.value, plan.value?.races ?? [])))
 const racesForSelected = computed(() => raceDays.value[selectedDate.value] ?? [])
 
@@ -174,11 +186,15 @@ const isTriathlete = computed(() => {
   <div class="pt-3 pb-2 flex items-center justify-between">
     <div class="text-[11px] font-mono uppercase tracking-mono text-mute-2">TriPlan / Calendar</div>
     <div class="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-mono">
-      <template v-if="syncStatus?.connected">
+      <template v-if="loading">
+        <span class="w-1.5 h-1.5 rounded-full pulse bg-accent" />
+        <span class="text-mute-2">Loading</span>
+      </template>
+      <template v-else-if="syncStatus?.connected">
         <span class="w-1.5 h-1.5 rounded-full bg-positive" />
         <span class="text-mute-2">Synced</span>
       </template>
-      <template v-else>
+      <template v-else-if="syncStatus">
         <span class="w-1.5 h-1.5 rounded-full bg-mute-2" />
         <span class="text-mute-2">Not connected</span>
       </template>
@@ -186,7 +202,7 @@ const isTriathlete = computed(() => {
   </div>
 
   <!-- Connect CTA -->
-  <div v-if="!syncStatus?.connected" class="bg-card rounded-card border border-line p-6 mb-4 mt-2">
+  <div v-if="syncStatus && !syncStatus.connected" class="bg-card rounded-card border border-line p-6 mb-4 mt-2">
     <div class="text-[11px] font-mono uppercase tracking-mono text-accent font-bold mb-3">Connect intervals.icu</div>
     <div class="font-display font-extrabold text-[28px] md:text-[34px] leading-[0.95] tracking-tight mb-3">
       Pull in your<br />training history.

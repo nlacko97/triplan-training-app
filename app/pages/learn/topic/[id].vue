@@ -20,11 +20,13 @@ if (import.meta.server && !known.value) {
 }
 
 const state = useLearnIndexState()
-const { data: index } = await useAsyncData('learn-index', () => $fetch<ApiLearnIndex>('/api/learn'))
+// lazy: client navigation shows the page at once; the server still renders it with the data.
+const { data: index } = await useAsyncData('learn-index', () => $fetch<ApiLearnIndex>('/api/learn'), { lazy: true })
 watchEffect(() => {
   if (index.value) state.value = index.value
 })
-const articles = computed(() => index.value?.articles ?? [])
+// The index from an earlier Learn page (app state) shows at once while this one loads.
+const articles = computed(() => (index.value ?? state.value)?.articles ?? [])
 const topic = computed(() => (known.value ? topicView(articles.value, id.value as LearnSectionId) : null))
 const others = computed(() => LEARN_SECTIONS.filter((s) => s.id !== id.value && articles.value.some((a) => a.section === s.id)))
 
@@ -105,6 +107,10 @@ usePublicSeo({ path: () => `/learn/topic/${String(route.params.id)}` })
       </section>
     </div>
 
+    <div v-else-if="!articles.length" class="mx-auto max-w-[720px] pt-3 md:pt-6 space-y-4" role="status" aria-label="Loading">
+      <UiSkeleton class="h-10 w-2/3" />
+      <UiSkeleton v-for="i in 4" :key="i" class="h-[72px]" />
+    </div>
     <div v-else class="mx-auto max-w-[520px] py-20 text-center">
       <p class="font-display text-[30px] font-extrabold tracking-tight">No such topic.</p>
       <NuxtLink to="/learn" class="mt-6 inline-block rounded-full bg-ink px-5 py-2.5 text-[11px] font-mono uppercase tracking-mono text-bg focus-coral">All topics</NuxtLink>

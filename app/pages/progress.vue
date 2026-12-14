@@ -15,7 +15,8 @@ definePageMeta({ middleware: 'auth' })
 useHead({ title: 'Progress · TriPlan' })
 
 const api = useApi()
-const data = ref<ProgressResponse | null>(null)
+// Cached across navigation: coming back shows the last charts at once while they refresh.
+const data = usePageCache<ProgressResponse | null>('progress:data', () => null)
 const error = ref<string | null>(null)
 const loading = ref(false)
 async function load() {
@@ -29,10 +30,11 @@ async function load() {
     loading.value = false
   }
 }
-await load()
+// Never awaited: the page shows at once (skeleton or cached data) and fills in.
+load()
 
 // Curves call intervals.icu: fetch them on the client after the page shows.
-const curves = ref<CurvesResponse | null>(null)
+const curves = usePageCache<CurvesResponse | null>('progress:curves', () => null)
 const curvesError = ref(false)
 onMounted(async () => {
   try {
@@ -211,8 +213,8 @@ const hasAny = computed(() => !!data.value?.firstDate)
       <ClientOnly>
         <ProgressCurveChart v-if="curveSet" :key="curveSet.sport" :set="curveSet" :from="from" :to="to" />
         <p v-else-if="curvesError || (curves && !curves.bike && !curves.run)" class="text-[13px] text-mute">No best-effort curves available yet.</p>
-        <div v-else class="h-56 rounded-card-tight bg-line/50 animate-pulse" aria-busy="true" />
-        <template #fallback><div class="h-56 rounded-card-tight bg-line/50 animate-pulse" /></template>
+        <UiSkeleton v-else class="h-56" />
+        <template #fallback><UiSkeleton class="h-56" /></template>
       </ClientOnly>
     </UiCard>
 
@@ -222,5 +224,11 @@ const hasAny = computed(() => !!data.value?.firstDate)
       <p class="text-[12.5px] text-mute mb-3">Where your riding and running time went each week, against what the plan's phase intends.</p>
       <ProgressIntensityMix :data="data.intensity" :from="range === '12w' ? from : data.intensity.weeks[0]!.weekStart" />
     </UiCard>
+  </div>
+
+  <div v-else class="space-y-4" role="status" aria-label="Loading progress">
+    <UiSkeleton :tight="false" class="h-[420px]" />
+    <UiSkeleton class="h-[260px]" />
+    <UiSkeleton class="h-[220px]" />
   </div>
 </template>

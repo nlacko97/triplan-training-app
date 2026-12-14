@@ -56,8 +56,11 @@ const router = useRouter()
 const api = useApi()
 const { confirm } = useConfirm()
 
-const plan = ref<ApiPlan | null>(null)
-const races = ref<RaceRow[]>([])
+// Cached across navigation: coming back shows the last plan at once while it refreshes.
+const plan = usePageCache<ApiPlan | null>('plan:plan', () => null)
+const races = usePageCache<RaceRow[]>('plan:races', () => [])
+/** A first load finished (now or on an earlier visit). Until then the page is a skeleton, never the generator form. */
+const loaded = usePageCache('plan:loaded', () => false)
 const loading = ref(false)
 const generating = ref(false)
 const error = ref<string | null>(null)
@@ -93,36 +96,39 @@ async function load() {
     plan.value = p.plan
     races.value = r.races
     showForm.value = !p.plan
-    if (p.plan) {
-      const today = localTodayIso()
-      const current =
-        findCurrentPlanWeek(p.plan.weeks, today) ??
-        (isPlanFinished(p.plan.weeks, today) ? p.plan.weeks[p.plan.weeks.length - 1] : p.plan.weeks[0])
-
-      const initial = Number(route.query.week)
-      selectedWeek.value =
-        route.query.focus !== 'today' &&
-        Number.isInteger(initial) &&
-        p.plan.weeks.some((w) => w.weekNumber === initial)
-          ? initial
-          : current?.weekNumber ?? 1
-
-      const week = p.plan.weeks.find((w) => w.weekNumber === selectedWeek.value)
-      if (week) {
-        const start = new Date(`${week.weekStartDate}T00:00:00Z`)
-        const days = Math.floor(
-          (new Date(`${today}T00:00:00Z`).getTime() - start.getTime()) / 86_400_000,
-        )
-        focusedDay.value = days >= 0 && days <= 6 ? days + 1 : 1
-      }
-    }
+    if (p.plan) pickWeek(p.plan)
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Failed to load plan.'
   } finally {
     loading.value = false
+    loaded.value = true
   }
 }
-await load()
+
+/** The week (from `?week=`, else the current one) and the day to show for a freshly loaded plan. */
+function pickWeek(p: ApiPlan) {
+  const today = localTodayIso()
+  const current =
+    findCurrentPlanWeek(p.weeks, today) ??
+    (isPlanFinished(p.weeks, today) ? p.weeks[p.weeks.length - 1] : p.weeks[0])
+
+  const initial = Number(route.query.week)
+  selectedWeek.value =
+    route.query.focus !== 'today' && Number.isInteger(initial) && p.weeks.some((w) => w.weekNumber === initial)
+      ? initial
+      : current?.weekNumber ?? 1
+
+  const week = p.weeks.find((w) => w.weekNumber === selectedWeek.value)
+  if (week) {
+    const start = new Date(`${week.weekStartDate}T00:00:00Z`)
+    const days = Math.floor((new Date(`${today}T00:00:00Z`).getTime() - start.getTime()) / 86_400_000)
+    focusedDay.value = days >= 0 && days <= 6 ? days + 1 : 1
+  }
+}
+// A cached plan from an earlier visit shows at once on the right week; load() refreshes it.
+if (plan.value) pickWeek(plan.value)
+// Never awaited: navigation shows the page at once and the plan fills in.
+const firstLoad = load()
 
 /** `?focus=today` (command palette): jump to the current week + today's day. */
 function applyFocusQuery() {
@@ -132,7 +138,7 @@ function applyFocusQuery() {
   delete rest.focus
   router.replace({ query: { ...rest, week: String(currentWeekNumber.value) } })
 }
-applyFocusQuery()
+firstLoad.then(applyFocusQuery)
 watch(() => route.query.focus, applyFocusQuery)
 
 watch(selectedWeek, (n) => {
@@ -355,7 +361,7 @@ async function loadExtras() {
   reflow.value =
     rf.status === 'fulfilled' ? { proposal: rf.value.proposal, blocked: rf.value.blocked ?? [] } : { proposal: null, blocked: [] }
 }
-onMounted(loadExtras)
+onMounted(() => firstLoad.then(loadExtras))
 // Another week picked, or the plan reloaded after a move/fill: re-seed the strip.
 watch(
   () => [activeWeek.value?.weekStartDate, plan.value] as const,
@@ -967,7 +973,18 @@ const logDialogExisting = computed(() => {
   </p>
 
   <!-- ─── Generator form ─── -->
-  <UiCard v-if="showForm || !plan" tight class="mb-6">
+  <div v-if="!loaded" class="space-y-4" role="status" aria-label="Loading your plan">
+    <UiSkeleton class="h-11" />
+    <div class="hidden md:grid grid-cols-7 gap-2">
+      <UiSkeleton v-for="i in 7" :key="i" class="h-[260px]" />
+    </div>
+    <div class="md:hidden space-y-2">
+      <UiSkeleton v-for="i in 3" :key="i" class="h-[88px]" />
+    </div>
+    <UiSkeleton class="h-[200px]" />
+  </div>
+
+  <UiCard v-else-if="showForm || !plan" tight class="mb-6">
     <div class="flex items-start justify-between mb-4">
       <div>
         <UiMonoLabel class="mb-1">{{ plan ? 'Regenerate' : 'Build your plan' }}</UiMonoLabel>
@@ -1134,7 +1151,6 @@ const logDialogExisting = computed(() => {
     </div>
   </template>
 
-  <p v-if="loading" class="text-center text-[12.5px] text-mute py-10">Loading…</p>
 
   <!-- ─── Dialogs ─── -->
   <PlanSessionLogDialog

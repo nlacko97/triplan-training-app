@@ -25,7 +25,9 @@ const wetsuit = ref<'auto' | 'on' | 'off'>('auto')
 const calibrate = ref(true)
 const loading = ref(false)
 const error = ref<string | null>(null)
-const data = ref<PredictionResponse | null>(null)
+// The default prediction is cached per race: a return visit shows it at once while it refreshes.
+const defaultPrediction = usePageCache<PredictionResponse | null>(`races:prediction:${raceId}`, () => null)
+const data = ref<PredictionResponse | null>(defaultPrediction.value)
 const scenario = ref<ScenarioKey>('likely')
 const pushing = ref(false)
 const pushMsg = ref<string | null>(null)
@@ -45,7 +47,9 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    data.value = await api<PredictionResponse>(`/api/races/${raceId}/prediction`, { query: query() })
+    const q = query()
+    data.value = await api<PredictionResponse>(`/api/races/${raceId}/prediction`, { query: q })
+    if (Object.keys(q).length === 0) defaultPrediction.value = data.value
   } catch (e) {
     const err = e as { statusMessage?: string; data?: { statusMessage?: string } }
     error.value = err?.data?.statusMessage ?? err?.statusMessage ?? (e instanceof Error ? e.message : 'Could not load prediction.')
@@ -53,7 +57,8 @@ async function load() {
     loading.value = false
   }
 }
-await load()
+// Never awaited: the page shows at once (skeleton) and the prediction fills in.
+load()
 
 function reset() {
   for (const k of Object.keys(overrides)) delete overrides[k]
@@ -311,5 +316,8 @@ const scenarioLabel = (k: string) => k.charAt(0).toUpperCase() + k.slice(1)
     </UiCard>
   </template>
 
-  <p v-else class="text-[13px] text-mute py-8 text-center">Loading prediction...</p>
+  <div v-else class="space-y-4" role="status" aria-label="Loading prediction">
+    <UiSkeleton :tight="false" class="h-[180px]" />
+    <UiSkeleton class="h-[240px]" />
+  </div>
 </template>

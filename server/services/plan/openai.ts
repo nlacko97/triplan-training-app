@@ -30,3 +30,8 @@ export function useOpenAi(): OpenAI {
   _client = new OpenAI({ apiKey, timeout: 150_000, maxRetries: 0 })
   return _client
 }
+
+/** Reasoning models take `reasoning_effort` and reject a custom `temperature`. */
+export function isReasoningModel(model: string): boolean {
+  return /^(gpt-[5-9]|o\d)/.test(model) && !model.includes('chat-latest')
+}

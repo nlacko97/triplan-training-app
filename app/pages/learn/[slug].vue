@@ -13,7 +13,8 @@ definePageMeta({ layout: false })
 const route = useRoute()
 const user = useCurrentUser()
 const slug = computed(() => String(route.params.slug))
-const { data: article, error } = await useAsyncData(`learn-article-${slug.value}`, () => $fetch<ApiLearnArticle>(`/api/learn/articles/${encodeURIComponent(slug.value)}`), { watch: [slug] })
+// lazy: client navigation shows the page at once; the server still renders it with the data.
+const { data: article, error } = await useAsyncData(`learn-article-${slug.value}`, () => $fetch<ApiLearnArticle>(`/api/learn/articles/${encodeURIComponent(slug.value)}`), { watch: [slug], lazy: true })
 
 if (import.meta.server && error.value) {
   const event = useRequestEvent()
@@ -22,7 +23,8 @@ if (import.meta.server && error.value) {
 
 // Reading position (Start-here path or the topic's order) for "Up next".
 const state = useLearnIndexState()
-const { data: index } = await useAsyncData('learn-index', () => $fetch<ApiLearnIndex>('/api/learn'))
+// lazy: client navigation shows the page at once; the server still renders it with the data.
+const { data: index } = await useAsyncData('learn-index', () => $fetch<ApiLearnIndex>('/api/learn'), { lazy: true })
 watchEffect(() => {
   if (index.value) state.value = index.value
 })
@@ -150,6 +152,11 @@ usePublicSeo({
       <p class="font-display text-[30px] font-extrabold tracking-tight">This article isn't here.</p>
       <p class="mt-2 text-[14px] text-mute">It may not be written yet.</p>
       <NuxtLink to="/learn" class="mt-6 inline-block rounded-full bg-ink px-5 py-2.5 text-[11px] font-mono uppercase tracking-mono text-bg focus-coral">All articles</NuxtLink>
+    </div>
+    <div v-else class="mx-auto max-w-[680px] pb-10 pt-3 md:pt-6 space-y-4" role="status" aria-label="Loading article">
+      <UiSkeleton class="h-3 w-32 rounded-full" />
+      <UiSkeleton class="h-12 w-5/6" />
+      <UiSkeleton :lines="8" />
     </div>
   </NuxtLayout>
 </template>

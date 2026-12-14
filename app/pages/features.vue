@@ -22,9 +22,7 @@ const api = useApi()
 const route = useRoute()
 const router = useRouter()
 
-const { data, error, status } = await useAsyncData('feature-wall', () =>
-  api<{ features: ApiFeature[] }>('/api/features'),
-)
+const { data, error, status } = useCachedAsyncData('feature-wall', () => api<{ features: ApiFeature[] }>('/api/features'))
 const features = ref<ApiFeature[]>(data.value?.features ?? [])
 watch(data, (d) => {
   if (d) features.value = d.features
@@ -232,7 +230,7 @@ onMounted(() => (clientReady.value = true))
 
     <!-- Wall -->
     <div v-if="status === 'pending' && !features.length" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-      <div v-for="i in 6" :key="i" class="card-tight h-52 animate-pulse bg-line" />
+      <UiSkeleton v-for="i in 6" :key="i" class="h-52" />
     </div>
 
     <TransitionGroup

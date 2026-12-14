@@ -327,5 +327,12 @@ onBeforeRouteLeave(async () => {
         </template>
       </WorkoutBuilder>
     </template>
+    <div v-else class="mt-4 space-y-4" role="status" aria-label="Loading workout">
+      <UiSkeleton class="h-11 max-w-[520px]" />
+      <div class="grid lg:grid-cols-2 gap-4">
+        <UiSkeleton class="h-[420px]" />
+        <UiSkeleton class="h-[420px]" />
+      </div>
+    </div>
   </div>
 </template>

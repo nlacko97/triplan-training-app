@@ -12,7 +12,8 @@ definePageMeta({ middleware: 'auth' })
 
 const api = useApi()
 const river = ref<{ goLevel: (l: 'season') => void; focusRange: (from: string, to: string) => void } | null>(null)
-const data = ref<SeasonResponse | null>(null)
+// Cached across navigation: a return visit shows the last season at once while it refreshes.
+const data = usePageCache<SeasonResponse | null>('season:data', () => null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 
@@ -154,8 +155,8 @@ const num = (v: number | null | undefined) => (v === null || v === undefined ? '
 
   <div v-else-if="!data" class="space-y-3" aria-busy="true">
     <span class="sr-only">Loading the season…</span>
-    <div class="h-10 w-2/3 rounded-card-tight bg-line/60 animate-pulse" />
-    <div class="h-[340px] rounded-card bg-line/50 animate-pulse" />
+    <UiSkeleton class="h-10 w-2/3" />
+    <UiSkeleton :tight="false" class="h-[340px]" />
   </div>
 
   <template v-else-if="data">

@@ -16,21 +16,26 @@ const errMsg = (e: unknown, fallback: string) => (e instanceof Error && e.messag
  * Data the Health pages share. Each page asks only for what it shows:
  * `{ plan: true }` (today's directive), `{ form: true }` (recovery-vs-load),
  * `{ insights: true }` (trends). Wellness history and the connection check
- * are always loaded. Call `await load()` from the page's setup.
+ * are always loaded. Call `load()` from the page's setup without awaiting it:
+ * the page renders at once (`gate` is 'loading' until the first load) and fills in.
  */
 export function useHealthData(need: { plan?: boolean; form?: boolean; insights?: boolean } = {}) {
   const api = useApi()
-  const history = ref<ApiWellness[]>([])
-  const form = ref<FormPoint[]>([])
-  const plan = ref<ApiPlan | null>(null)
+  // Cached across navigation and shared by the Health pages: switching tabs or coming back
+  // shows the last data at once while load() refreshes it.
+  const history = usePageCache<ApiWellness[]>('health:history', () => [])
+  const form = usePageCache<FormPoint[]>('health:form', () => [])
+  const plan = usePageCache<ApiPlan | null>('health:plan', () => null)
+  /** Wellness has been loaded once (now or on an earlier visit). Until then the page shows a skeleton. */
+  const loaded = usePageCache('health:loaded', () => false)
   const loading = ref(false)
   const error = ref<string | null>(null)
   const formError = ref<string | null>(null)
   const planError = ref<string | null>(null)
-  const insightsData = ref<HealthInsightsResponse | null>(null)
-  const insightsRange = ref('180')
+  const insightsData = usePageCache<HealthInsightsResponse | null>('health:insights', () => null)
+  const insightsRange = usePageCache('health:insightsRange', () => '180')
   const insightsError = ref<string | null>(null)
-  const syncStatus = ref<SyncStatus | null>(null)
+  const syncStatus = usePageCache<SyncStatus | null>('health:syncStatus', () => null)
   const syncStatusError = ref(false)
 
   async function loadStatic() {
@@ -71,6 +76,7 @@ export function useHealthData(need: { plan?: boolean; form?: boolean; insights?:
       error.value = errMsg(e, 'Failed to load wellness data.')
     } finally {
       loading.value = false
+      loaded.value = true
     }
   }
 
@@ -98,7 +104,15 @@ export function useHealthData(need: { plan?: boolean; form?: boolean; insights?:
     return out
   })
 
+  /** Shell gate: skeleton before the first load, else error / connect / content. */
+  const gate = computed<'loading' | 'error' | 'connect' | null>(() => {
+    if (history.value.length > 0) return null
+    if (!loaded.value) return 'loading'
+    if (error.value) return 'error'
+    return syncStatus.value && !syncStatus.value.connected ? 'connect' : null
+  })
+
   return {
-    history, form, plan, loading, error, syncStatus, insightsData, insightsRange, problems, load,
+    history, form, plan, loading, error, syncStatus, insightsData, insightsRange, problems, load, gate,
   }
 }

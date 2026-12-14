@@ -11,7 +11,8 @@ const emit = defineEmits<{ change: [ApiAiConsent] }>()
 
 const api = useApi()
 const { confirm } = useConfirm()
-const state = ref<ApiAiConsent | null>(null)
+// Cached across navigation: a return visit shows the last copy at once while it refreshes.
+const state = usePageCache<ApiAiConsent | null>('settings:aiConsent', () => null)
 const saving = ref(false)
 const error = ref<string | null>(null)
 
@@ -22,7 +23,8 @@ async function load() {
     error.value = 'Couldn’t load your AI setting.'
   }
 }
-await load()
+// Never awaited: an awaited load here holds up navigation to the whole page.
+load()
 
 async function set(granted: boolean) {
   if (!granted) {

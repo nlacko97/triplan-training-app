@@ -62,7 +62,7 @@ const widgets = computed(() =>
         </template>
       </div>
       <template #fallback>
-        <div class="mt-4 h-40 animate-pulse rounded-card-tight bg-line/60" aria-hidden="true" />
+        <UiSkeleton class="mt-4 h-40" />
       </template>
     </ClientOnly>
   </section>

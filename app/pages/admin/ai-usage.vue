@@ -60,7 +60,7 @@ type UsageData = {
   coachTurns: CoachTurnRow[]
 }
 
-const data = ref<UsageData | null>(null)
+const data = usePageCache<UsageData | null>('admin:aiUsage', () => null)
 
 async function load() {
   loading.value = true
@@ -73,7 +73,8 @@ async function load() {
     loading.value = false
   }
 }
-await load()
+// Never awaited: the page shows at once and fills in.
+load()
 watch([days, hideDev, hideAdmin], () => load())
 
 // ── Formatters ───────────────────────────────────────────────────────────────
@@ -235,7 +236,7 @@ function tipStyle(i: number): Record<string, string> {
     <!-- Loading skeleton -->
     <template v-if="loading && !data">
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div v-for="i in 4" :key="i" class="card-tight p-4 h-20 animate-pulse bg-line" />
+        <UiSkeleton v-for="i in 4" :key="i" class="h-20" />
       </div>
     </template>
 

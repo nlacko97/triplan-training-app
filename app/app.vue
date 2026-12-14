@@ -8,6 +8,8 @@ useHead({
 
 <template>
   <div class="min-h-dvh grain-overlay">
+    <!-- Thin top bar while a route loads (pages render at once and fill in; this covers the chunk fetch). -->
+    <NuxtLoadingIndicator color="rgb(var(--c-accent))" :height="2" :throttle="120" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

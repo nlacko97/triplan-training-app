@@ -32,8 +32,11 @@ const api = useApi()
 const { confirm } = useConfirm()
 const externalId = computed(() => String(route.params.id))
 
-const { data, error: fetchError, refresh: refreshActivity } = await useAsyncData(`activity-${externalId.value}`, () =>
-  api<ActivityDetailResponse>(`/api/activities/${externalId.value}`),
+// lazy: navigation shows the page at once (skeleton) and the activity fills in.
+// Cached + lazy: navigation shows the page at once (last copy of this activity, else a skeleton).
+const { data, error: fetchError, refresh: refreshActivity } = useCachedAsyncData(
+  `activity-${externalId.value}`,
+  () => api<ActivityDetailResponse>(`/api/activities/${externalId.value}`),
 )
 const activity = computed(() => data.value?.activity ?? null)
 const extras = computed(() => data.value?.extras ?? null)
@@ -56,7 +59,8 @@ const {
 } = await useAsyncData(
   `streams-${externalId.value}`,
   () => (wantsStreams.value ? api<StreamsResponse>(`/api/activities/${externalId.value}/streams`) : Promise.resolve(null)),
-  { lazy: true, server: false },
+  // The activity loads lazily too: fetch the streams once it says they are worth it.
+  { lazy: true, server: false, watch: [wantsStreams] },
 )
 const streams = computed(() => streamsData.value ?? null)
 // `server: false` leaves status 'idle' during SSR; count it as loading so the
@@ -150,10 +154,13 @@ function onSelect(sel: LapSelection | null) {
 
 // ── linked planned workout ───────────────────────────────────────────────
 const canLink = computed(() => activity.value?.sport === 'run' || activity.value?.sport === 'bike')
-const { data: plannedData } = await useAsyncData(`planned-${externalId.value}`, () =>
-  canLink.value ? api<ApiLinkedPlanned | null>(`/api/activities/${externalId.value}/planned`) : Promise.resolve(null),
+const { data: plannedData } = useCachedAsyncData(
+  `planned-${externalId.value}`,
+  () => (canLink.value ? api<ApiLinkedPlanned | null>(`/api/activities/${externalId.value}/planned`) : Promise.resolve(null)),
+  { watch: [canLink] },
 )
 const planned = ref<ApiLinkedPlanned | null>(plannedData.value ?? null)
+watch(plannedData, (v) => (planned.value = v ?? null))
 
 // ── postcard ─────────────────────────────────────────────────────────────
 const postcardOpen = ref(false)
@@ -277,9 +284,9 @@ const details = computed(() => {
           <div v-else-if="!streamsLoading" class="rounded-card border border-dashed border-line px-5 py-8 text-center text-[12px] font-mono text-mute">
             No stream data for this activity — telemetry and laps are unavailable.
           </div>
-          <div v-else class="h-[460px] animate-pulse rounded-card border border-line bg-card" aria-busy="true" aria-label="Loading telemetry" />
+          <UiSkeleton v-else :tight="false" class="h-[460px]" aria-label="Loading telemetry" />
           <template #fallback>
-            <div class="h-[460px] animate-pulse rounded-card border border-line bg-card" aria-busy="true" aria-label="Loading telemetry" />
+            <UiSkeleton :tight="false" class="h-[460px]" aria-label="Loading telemetry" />
           </template>
         </ClientOnly>
       </div>
@@ -378,5 +385,16 @@ const details = computed(() => {
         </div>
       </footer>
     </article>
+
+    <div v-else class="space-y-6" role="status" aria-label="Loading activity">
+      <div class="space-y-3">
+        <UiSkeleton class="h-3 w-40 rounded-full" />
+        <UiSkeleton class="h-10 w-3/4 max-w-[520px]" />
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <UiSkeleton v-for="i in 4" :key="i" class="h-[76px]" />
+      </div>
+      <UiSkeleton :tight="false" class="h-[460px]" />
+    </div>
   </div>
 </template>

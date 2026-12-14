@@ -9,7 +9,7 @@ const api = useApi()
 const { confirm } = useConfirm()
 const { data, status, refresh } = useSharedSessions()
 const { data: friends } = useFriendsList()
-const loading = computed(() => status.value === 'idle' || status.value === 'pending')
+const loading = computed(() => !data.value && (status.value === 'idle' || status.value === 'pending'))
 const error = ref<string | null>(null)
 const busy = ref<number | null>(null)
 /** Messages after an accept / create (plan-rule and absolute-target warnings). */
@@ -96,7 +96,7 @@ const invites = computed(() => data.value?.invites ?? [])
     <p v-if="error" class="text-[12.5px] font-mono text-warn" role="alert">{{ error }}</p>
 
     <div v-if="loading" class="space-y-3" aria-busy="true" aria-label="Loading sessions">
-      <div v-for="n in 2" :key="n" class="card h-28 animate-pulse" />
+      <UiSkeleton v-for="n in 2" :key="n" :tight="false" class="h-28" />
     </div>
 
     <template v-else>

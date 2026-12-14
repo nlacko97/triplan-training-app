@@ -23,11 +23,13 @@ if (typeof legacySection === 'string' && LEARN_SECTIONS.some((s) => s.id === leg
 }
 
 const state = useLearnIndexState()
-const { data: index } = await useAsyncData('learn-index', () => $fetch<ApiLearnIndex>('/api/learn'))
+// lazy: client navigation shows the page at once; the server still renders it with the data.
+const { data: index } = await useAsyncData('learn-index', () => $fetch<ApiLearnIndex>('/api/learn'), { lazy: true })
 watchEffect(() => {
   if (index.value) state.value = index.value
 })
-const articles = computed(() => index.value?.articles ?? [])
+// The index from an earlier Learn page (app state) shows at once while this one loads.
+const articles = computed(() => (index.value ?? state.value)?.articles ?? [])
 const { ready, isRead } = useLearnRead()
 
 // ── Start here ──────────────────────────────────────────────────────────────
@@ -147,7 +149,7 @@ usePublicSeo({ path: '/learn' })
         </p>
       </section>
 
-      <template v-else>
+      <template v-else-if="articles.length">
         <!-- Start here: one card, one next step -->
         <section class="mt-8 overflow-hidden rounded-card border border-line bg-card" aria-labelledby="start-h">
           <div class="grid md:grid-cols-[1fr_1.15fr]">
@@ -253,6 +255,12 @@ usePublicSeo({ path: '/learn' })
           </section>
         </ClientOnly>
       </template>
+      <div v-else class="mt-8 space-y-4" role="status" aria-label="Loading">
+        <UiSkeleton :tight="false" class="h-[220px]" />
+        <div class="grid gap-3 sm:grid-cols-2">
+          <UiSkeleton v-for="i in 4" :key="i" class="h-[110px]" />
+        </div>
+      </div>
 
       <!-- Footer: glossary + how we grade -->
       <footer class="mt-12 border-t border-line pt-6">

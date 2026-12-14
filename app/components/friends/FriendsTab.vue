@@ -61,7 +61,7 @@ async function setLevel(f: ApiFriend, level: ShareLevel) {
 
     <p v-if="error" class="text-[12.5px] font-mono text-warn" role="alert">{{ error }}</p>
 
-    <div v-if="loading" class="card h-24 animate-pulse" aria-busy="true" aria-label="Loading friends" />
+    <UiSkeleton v-if="loading" :tight="false" class="h-24" aria-label="Loading friends" />
 
     <template v-else-if="list">
       <section v-if="list.incoming.length" aria-labelledby="req-h">

@@ -65,7 +65,7 @@ const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
 <template>
   <UiCard v-if="loading && !data" padding="p-5 md:p-6">
     <UiMonoLabel>Garmin recovery</UiMonoLabel>
-    <div class="h-[180px] mt-4 rounded-card-tight bg-line/40 animate-pulse" />
+    <UiSkeleton class="h-[180px] mt-4" />
   </UiCard>
 
   <UiCard v-else-if="nights.length && night && day" padding="p-5 md:p-6">

@@ -22,7 +22,8 @@ const emit = defineEmits<{ connected: [] }>()
 
 const api = useApi()
 const { confirm } = useConfirm()
-const status = ref<GarminStatus | null>(null)
+// Cached across navigation: a return visit shows the last copy at once while it refreshes.
+const status = usePageCache<GarminStatus | null>('settings:garminStatus', () => null)
 const busy = ref(false)
 const syncing = ref(false)
 const error = ref<string | null>(null)
@@ -43,7 +44,8 @@ async function load() {
     error.value = errMsg(e, 'Failed to load Garmin status.')
   }
 }
-await load()
+// Never awaited: an awaited load here holds up navigation to the whole page.
+load()
 
 async function connect() {
   error.value = null
@@ -137,7 +139,8 @@ function fmtRelative(iso: string | null) {
     <p v-if="error" class="card-tight px-4 py-3 mb-3 text-[12.5px] font-mono text-warn">{{ error }}</p>
     <p v-if="message" class="card-tight px-4 py-3 mb-3 text-[12.5px] font-mono text-positive">{{ message }}</p>
 
-    <UiCard v-if="status?.connected">
+    <UiSkeleton v-if="!status && !error" class="h-[160px]" />
+    <UiCard v-else-if="status?.connected">
       <div class="flex items-start justify-between gap-3 mb-5">
         <div class="min-w-0">
           <UiChipLabel :tone="status.syncStatus === 'key_invalid' || status.syncStatus === 'error' ? 'warn' : 'positive'" dot>

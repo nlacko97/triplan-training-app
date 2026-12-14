@@ -12,8 +12,9 @@ import { sportColor, sportLabel } from '~/utils/sport'
 import type { DurabilityPoint, DurabilityResponse } from '../../../server/services/durability/types'
 
 const api = useApi()
-const range = ref<'90d' | '180d' | '365d'>('180d')
-const data = ref<DurabilityResponse | null>(null)
+// Cached across navigation: a return visit shows the last copy at once while it refreshes.
+const range = usePageCache<'90d' | '180d' | '365d'>('durability:range', () => '180d')
+const data = usePageCache<DurabilityResponse | null>('durability:data', () => null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 
@@ -124,9 +125,7 @@ const seasonCards = computed(() =>
       <button type="button" class="text-[12px] underline text-mute hover:text-ink mt-2" @click="load">Retry</button>
     </UiCard>
 
-    <UiCard v-else-if="!data" padding="p-5">
-      <p class="text-[12.5px] font-mono text-mute">Reading long-session streams…</p>
-    </UiCard>
+    <UiSkeleton v-else-if="!data" class="h-[260px]" aria-label="Reading long-session streams" />
 
     <UiCard v-else-if="data.points.length === 0" padding="p-5">
       <p class="text-[13px] text-mute leading-relaxed">

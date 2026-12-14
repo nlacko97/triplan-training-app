@@ -27,13 +27,24 @@ import type { ApiWeekDraft } from '~~/shared/schemas/weekDraft'
 /** The window in which a Sunday run may happen, in athlete-local time. */
 export const SUNDAY_FROM_HOUR = 18
 
-/** Is `at` a Sunday between 18:00 and 23:59 in `tz`? */
-export function inSundayWindow(tz: string, at: Date = new Date()): boolean {
+function localWeekdayHour(tz: string, at: Date): { weekday: string | undefined; hour: number } {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: '2-digit', hourCycle: 'h23' })
     .formatToParts(at)
-  const weekday = parts.find((p) => p.type === 'weekday')?.value
-  const hour = Number(parts.find((p) => p.type === 'hour')?.value)
+  return {
+    weekday: parts.find((p) => p.type === 'weekday')?.value,
+    hour: Number(parts.find((p) => p.type === 'hour')?.value),
+  }
+}
+
+/** Is `at` a Sunday between 18:00 and 23:59 in `tz`? */
+export function inSundayWindow(tz: string, at: Date = new Date()): boolean {
+  const { weekday, hour } = localWeekdayHour(tz, at)
   return weekday === 'Sun' && hour >= SUNDAY_FROM_HOUR
+}
+
+/** The hourly task's last chance this Sunday (23:xx local): after it the window closes. */
+export function lastSundayAttempt(tz: string, at: Date = new Date()): boolean {
+  return localWeekdayHour(tz, at).hour >= 23
 }
 
 /** Which Sunday this run is about: today when it is Sunday, else the coming one (--force-time on a weekday). */
@@ -202,9 +213,17 @@ export async function runSundayReplanForUser(userId: string, opts: SundayOpts = 
     status = 'draft_waiting'
     draft = toApiDraft(waiting)
   } else if (fillable) {
-    const filled = await fillWeek({ userId, weekNumber: nextWeek, context: built.context })
-    draft = await markSundayDraft(filled, built.why, reviewWeek)
-    status = 'drafted'
+    // A failed draft (model retired, OpenAI down) throws, so the next hourly run retries it. On the
+    // last run of the evening the review email still goes out: on Dec 13 2026 a retired model 404'd
+    // every hour and the athlete got nothing at all.
+    try {
+      const filled = await fillWeek({ userId, weekNumber: nextWeek, context: built.context })
+      draft = await markSundayDraft(filled, built.why, reviewWeek)
+      status = 'drafted'
+    } catch (err) {
+      if (opts.forceTime || !lastSundayAttempt(tz, now)) throw err
+      console.error('[plan:sunday-replan] week fill failed on the last attempt, sending the review only', userId, err)
+    }
   }
 
   let email: SundayResult['email'] = 'not_sent'

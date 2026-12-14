@@ -16,14 +16,17 @@ const api = useApi()
 const me = useCurrentUser()
 const todayIso = ref('')
 const { data: list, status: listStatus } = useFriendsList()
-const { data: pulse } = useAsyncData('friends-pulse', () => api<ApiPulse>('/api/friends/pulse').catch(() => null), {
-  server: false,
-})
+const { data: pulse } = useCachedAsyncData('friends-pulse', () => api<ApiPulse>('/api/friends/pulse').catch(() => null))
 
-const items = ref<ApiFeedItem[]>([])
-const people = ref<Record<string, FriendPerson>>({})
-const next = ref<string | null>(null)
-const loading = ref(true)
+// The unfiltered first page is cached across navigation: a return visit shows it at once while it refreshes.
+const feedCache = usePageCache<{ items: ApiFeedItem[]; people: Record<string, FriendPerson>; next: string | null } | null>(
+  'friends:feed',
+  () => null,
+)
+const items = ref<ApiFeedItem[]>(feedCache.value?.items ?? [])
+const people = ref<Record<string, FriendPerson>>(feedCache.value?.people ?? {})
+const next = ref<string | null>(feedCache.value?.next ?? null)
+const loading = ref(!feedCache.value)
 const refreshing = ref(false)
 const loadingMore = ref(false)
 const error = ref<string | null>(null)
@@ -52,6 +55,7 @@ async function load(more = false) {
     items.value = more ? [...items.value, ...feed.items] : feed.items
     people.value = { ...people.value, ...feed.people }
     next.value = feed.nextBefore
+    if (!more && !sport.value && !owner.value) feedCache.value = { items: feed.items, people: feed.people, next: feed.nextBefore }
   } catch (e) {
     if (mine === seq) error.value = errorText(e, 'Couldn’t load the timeline.')
   } finally {
@@ -147,8 +151,8 @@ function daySummary(g: ReturnType<typeof groupByDay>[number]): string {
 <template>
   <div class="space-y-4">
     <div v-if="loading || !friendsLoaded" class="space-y-3" aria-busy="true" aria-label="Loading timeline">
-      <div class="card h-56 opacity-60" />
-      <div v-for="n in 2" :key="n" class="card h-64 opacity-60" />
+      <UiSkeleton :tight="false" class="h-56" />
+      <UiSkeleton v-for="n in 2" :key="n" :tight="false" class="h-64" />
     </div>
 
     <p v-else-if="error && !items.length" class="card p-5 text-[13px] text-warn" role="alert">

@@ -2,7 +2,7 @@ import OpenAI from 'openai'
 import { eq, and } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDb, schema } from '../../db/client'
-import { useOpenAi } from './openai'
+import { isReasoningModel, useOpenAi } from './openai'
 import { assertAiAvailable } from '../consent/garminAi'
 import { buildContext, type GenerationContext } from './context'
 import { addDays, isoDate, parseISO } from './date'
@@ -33,13 +33,15 @@ import {
 
 type UsageCallback = (model: string, usage: AiUsageInfo) => void
 
-// Single LLM pass — gpt-5-mini handles session content. The outline (phase +
+// Single LLM pass — the sessions model handles session content. The outline (phase +
 // hoursTarget + recovery placement + per-week race context) used to be a
 // separate gpt-5 call but is now derived deterministically in `./skeleton`,
 // which removes a whole class of periodisation bugs (build straight after a
 // race, stale "upcoming X" focus text, deload placed wrong) and saves one
 // OpenAI round-trip per plan.
-const SESSIONS_MODEL = 'gpt-5-mini'
+// gpt-5-mini was retired by OpenAI (404 "deprecated") in Dec 2026; gpt-6-luna is
+// the cheapest current model and the one the coach already uses.
+const SESSIONS_MODEL = process.env.PLAN_MODEL?.trim() || 'gpt-6-luna'
 
 // Hard ceiling on tokens per sessions call — this caps reasoning + output
 // COMBINED. With reasoning_effort 'minimal' (see runOnce) almost all of it is
@@ -1273,7 +1275,7 @@ async function runOnce(
   // post-processing, so this call only fills in plausible sessions and needs
   // almost no reasoning. 'minimal' keeps the token budget for the JSON output
   // instead of letting reasoning run away.
-  const isReasoningModel = /^(gpt-5|o\d)/.test(model)
+  const reasoning = isReasoningModel(model)
   const params: OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming = {
     model,
     max_completion_tokens: maxTokens,
@@ -1283,10 +1285,10 @@ async function runOnce(
       { role: 'user', content: user },
     ],
   }
-  if (isReasoningModel) {
-    // SDK 4.104 types cap reasoning_effort at 'high'; 'minimal' is a valid
-    // GPT-5 value the API accepts.
-    ;(params as unknown as Record<string, unknown>).reasoning_effort = 'minimal'
+  if (reasoning) {
+    // SDK 4.104 types cap reasoning_effort at 'high'. GPT-5 takes 'minimal';
+    // gpt-6 rejects it and takes 'none' for the same "almost no reasoning".
+    ;(params as unknown as Record<string, unknown>).reasoning_effort = model.startsWith('gpt-5') ? 'minimal' : 'none'
   } else {
     params.temperature = 0.4
   }

@@ -25,10 +25,10 @@ const RANGES = [
   { v: 365, label: '1y' },
   { v: 1100, label: 'All' },
 ]
-const { data, status, error, refresh } = await useAsyncData<TechniqueResponse>(
+const { data, status, error, refresh } = useCachedAsyncData<TechniqueResponse>(
   'technique',
   () => api<TechniqueResponse>('/api/technique', { query: { days: days.value } }),
-  { server: false, watch: [days] },
+  { watch: [days] },
 )
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
 
@@ -410,5 +410,10 @@ const cap = 'text-[11px] font-mono uppercase tracking-mono text-mute'
         </div>
       </div>
     </section>
+  </div>
+
+  <div v-else class="space-y-4" role="status" aria-label="Loading technique">
+    <UiSkeleton class="h-[140px]" />
+    <UiSkeleton :tight="false" class="h-[320px]" />
   </div>
 </template>

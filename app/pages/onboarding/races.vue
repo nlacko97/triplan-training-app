@@ -10,6 +10,7 @@ if (!state.value) await refreshOnboardingState()
 const api = useApi()
 const races = ref<{ id: number; name: string; distance: string; customDistances: { swimKm?: number; bikeKm?: number; runKm?: number } | null; raceDate: string; location: string | null }[]>([])
 const showForm = ref(false)
+const loaded = ref(false)
 const saving = ref(false)
 const error = ref<string | null>(null)
 
@@ -17,10 +18,13 @@ async function loadRaces() {
   const data = await api<{ races: typeof races.value }>('/api/races')
   races.value = data.races
 }
-await loadRaces()
-
-// Auto-open the form when there are no races yet — wizard ergonomics.
-if (races.value.length === 0) showForm.value = true
+// Not awaited: the step shows at once. Auto-open the form when there are no races yet (wizard ergonomics).
+loadRaces()
+  .then(() => {
+    if (races.value.length === 0) showForm.value = true
+  })
+  .catch(() => (showForm.value = true))
+  .finally(() => (loaded.value = true))
 
 async function add(data: RaceInput) {
   error.value = null
@@ -72,7 +76,8 @@ function formatDate(d: string) {
     </p>
 
     <!-- Existing races -->
-    <ul v-if="races.length > 0" class="space-y-2 mb-4">
+    <UiSkeleton v-if="!loaded" class="h-[240px] mb-3" />
+    <ul v-else-if="races.length > 0" class="space-y-2 mb-4">
       <li v-for="r in races" :key="r.id">
         <UiCard tight padding="p-4">
           <div class="flex items-center justify-between gap-3">
@@ -95,7 +100,7 @@ function formatDate(d: string) {
       </li>
     </ul>
 
-    <UiCard v-if="showForm" tight class="mb-3">
+    <UiCard v-if="loaded && showForm" tight class="mb-3">
       <FormsRaceForm
         submit-label="Add race"
         :saving="saving"
@@ -105,7 +110,7 @@ function formatDate(d: string) {
     </UiCard>
 
     <button
-      v-else
+      v-else-if="loaded"
       type="button"
       class="w-full py-3 rounded-card-tight border border-dashed border-line text-[13px] text-mute hover:text-ink hover:border-ink transition mb-4"
       @click="showForm = true"

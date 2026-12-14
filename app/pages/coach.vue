@@ -29,22 +29,21 @@ const { confirm } = useConfirm()
 const prefill = typeof route.query.prompt === 'string' ? route.query.prompt.slice(0, 2000) : null
 
 // The active plan feeds the context strip (optional: the coach works without one).
-const planState = await useAsyncData('coach-plan', () =>
-  api<{ plan: ApiPlan | null }>('/api/plan/active'),
-)
+// lazy: navigation shows the coach at once; threads and plan fill in.
+const planState = useAsyncData('coach-plan', () => api<{ plan: ApiPlan | null }>('/api/plan/active'), { lazy: true })
 const plan = computed(() => planState.data.value?.plan ?? null)
-
-await coach.refreshThreads()
-await coach.refreshRateLimit()
 
 // A prompt link always starts a fresh thread: drop whatever thread is still
 // active in app state, so the first send creates a new one instead of landing
 // in an unrelated conversation.
 if (prefill) coach.activeThread.value = null
-// Auto-load the most recent thread if any (skipped when prefilling a new one).
-else if (coach.threads.value.length && !coach.activeThread.value) {
-  await coach.loadThread(coach.threads.value[0]!.id)
-}
+// Threads live in app state, so a return visit shows them at once; refresh behind.
+Promise.all([coach.refreshThreads(), coach.refreshRateLimit()]).then(async () => {
+  // Auto-load the most recent thread if any (skipped when prefilling a new one).
+  if (!prefill && coach.threads.value.length && !coach.activeThread.value) {
+    await coach.loadThread(coach.threads.value[0]!.id)
+  }
+})
 
 async function selectThread(id: string) {
   drawerOpen.value = false

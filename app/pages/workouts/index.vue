@@ -16,10 +16,10 @@ const api = useApi()
 const { confirm } = useConfirm()
 const { settings } = useWorkoutSettings()
 
-const { data, status, error, refresh } = await useAsyncData(
+const { data, status, error, refresh } = useCachedAsyncData(
   'workout-library',
   () => api<{ workouts: ApiLibraryWorkout[] }>('/api/workouts'),
-  { server: false },
+  {},
 )
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
 
@@ -87,7 +87,9 @@ async function remove(w: ApiLibraryWorkout) {
       </button>
     </div>
 
-    <p v-if="loading" class="text-center text-[12.5px] text-mute py-10">Loading…</p>
+    <div v-if="loading && !data" class="grid grid-cols-1 md:grid-cols-2 gap-3" role="status" aria-label="Loading workouts">
+      <UiSkeleton v-for="i in 4" :key="i" class="h-[120px]" />
+    </div>
     <p v-else-if="error" class="text-[12.5px] text-danger py-6">Couldn't load your workouts.</p>
     <UiCard v-else-if="!items.length" class="text-center py-10">
       <p class="text-[14px] font-semibold mb-1">{{ filter === 'all' ? 'No saved workouts yet' : 'None for this sport' }}</p>

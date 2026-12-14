@@ -110,11 +110,12 @@ type Progress = {
 }
 
 const api = useApi()
-const range = ref<84 | 28 | 180>(84)
-const data = ref<Summary | null>(null)
-const progress = ref<Progress | null>(null)
+// Cached across navigation: coming back shows the last charts at once while they refresh.
+const range = usePageCache<84 | 28 | 180>('fitness:range', () => 84)
+const data = usePageCache<Summary | null>('fitness:data', () => null)
+const progress = usePageCache<Progress | null>('fitness:progress', () => null)
 /** Races, tests, threshold changes, illness and phases drawn on the form chart (owner-only). */
-const annotations = ref<AnnotationsResponse | null>(null)
+const annotations = usePageCache<AnnotationsResponse | null>('fitness:annotations', () => null)
 const loading = ref(false)
 /** Summary (form, totals, heatmap) failed — the page can't render its core. */
 const error = ref<string | null>(null)
@@ -149,7 +150,8 @@ async function load() {
     loading.value = false
   }
 }
-await load()
+// Never awaited: the page shows at once (skeleton or cached data) and fills in.
+load()
 watch(range, () => load())
 
 /** Which chart the hero tiles show; kept in the URL (?view=fatigue) so a reload or a shared link lands on it. */
@@ -429,8 +431,16 @@ const hasData = computed(() => totalsSorted.value.length > 0)
     </section>
   </div>
 
+  <div v-else-if="loading" class="space-y-4" role="status" aria-label="Loading fitness">
+    <UiSkeleton :tight="false" class="h-[380px] md:h-[440px]" />
+    <div class="grid md:grid-cols-2 gap-4">
+      <UiSkeleton class="h-[180px]" />
+      <UiSkeleton class="h-[180px]" />
+    </div>
+  </div>
+
   <!-- Empty state -->
-  <UiCard v-else-if="!loading" class="mt-2" padding="p-8">
+  <UiCard v-else class="mt-2" padding="p-8">
     <div class="text-center">
       <UiChipLabel tone="mute" class="mb-3">No data yet</UiChipLabel>
       <h2 class="font-display font-bold text-[20px] mb-2">Nothing to chart.</h2>

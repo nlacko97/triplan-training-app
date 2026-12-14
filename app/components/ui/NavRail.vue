@@ -32,6 +32,7 @@ onMounted(applyResponsiveDefault)
 async function signOut() {
   await authClient.signOut()
   user.value = null
+  clearPageCache()
   await navigateTo('/login')
 }
 

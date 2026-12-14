@@ -15,7 +15,8 @@ import { sportColor, sportIcon, sportLabel, sportTint } from '~/utils/sport'
 const emit = defineEmits<{ changed: [] }>()
 
 const api = useApi()
-const data = ref<ReadinessTodayResponse | null>(null)
+// Cached across navigation: a return visit shows the last copy at once while it refreshes.
+const data = usePageCache<ReadinessTodayResponse | null>('home:readinessToday', () => null)
 const view = ref<'planned' | 'adjusted'>('adjusted')
 const busy = ref<null | 'apply' | 'revert' | 'dismiss'>(null)
 const error = ref<string | null>(null)
@@ -35,6 +36,7 @@ function setData(next: ReadinessTodayResponse) {
   data.value = next
   view.value = next.state === 'applied' || next.proposal.kind !== 'none' ? 'adjusted' : 'planned'
 }
+if (data.value) setData(data.value)
 
 async function load() {
   try {
@@ -45,7 +47,8 @@ async function load() {
   }
 }
 defineExpose({ reload: load })
-await load()
+// Never awaited: an awaited load here holds up navigation to the whole page.
+load()
 
 /* ── derived state ── */
 const status = computed(() => data.value?.status ?? 'green')

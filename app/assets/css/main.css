@@ -438,6 +438,28 @@
     animation-delay: 0.5s;
   }
 
+  /* ── Loading placeholders ──────────────────────────────────────────────
+     Pages render at once on navigation and show these where data is still
+     on its way (UiSkeleton). A soft sweep in the line colour, no layout shift. */
+  .skeleton {
+    background: linear-gradient(
+      100deg,
+      rgb(var(--c-line) / 0.45) 30%,
+      rgb(var(--c-line) / 0.85) 50%,
+      rgb(var(--c-line) / 0.45) 70%
+    );
+    background-size: 300% 100%;
+    animation: tp-shimmer 1.6s ease-in-out infinite;
+  }
+  @keyframes tp-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+
   /* Coral focus ring for keyboard users on interactive surfaces. */
   .focus-coral:focus-visible {
     outline: none;
@@ -447,6 +469,7 @@
   @media (prefers-reduced-motion: reduce) {
     .stagger > *,
     .pulse,
+    .skeleton,
     .grain-overlay::before {
       animation: none !important;
     }

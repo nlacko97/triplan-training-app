@@ -12,7 +12,8 @@ definePageMeta({ middleware: 'auth' })
 
 const NuxtLink = resolveComponent('NuxtLink')
 const api = useApi()
-const data = ref<RecordsResponse | null>(null)
+// Cached across navigation: a return visit shows the last records at once while they refresh.
+const data = usePageCache<RecordsResponse | null>('records:data', () => null)
 const loading = ref(true)
 const error = ref<string | null>(null)
 const scope = ref<'season' | 'all-time'>('season')
@@ -101,9 +102,9 @@ useHead({ title: 'Records' })
   <UiCard v-if="error" tight class="mb-4 text-[13px] text-danger" role="alert">{{ error }}</UiCard>
   <div v-else-if="!data" class="space-y-4" aria-busy="true">
     <span class="sr-only">Loading records…</span>
-    <div class="h-28 rounded-card bg-line/50 animate-pulse" />
+    <UiSkeleton :tight="false" class="h-28" />
     <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      <div v-for="n in 8" :key="n" class="h-36 rounded-card-tight bg-line/50 animate-pulse" />
+      <UiSkeleton v-for="n in 8" :key="n" class="h-36" />
     </div>
   </div>
 

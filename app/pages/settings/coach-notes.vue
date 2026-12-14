@@ -10,7 +10,7 @@ const editingId = ref<number | null>(null)
 const busy = ref(false)
 const error = ref<string | null>(null)
 
-const { data, refresh } = await useAsyncData(
+const { data, refresh, status: notesStatus } = useCachedAsyncData(
   'coach-notes',
   () => api<{ notes: ApiNote[]; today: string }>('/api/notes', { query: { status: showArchived.value ? 'all' : 'active' } }),
   { watch: [showArchived] },
@@ -99,7 +99,10 @@ const restore = (n: ApiNote) => run(() => api(`/api/notes/${n.id}`, { method: 'P
 
   <p v-if="error" class="text-[12.5px] text-warn font-mono mb-4">{{ error }}</p>
 
-  <p v-if="!groups.length" class="text-[13px] text-mute leading-relaxed">
+  <div v-if="!data && notesStatus !== 'error'" class="space-y-2.5" role="status" aria-label="Loading notes">
+    <UiSkeleton v-for="i in 3" :key="i" class="h-[84px]" />
+  </div>
+  <p v-else-if="!groups.length" class="text-[13px] text-mute leading-relaxed">
     Nothing yet. Add test results, injuries, preferences or the plan you agreed, and your coach will use them.
   </p>
 

@@ -5,7 +5,8 @@ definePageMeta({ middleware: 'auth', layout: 'onboarding' })
 
 const user = useCurrentUser()
 const state = useOnboardingState()
-await refreshOnboardingState()
+// Not awaited: only the Start button needs it, and it is there long before a tap.
+refreshOnboardingState()
 
 const firstName = computed(() => user.value?.name?.split(' ')[0] ?? 'there')
 

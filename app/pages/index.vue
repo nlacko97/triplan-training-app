@@ -68,10 +68,13 @@ type FormPoint = { date: string; ctl: number | null; tsb: number | null; project
 const user = useCurrentUser()
 const onboarding = useOnboardingState()
 const api = useApi()
-const plan = ref<ApiPlan | null>(null)
-const progress = ref<Progress | null>(null)
-const wellness = ref<ApiWellness[]>([])
-const activities = ref<ApiActivity[]>([])
+// Cached across navigation: coming back to Home shows the last data at once and refreshes behind it.
+const plan = usePageCache<ApiPlan | null>('home:plan', () => null)
+const progress = usePageCache<Progress | null>('home:progress', () => null)
+const wellness = usePageCache<ApiWellness[]>('home:wellness', () => [])
+const activities = usePageCache<ApiActivity[]>('home:activities', () => [])
+/** The first core load has finished (or a cached one exists): until then the left column is a skeleton. */
+const coreLoaded = usePageCache('home:coreLoaded', () => false)
 
 const todayIso = localTodayIso()
 
@@ -139,12 +142,12 @@ function loadCore() {
 }
 
 /* ── glance data: client-only, each source optional ── */
-const extrasLoaded = ref(false)
-const debriefs = ref<ApiDebrief[]>([])
-const formSeries = ref<FormPoint[]>([])
-const thresholds = ref<ThresholdSuggestion[]>([])
-const pendingCoachActions = ref(0)
-const drafts = ref<ApiWeekDraft[]>([])
+const extrasLoaded = usePageCache('home:extrasLoaded', () => false)
+const debriefs = usePageCache<ApiDebrief[]>('home:debriefs', () => [])
+const formSeries = usePageCache<FormPoint[]>('home:formSeries', () => [])
+const thresholds = usePageCache<ThresholdSuggestion[]>('home:thresholds', () => [])
+const pendingCoachActions = usePageCache('home:pendingCoachActions', () => 0)
+const drafts = usePageCache<ApiWeekDraft[]>('home:drafts', () => [])
 
 async function loadExtras() {
   const wk = currentWeek.value?.weekNumber
@@ -185,8 +188,10 @@ async function retryLoad() {
   }
 }
 
-await loadCore()
-onMounted(loadExtras)
+// Never awaited: the page renders at once (skeletons, or the cached data) and fills in.
+loadCore()
+  .then(() => (coreLoaded.value = true))
+  .then(loadExtras)
 
 /* ── header ── */
 const now = new Date()
@@ -546,11 +551,16 @@ async function toggleDone(session: ApiPlanSession) {
 
     <div
       class="space-y-4"
-      :class="mode === 'setup' ? 'lg:max-w-[560px]' : 'lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-5 lg:items-start'"
+      :class="coreLoaded && mode === 'setup' ? 'lg:max-w-[560px]' : 'lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-5 lg:items-start'"
     >
       <!-- Left: today + what needs you -->
       <div class="space-y-4">
-        <UiCard v-if="loadErrors.plan" class="text-center" padding="p-6">
+        <template v-if="!coreLoaded">
+          <UiSkeleton class="h-[260px]" />
+          <UiSkeleton class="h-[96px]" />
+          <span class="sr-only" role="status">Loading</span>
+        </template>
+        <UiCard v-else-if="loadErrors.plan" class="text-center" padding="p-6">
           <UiMonoLabel class="mb-2">Plan unavailable</UiMonoLabel>
           <p class="text-[13.5px] text-mute">{{ loadErrors.plan }}</p>
         </UiCard>
@@ -570,13 +580,13 @@ async function toggleDone(session: ApiPlanSession) {
         />
 
         <!-- Readiness adjustment (renders only when it proposes a change) -->
-        <HomeReadinessCard v-if="plan" @changed="reloadPlan" />
+        <HomeReadinessCard v-if="coreLoaded && plan" @changed="reloadPlan" />
 
-        <HomeInbox :items="inbox" />
+        <HomeInbox v-if="coreLoaded" :items="inbox" />
       </div>
 
       <!-- Right: glance stack (nothing to show before the first sync) -->
-      <div v-if="mode !== 'setup'" class="space-y-4">
+      <div v-if="!coreLoaded || mode !== 'setup'" class="space-y-4">
         <template v-if="extrasLoaded">
           <HomeWeekCard
             v-if="mode === 'plan' || weekActivities.length"
@@ -595,10 +605,9 @@ async function toggleDone(session: ApiPlanSession) {
           </p>
         </template>
         <template v-else>
-          <div class="card-tight h-[168px] animate-pulse" aria-hidden="true" />
-          <div class="card-tight h-[150px] animate-pulse" aria-hidden="true" />
-          <div class="card-tight h-[132px] animate-pulse" aria-hidden="true" />
-          <span class="sr-only">Loading</span>
+          <UiSkeleton class="h-[168px]" />
+          <UiSkeleton class="h-[150px]" />
+          <UiSkeleton class="h-[132px]" />
         </template>
       </div>
     </div>

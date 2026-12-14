@@ -3,14 +3,25 @@ import type { AthleteProfileInput } from '~~/shared/schemas/profile'
 
 definePageMeta({ middleware: 'auth' })
 
-const initial = ref<AthleteProfileInput>({})
+// Cached across navigation: a return visit shows the form at once while it refreshes.
+const initial = usePageCache<AthleteProfileInput>('profile:initial', () => ({}))
 const saving = ref(false)
 const error = ref<string | null>(null)
 const saved = ref(false)
+/** The form copies `initial` once, so it waits for the first load (skeleton until then)... */
+const loaded = usePageCache('profile:loaded', () => false)
+/** ...and is re-mounted when a refresh brings different values than the cached ones it showed. */
+const formKey = ref(0)
 
 const api = useApi()
-const { profile } = await api<{ profile: AthleteProfileInput }>('/api/profile')
-initial.value = profile
+// Never awaited: the page shows at once and the form fills in.
+api<{ profile: AthleteProfileInput }>('/api/profile')
+  .then(({ profile }) => {
+    if (loaded.value && JSON.stringify(profile) !== JSON.stringify(initial.value)) formKey.value++
+    initial.value = profile
+    loaded.value = true
+  })
+  .catch((e: unknown) => (error.value = e instanceof Error ? e.message : 'Failed to load your profile.'))
 
 async function save(data: AthleteProfileInput) {
   error.value = null
@@ -33,7 +44,10 @@ async function save(data: AthleteProfileInput) {
 
   <SettingsAvatarUpload />
 
+  <UiSkeleton v-if="!loaded && !error" class="h-[420px]" />
   <FormsProfileForm
+    v-else-if="loaded"
+    :key="formKey"
     :initial="initial"
     submit-label="Save"
     :saving="saving"

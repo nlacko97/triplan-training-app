@@ -17,15 +17,16 @@ const PAGE = 45
 const LEGEND = ['high', 'good', 'low', 'warn'] as const
 
 type RangeKey = '30' | '90' | '365' | 'all'
-const range = ref<RangeKey>('30')
-const month = ref<string>('') // YYYY-MM, '' = use range
-const data = ref<HealthDaysResponse | null>(null)
+// Cached across navigation: a return visit shows the last copy at once while it refreshes.
+const range = usePageCache<RangeKey>('dailyLog:range', () => '30')
+const month = usePageCache<string>('dailyLog:month', () => '') // YYYY-MM, '' = use range
+const data = usePageCache<HealthDaysResponse | null>('dailyLog:data', () => null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 const shown = ref(PAGE)
 const open = ref<Set<string>>(new Set())
 /** Earliest date, remembered across fetches so the month picker stays complete. */
-const firstDate = ref<string | null>(null)
+const firstDate = usePageCache<string | null>('dailyLog:firstDate', () => null)
 const todayStr = ref(todayIso())
 
 function bounds(): { from?: string; to?: string } {
@@ -54,7 +55,8 @@ async function load() {
     loading.value = false
   }
 }
-await load()
+// Never awaited: an awaited load here holds up navigation to the whole page.
+load()
 
 function setRange(r: RangeKey) {
   range.value = r
@@ -199,6 +201,7 @@ function stateOf(d: HealthDay) {
       <span>{{ error }}</span>
       <button type="button" class="underline hover:text-ink" @click="load">Retry</button>
     </div>
+    <UiSkeleton v-else-if="loading && !data" class="h-[420px]" />
     <UiCard v-else-if="!days.length && !loading" padding="p-6" tight>
       <p class="text-[13px] text-mute">No records in this period.</p>
     </UiCard>

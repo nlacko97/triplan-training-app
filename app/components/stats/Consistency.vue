@@ -18,9 +18,10 @@ import { fmtDay, TIP_CLASS, tipStyle } from '~/components/progress/format'
 
 const props = withDefaults(defineProps<{ range?: number }>(), { range: 84 })
 const api = useApi()
-const { data, status } = await useAsyncData<ConsistencyResponse | null>(
+const { data, status } = useCachedAsyncData<ConsistencyResponse | null>(
   'stats-consistency',
   () => api<ConsistencyResponse>('/api/stats/consistency', { query: { days: props.range } }).catch(() => null),
+  // lazy: never hold up navigation to the page this sits on.
   { watch: [() => props.range] },
 )
 const loading = computed(() => status.value === 'pending' || status.value === 'idle')
@@ -107,7 +108,7 @@ const planPct = (p: { pct: number | null }) => (p.pct === null ? '—' : `${p.pc
   <UiCard padding="p-5 md:p-6" class="h-full">
     <UiMonoLabel class="mb-5">Consistency</UiMonoLabel>
 
-    <div v-if="loading && !data" class="h-[260px] rounded-card-tight bg-bg/60 animate-pulse" aria-busy="true" />
+    <UiSkeleton v-if="loading && !data" class="h-[260px]" />
     <p v-else-if="!data || !grid" class="text-[12.5px] text-mute">Consistency couldn't load right now.</p>
 
     <template v-else>
