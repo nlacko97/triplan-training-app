@@ -439,8 +439,8 @@ function stretch(pool: Adjustable[], diff: number, factor: number, r: ResolvedWo
 
 /**
  * Fit the total to the session length, in this order: stretch the steady main
- * steps; change the count of the main aerobic repeat (at most ±50 %, never
- * a hard set); stretch the
+ * steps; change the count of the main aerobic repeat (at most ±50 %, only
+ * an easy set, never tempo or harder); stretch the
  * warmup/cooldown (at most 2×, so a swim warmup doesn't become 1 km). What's
  * left over is reported as a problem. Only steps of 5 min or more that
  * aren't hard, max-effort, lap-button or rest are stretched.
@@ -475,9 +475,10 @@ function fitLength(spec: WorkoutSpec, ctx: CheckContext, fixes: CheckNote[]): vo
     let bestSecs = 0
     spec.main.forEach((m, i) => {
       const s = top.get(w + i) ?? 0
-      // A hard set's rep count is deliberate (6×3′ VO2 stays 6×3′); only aerobic sets change.
+      // A quality set's rep count is deliberate and usually named in the title
+      // (6×3′ VO2 stays 6×3′, "3×8 min tempo" stays 3×8); only easy aerobic sets change.
       const work = step.get(`${w + i}.0`)
-      if (m.kind === 'repeat' && s > bestSecs && work && stepLevel(work) !== 'hard') {
+      if (m.kind === 'repeat' && s > bestSecs && work && stepLevel(work) === 'easy') {
         best = i
         bestSecs = s
       }

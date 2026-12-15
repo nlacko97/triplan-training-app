@@ -6,6 +6,7 @@ import { evaluateWeek, type WeekRuleInput } from './weekRules'
 import type { WorkoutSettingsResult } from '../workouts/settings'
 import { checkWorkout, type CheckResult, type WorkoutIntent } from '~~/shared/workout/check'
 import { workoutSpecSchema } from '~~/shared/workout/spec'
+import { alignTitleReps } from '~~/shared/workout/titleSets'
 import type { WorkoutSport } from '~~/shared/workout/types'
 import type { PlanSessionAi } from '~~/shared/schemas/plan'
 import type { ApiWeekDraft, WeekDraftSession, WeekDraftSummary } from '~~/shared/schemas/weekDraft'
@@ -74,6 +75,12 @@ export function checkWeek(
           intent: s.intent,
         })
         problems.push(...check.problems.map((p) => `${p.path}: ${p.message}`))
+        // The workout is what reaches the watch: a title that names another rep count follows it.
+        const titleFix = alignTitleReps(s.title, s.description, check.spec, sport)
+        if (titleFix) {
+          check.fixes.push({ path: 'title', message: titleFix.message })
+          return { ...s, title: titleFix.title, description: titleFix.description, index: week.sessions.indexOf(s), check, problems }
+        }
       }
     }
     return { ...s, index: week.sessions.indexOf(s), check, problems }

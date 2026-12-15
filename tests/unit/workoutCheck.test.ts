@@ -144,6 +144,18 @@ describe('checkWorkout', () => {
     expect(vo2.fixes.map((f) => f.message).join()).toMatch(/warmup\/cooldown to fit 45 min/)
   })
 
+  it('keeps the rep count of a tempo set and stretches the warmup/cooldown instead', () => {
+    // Dec 15 2026: "Bike quality: 3×8 min tempo" in 90 min came out as 4×8 because tempo isn't "hard".
+    const spec: WorkoutSpec = {
+      warmup: [step({ cue: 'Easy', seconds: 600, target: { unit: 'pct_ftp', low: 45, high: 60 } }), step({ cue: 'Build', seconds: 720, ramp: true, target: { unit: 'pct_ftp', low: 60, high: 75 } })],
+      main: [{ kind: 'repeat', label: 'Tempo set', reps: 3, steps: [step({ cue: 'Tempo', seconds: 480, target: { unit: 'pct_ftp', low: 80, high: 88 } }), step({ cue: 'Easy', seconds: 180, target: { unit: 'pct_ftp', low: 45, high: 55 } })] }],
+      cooldown: [step({ cue: 'Easy', seconds: 600, target: { unit: 'pct_ftp', low: 45, high: 55 } })],
+    }
+    const r = checkWorkout(spec, ctx('bike', { targetSeconds: 90 * 60, intent: 'moderate' }))
+    expect(r.spec.main[0]).toMatchObject({ kind: 'repeat', reps: 3 })
+    expect(r.fixes.map((f) => f.message).join()).toMatch(/warmup\/cooldown to fit 90 min/)
+  })
+
   it('adds a warmup and cooldown to a quality session that has none', () => {
     const r = checkWorkout(
       { warmup: [], main: [{ kind: 'repeat', label: null, reps: 6, steps: [step({ metres: 800, target: { unit: 'pace', low: 225, high: 230 } }), step({ seconds: 90 })] }], cooldown: [] },
