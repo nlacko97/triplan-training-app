@@ -45,7 +45,8 @@ export type BriefInput = {
   sessions: BriefSession[]
   weather: { place: string; day: DayWeather } | null
   race: { name: string; daysOut: number } | null
-  pending: { weekDraft: boolean; debriefTitle: string | null }
+  /** `draft`: the soonest week with an open draft (`summarizePendingDrafts`), or null. */
+  pending: { draft: PendingDraftSummary | null; debriefTitle: string | null }
   /** Learn "one idea a day" during the first weeks after sign-up (shared/learn/idea.ts). */
   idea?: { slug: string; title: string; tldr: string; readMinutes: number } | null
 }
@@ -106,6 +107,52 @@ export function recoveryFacts(r: NonNullable<BriefInput['readiness']>): string[]
 
 const WEATHER_FLAG_WINS: WeatherFlag['kind'][] = ['storm', 'heat', 'ice', 'rain', 'wind']
 
+/** An open `plan_week_drafts` row: a whole week (`draft_week`, week fill, Sunday) or one session change. */
+export type PendingDraft = { kind: 'week' | 'edit'; weekOf: string; createdAt: string }
+
+/** The draft the Plan page shows for the soonest week that has one. */
+export type PendingDraftSummary = {
+  kind: 'week' | 'edit'
+  when: 'this' | 'next' | 'later'
+  weekOf: string
+}
+
+/**
+ * The soonest week (not yet over) with an open draft, and the draft the Plan
+ * page shows for it: the newest one (`latestWeekDraft`), whatever its kind.
+ * Older open edits to other sessions of that week wait behind it, unseen, so
+ * they are not counted. On Dec 18 2026 `draft_session_edit` changes to the
+ * current week were announced as "Next week's draft is waiting".
+ */
+export function summarizePendingDrafts(drafts: PendingDraft[], today: string): PendingDraftSummary | null {
+  const live = drafts.filter((d) => addDays(d.weekOf, 6) >= today)
+  if (!live.length) return null
+  const weekOf = live.map((d) => d.weekOf).sort()[0]!
+  const shown = live.filter((d) => d.weekOf === weekOf).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]!
+  const when = weekOf <= today ? 'this' : weekOf <= addDays(today, 7) ? 'next' : 'later'
+  return { kind: shown.kind, when, weekOf }
+}
+
+function addDays(iso: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+export function pendingDraftLine(p: PendingDraftSummary): string {
+  const later = (() => {
+    const d = new Date(`${p.weekOf}T00:00:00Z`)
+    return `the week of ${d.getUTCDate()} ${MONTH[d.getUTCMonth()]}`
+  })()
+  const tail = 'Nothing changes until you accept it.'
+  if (p.kind === 'week') {
+    const what = p.when === 'this' ? 'This week’s draft is' : p.when === 'next' ? 'Next week’s draft is' : `A draft for ${later} is`
+    return `${what} waiting on the Plan page. ${tail}`
+  }
+  const where = p.when === 'this' ? 'this week' : p.when === 'next' ? 'next week' : `in ${later}`
+  return `A change to a session ${where} is waiting on the Plan page. ${tail}`
+}
+
 /**
  * The single thing to watch, in priority order:
  * a readiness change to apply > dangerous weather for an outdoor session >
@@ -124,7 +171,7 @@ export function pickWatch(i: BriefInput, weather: WeatherSummary | null, outdoor
   }
   if (r && r.status !== 'green' && r.worstSignal) return { kind: 'signal', text: r.worstSignal }
   if (i.pending.debriefTitle) return { kind: 'debrief', text: `Tell your coach how “${i.pending.debriefTitle}” felt. One tap and a line is enough.` }
-  if (i.pending.weekDraft) return { kind: 'draft', text: 'Next week’s draft is waiting on the Plan page. Nothing changes until you accept it.' }
+  if (i.pending.draft) return { kind: 'draft', text: pendingDraftLine(i.pending.draft) }
   if (i.race && i.race.daysOut >= 0 && i.race.daysOut <= 21) {
     const when = i.race.daysOut === 0 ? 'is today' : i.race.daysOut === 1 ? 'is tomorrow' : `is in ${i.race.daysOut} days`
     return { kind: 'race', text: `${i.race.name} ${when}.` }

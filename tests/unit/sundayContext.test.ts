@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildSundayContext, fmtDuration, type SundayInput } from '../../server/services/plan/sundayContext'
+import {
+  buildSundayContext,
+  fmtDuration,
+  foldPendingEdits,
+  splitOpenDrafts,
+  type OpenWeekDraft,
+  type SundayInput,
+} from '../../server/services/plan/sundayContext'
 import { buildSundayEmail, keySessionLines, weekRangeLabel } from '../../server/services/plan/sundayEmail'
 import { inSundayWindow, sundayOf } from '../../server/services/plan/sundayReplan'
 
@@ -185,5 +192,43 @@ describe('inSundayWindow', () => {
   it('finds the Sunday of a forced run', () => {
     expect(sundayOf('2026-11-04')).toBe('2026-11-08')
     expect(sundayOf('2026-11-08')).toBe('2026-11-08')
+  })
+})
+
+describe('open drafts for next week', () => {
+  const edit = (id: number, createdAt: string, title = 'Track 5×1k', date = '2026-12-22'): OpenWeekDraft => ({
+    id,
+    kind: 'edit',
+    createdAt,
+    sessions: [{ date, type: 'run', title, durationMin: 60, workoutText: '- 15m Z2 Pace\n\n5x\n- 1km 98-102% Pace' }],
+  })
+  const week = (id: number, createdAt: string): OpenWeekDraft => ({ id, kind: 'week', createdAt, sessions: [] })
+
+  it('a session edit is not "next week is waiting"; a whole-week draft is', () => {
+    expect(splitOpenDrafts([edit(54, '2026-12-17T10:00:00Z'), edit(55, '2026-12-18T09:00:00Z')]).week).toBeNull()
+    const both = splitOpenDrafts([edit(55, '2026-12-18T09:00:00Z'), week(50, '2026-12-13T18:00:00Z'), week(51, '2026-12-14T18:00:00Z')])
+    expect(both.week?.id).toBe(51)
+    expect(both.edits.map((e) => e.id)).toEqual([55])
+    expect(splitOpenDrafts([edit(55, '2026-12-18T09:00:00Z'), edit(54, '2026-12-17T10:00:00Z')]).edits.map((e) => e.id)).toEqual([54, 55])
+  })
+
+  it('folds pending edits into the fill context first and tells the athlete the draft replaces them', () => {
+    const built = buildSundayContext({ ...base, review: review({ planned: 600, actual: 590 }) })
+    expect(foldPendingEdits(built, [])).toBe(built)
+    const one = foldPendingEdits(built, [edit(54, '2026-12-17T10:00:00Z')])
+    expect(one.context.startsWith('Session changes the athlete already asked for')).toBe(true)
+    expect(one.context).toContain('Tuesday 2026-12-22 run "Track 5×1k" 60 min: - 15m Z2 Pace 5x - 1km 98-102% Pace')
+    expect(one.context.endsWith(built.context)).toBe(true)
+    expect(one.why[0]).toBe('Your pending change to “Track 5×1k” (Tue 22 Dec) went into this draft, which replaces it. Check that day before you accept.')
+    expect(one.why.slice(1)).toEqual(built.why.slice(0, 3))
+    const two = foldPendingEdits(built, [edit(54, '2026-12-17T10:00:00Z'), edit(55, '2026-12-18T09:00:00Z', 'Long ride', '2026-12-26')])
+    expect(two.why[0]).toMatch(/ and 1 more went into this draft, which replaces them\. Check those days/)
+    expect(two.why.length).toBeLessThanOrEqual(4)
+  })
+
+  it('emails "Next week is ready" only for a real week draft', () => {
+    const base = { weekStart: '2026-12-21', weekEnd: '2026-12-27', nextWeek: 9, why: ['x'], sessions: [] }
+    expect(buildSundayEmail({ ...base, kind: 'review' }).subject).toBe('Your week in review')
+    expect(buildSundayEmail({ ...base, kind: 'pending' }).subject).toMatch(/^Next week is ready/)
   })
 })

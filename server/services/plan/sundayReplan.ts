@@ -8,10 +8,17 @@ import { runWeeklyReview, weekStartOf } from '../review/service'
 import { fillWeek } from './weekFill'
 import { loadAiDataPolicy } from '../consent/garminAi'
 import { toApiDraft } from './weekCheck'
-import { buildSundayContext, type SundayContext, type SundayInput } from './sundayContext'
+import {
+  buildSundayContext,
+  foldPendingEdits,
+  splitOpenDrafts,
+  type OpenWeekDraft,
+  type SundayContext,
+  type SundayInput,
+} from './sundayContext'
 import { buildSundayEmail, type EmailSession } from './sundayEmail'
 import { planGenerationInputSchema } from '~~/shared/schemas/plan'
-import type { ApiWeekDraft } from '~~/shared/schemas/weekDraft'
+import type { ApiWeekDraft, WeekDraftSession, WeekDraftSummary } from '~~/shared/schemas/weekDraft'
 
 /**
  * Sunday re-plan (docs/plans/sunday-replan.md). Every Sunday evening, local
@@ -195,8 +202,10 @@ export async function runSundayReplanForUser(userId: string, opts: SundayOpts = 
   const built = buildSundayContext(input)
   if (opts.dryRun) return { ...base, status: 'dry_run', context: built }
 
-  // A draft that is already waiting (made by the athlete, Claude or an earlier run) is never replaced.
-  const waiting = await db.query.planWeekDrafts.findFirst({
+  // A whole-week draft that is already waiting (made by the athlete, Claude or an earlier run) is never
+  // replaced. A session edit (draft_session_edit) is not a week: the week is still drafted, with the edit
+  // folded into the fill's context, and the new draft supersedes it (saveDraft retires the week's open drafts).
+  const open = await db.query.planWeekDrafts.findMany({
     where: and(
       eq(schema.planWeekDrafts.planId, plan.id),
       eq(schema.planWeekDrafts.weekNumber, nextWeek),
@@ -204,6 +213,8 @@ export async function runSundayReplanForUser(userId: string, opts: SundayOpts = 
     ),
     orderBy: [desc(schema.planWeekDrafts.createdAt)],
   })
+  const split = splitOpenDrafts(open.map(openWeekDraft))
+  const waiting = split.week ? open.find((o) => o.id === split.week!.id) : undefined
 
   // No AI draft without Garmin AI consent (Garmin-primary athletes): the review-only email still goes out.
   const fillable = (await loadAiDataPolicy(userId)).aiAvailable && (await canFill(plan, nextWeek))
@@ -217,8 +228,9 @@ export async function runSundayReplanForUser(userId: string, opts: SundayOpts = 
     // last run of the evening the review email still goes out: on Dec 13 2026 a retired model 404'd
     // every hour and the athlete got nothing at all.
     try {
-      const filled = await fillWeek({ userId, weekNumber: nextWeek, context: built.context })
-      draft = await markSundayDraft(filled, built.why, reviewWeek)
+      const folded = foldPendingEdits(built, split.edits)
+      const filled = await fillWeek({ userId, weekNumber: nextWeek, context: folded.context })
+      draft = await markSundayDraft(filled, folded.why, reviewWeek)
       status = 'drafted'
     } catch (err) {
       if (opts.forceTime || !lastSundayAttempt(tz, now)) throw err
@@ -249,6 +261,22 @@ export async function runSundayReplanForUser(userId: string, opts: SundayOpts = 
     })
   }
   return { ...base, status, draftId: draft?.id, email, context: built }
+}
+
+function openWeekDraft(row: typeof schema.planWeekDrafts.$inferSelect): OpenWeekDraft {
+  const summary = row.summary as unknown as Partial<WeekDraftSummary>
+  return {
+    id: row.id,
+    kind: summary.kind === 'edit' ? 'edit' : 'week',
+    createdAt: row.createdAt.toISOString(),
+    sessions: (row.sessions as unknown as WeekDraftSession[]).map((s) => ({
+      date: s.date,
+      type: s.type,
+      title: s.title,
+      durationMin: s.durationMin,
+      workoutText: s.workoutText,
+    })),
+  }
 }
 
 /** Rolling plans with an outline row for the week can be drafted; anything else gets the review-only email. */

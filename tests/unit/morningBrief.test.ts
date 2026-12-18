@@ -1,6 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import { bestWindow, summarizeWeather, tempRange, type DayWeather, type HourWeather } from '../../server/services/morningBrief/weather'
-import { buildMorningBrief, isOutdoor, pickWatch, sessionLine, type BriefInput, type BriefSession } from '../../server/services/morningBrief/build'
+import {
+  buildMorningBrief,
+  isOutdoor,
+  pendingDraftLine,
+  pickWatch,
+  sessionLine,
+  summarizePendingDrafts,
+  type BriefInput,
+  type BriefSession,
+  type PendingDraftSummary,
+} from '../../server/services/morningBrief/build'
 import { parseForecast } from '../../server/services/morningBrief/openMeteo'
 import { briefDue } from '../../server/services/morningBrief/run'
 import { mailTransport } from '../../server/utils/mailer'
@@ -23,6 +33,8 @@ const ride: BriefSession = {
   done: false,
 }
 
+const nextWeekDraft: PendingDraftSummary = { kind: 'week', when: 'next', weekOf: '2026-11-09' }
+
 function input(over: Partial<BriefInput> = {}): BriefInput {
   return {
     date: '2026-11-08',
@@ -44,7 +56,7 @@ function input(over: Partial<BriefInput> = {}): BriefInput {
     sessions: [ride],
     weather: { place: 'Cluj-Napoca', day: day() },
     race: null,
-    pending: { weekDraft: false, debriefTitle: null },
+    pending: { draft: null, debriefTitle: null },
     ...over,
   }
 }
@@ -153,8 +165,8 @@ describe('morning brief', () => {
     expect(w(input({ weather: storm }))).toBe('weather')
     expect(w(input({ readiness: { ...base.readiness!, staleSince: '2026-10-22' } }))).toBe('stale')
     expect(w(input({ readiness: { ...base.readiness!, status: 'amber', worstSignal: 'RPE 9 yesterday' } }))).toBe('signal')
-    expect(w(input({ pending: { weekDraft: true, debriefTitle: 'Track' } }))).toBe('debrief')
-    expect(w(input({ pending: { weekDraft: true, debriefTitle: null } }))).toBe('draft')
+    expect(w(input({ pending: { draft: nextWeekDraft, debriefTitle: 'Track' } }))).toBe('debrief')
+    expect(w(input({ pending: { draft: nextWeekDraft, debriefTitle: null } }))).toBe('draft')
     expect(w(input({ race: { name: 'IM Vitoria', daysOut: 9 } }))).toBe('race')
     expect(w(input({ race: { name: 'IM Vitoria', daysOut: 245 } }))).toBe('none')
   })
@@ -169,6 +181,65 @@ describe('morning brief', () => {
     expect(buildMorningBrief(input()).text).not.toContain('HRV +10% vs 60-day baseline\n')
     const amber = buildMorningBrief(input({ readiness: { ...input().readiness!, status: 'amber', whyLine: 'RPE 9 yesterday' } }))
     expect(amber.text).toContain('RPE 9 yesterday')
+  })
+})
+
+describe('pending drafts', () => {
+  // Friday Dec 18 2026, plan week 8 = Mon Dec 14 – Sun Dec 20.
+  const today = '2026-12-18'
+  const thisWeek = '2026-12-14'
+  const nextWeek = '2026-12-21'
+  const at = (h: number) => `2026-12-1${h < 10 ? 7 : 8}T${String(h % 10).padStart(2, '0')}:00:00.000Z`
+
+  it('calls session edits for the current week what they are, never "next week"', () => {
+    // Six draft_session_edit calls: the Plan page shows the newest one, so the brief talks about one change.
+    const edits = Array.from({ length: 6 }, (_, i) => ({ kind: 'edit' as const, weekOf: thisWeek, createdAt: at(i + 3) }))
+    const p = summarizePendingDrafts(edits, today)
+    expect(p).toEqual({ kind: 'edit', when: 'this', weekOf: thisWeek })
+    const line = pendingDraftLine(p!)
+    expect(line).toBe('A change to a session this week is waiting on the Plan page. Nothing changes until you accept it.')
+    expect(line).not.toMatch(/next week|sessions/i)
+  })
+
+  it('says "next week" only for a whole-week draft of next week', () => {
+    const p = summarizePendingDrafts([{ kind: 'week', weekOf: nextWeek, createdAt: at(1) }], today)
+    expect(p).toEqual({ kind: 'week', when: 'next', weekOf: nextWeek })
+    expect(pendingDraftLine(p!)).toBe('Next week’s draft is waiting on the Plan page. Nothing changes until you accept it.')
+    // Sunday evening: tomorrow's week is next week.
+    expect(summarizePendingDrafts([{ kind: 'week', weekOf: nextWeek, createdAt: at(1) }], '2026-12-20')?.when).toBe('next')
+    const line = (kind: 'week' | 'edit', weekOf: string) => pendingDraftLine(summarizePendingDrafts([{ kind, weekOf, createdAt: at(1) }], today)!)
+    expect(line('week', thisWeek)).toMatch(/^This week’s draft/)
+    expect(line('edit', nextWeek)).toMatch(/^A change to a session next week/)
+    expect(line('week', '2027-01-04')).toMatch(/^A draft for the week of 4 Jan/)
+  })
+
+  it('shows the soonest live week and the newest draft in it, like the Plan page', () => {
+    expect(summarizePendingDrafts([], today)).toBeNull()
+    expect(summarizePendingDrafts([{ kind: 'week', weekOf: '2026-12-07', createdAt: at(1) }], today)).toBeNull()
+    expect(
+      summarizePendingDrafts(
+        [
+          { kind: 'week', weekOf: nextWeek, createdAt: at(9) },
+          { kind: 'edit', weekOf: thisWeek, createdAt: at(2) },
+          { kind: 'week', weekOf: '2026-12-07', createdAt: at(1) },
+        ],
+        today,
+      ),
+    ).toEqual({ kind: 'edit', when: 'this', weekOf: thisWeek })
+    const mixed = [
+      { kind: 'edit' as const, weekOf: thisWeek, createdAt: at(2) },
+      { kind: 'week' as const, weekOf: thisWeek, createdAt: at(5) },
+    ]
+    expect(summarizePendingDrafts(mixed, today)?.kind).toBe('week')
+    expect(summarizePendingDrafts([...mixed, { kind: 'edit', weekOf: thisWeek, createdAt: at(7) }], today)?.kind).toBe('edit')
+  })
+
+  it('puts the right line in the brief', () => {
+    const p = summarizePendingDrafts([{ kind: 'edit', weekOf: '2026-11-02', createdAt: at(1) }], '2026-11-08')
+    const b = buildMorningBrief(input({ pending: { draft: p, debriefTitle: null } }))
+    expect(b.watch.kind).toBe('draft')
+    expect(b.watch.text).toMatch(/^A change to a session this week/)
+    expect(b.text).not.toMatch(/Next week’s draft/)
   })
 })
 

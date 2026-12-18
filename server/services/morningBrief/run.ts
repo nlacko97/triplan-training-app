@@ -7,7 +7,14 @@ import { getReadinessToday } from '../adjust/service'
 import type { AdjustSession, ReadinessTodayResponse } from '../adjust/types'
 import { loadOwnLatLngs } from '../friends/route'
 import { appUrl, getNotificationPrefs, notify, type NotifyResult } from '../notifications/send'
-import { buildMorningBrief, type BriefInput, type BriefSession, type MorningBrief } from './build'
+import {
+  buildMorningBrief,
+  summarizePendingDrafts,
+  type BriefInput,
+  type BriefSession,
+  type MorningBrief,
+  type PendingDraftSummary,
+} from './build'
 import { getLearnLibrary } from '../learn/library'
 import { buildIndex } from '../learn/build'
 import { IDEA_DAYS, ideaForDay } from '../../../shared/learn/idea'
@@ -161,6 +168,32 @@ async function briefIdea(signupDate: string, date: string): Promise<BriefInput['
   }
 }
 
+/**
+ * Open drafts on the active plan, summarized like the Plan page shows them (newest
+ * per week): a session edit for this week is not "next week's draft" (Dec 18 2026). Plan weeks start at
+ * `startDate + 7 × (week − 1)`, the same as `weekStartOf` in review/service.
+ */
+async function loadPendingDrafts(userId: string, today: string): Promise<PendingDraftSummary | null> {
+  const db = useDb()
+  const plan = await db.query.trainingPlans.findFirst({
+    where: and(eq(schema.trainingPlans.userId, userId), eq(schema.trainingPlans.status, 'active')),
+    columns: { id: true, startDate: true },
+  })
+  if (!plan) return null
+  const rows = await db.query.planWeekDrafts.findMany({
+    where: and(eq(schema.planWeekDrafts.planId, plan.id), eq(schema.planWeekDrafts.status, 'draft')),
+    columns: { weekNumber: true, summary: true, createdAt: true },
+  })
+  return summarizePendingDrafts(
+    rows.map((r) => ({
+      kind: r.summary.kind === 'edit' ? 'edit' : 'week',
+      weekOf: addDaysIso(plan.startDate, (r.weekNumber - 1) * 7),
+      createdAt: r.createdAt.toISOString(),
+    })),
+    today,
+  )
+}
+
 export type LoadedBrief = { input: BriefInput; tz: string; sleepSynced: boolean }
 
 export async function loadBriefInput(userId: string, now = new Date()): Promise<LoadedBrief> {
@@ -180,10 +213,7 @@ export async function loadBriefInput(userId: string, now = new Date()): Promise<
       where: and(eq(schema.races.userId, userId), gte(schema.races.raceDate, date)),
       orderBy: [asc(schema.races.raceDate)],
     }),
-    db.query.planWeekDrafts.findFirst({
-      where: and(eq(schema.planWeekDrafts.userId, userId), eq(schema.planWeekDrafts.status, 'draft')),
-      columns: { id: true },
-    }),
+    loadPendingDrafts(userId, date),
     db.query.activityDebriefs.findFirst({
       where: and(
         eq(schema.activityDebriefs.userId, userId),
@@ -236,7 +266,7 @@ export async function loadBriefInput(userId: string, now = new Date()): Promise<
           daysOut: Math.round((Date.parse(`${race.raceDate}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000),
         }
       : null,
-    pending: { weekDraft: !!draft, debriefTitle },
+    pending: { draft, debriefTitle },
     idea: u?.createdAt ? await briefIdea(localDateIso(u.createdAt, tz), date) : null,
   }
   return { input, tz, sleepSynced }

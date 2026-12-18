@@ -209,3 +209,46 @@ export function buildSundayContext(input: SundayInput): SundayContext {
   }
   return { context: ctx.join(' '), why: why.slice(0, 4) }
 }
+
+/* ── Open drafts for the week being drafted ── */
+
+/** An open `plan_week_drafts` row for next week, as the Sunday run sees it. */
+export type OpenWeekDraft = {
+  id: number
+  /** 'week': a whole week (draft_week, week fill, an earlier Sunday run). 'edit': one session change (draft_session_edit). */
+  kind: 'week' | 'edit'
+  createdAt: string
+  sessions: Array<{ date: string; type: string; title: string; durationMin: number; workoutText: string | null }>
+}
+
+/**
+ * Only a whole-week draft means "next week is already waiting" (and is never
+ * replaced). Session edits are not a week: the Sunday run still drafts the
+ * week and folds them in (`foldPendingEdits`).
+ */
+export function splitOpenDrafts<T extends Pick<OpenWeekDraft, 'kind' | 'createdAt'>>(drafts: T[]): { week: T | null; edits: T[] } {
+  const newest = [...drafts].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return { week: newest.find((d) => d.kind === 'week') ?? null, edits: newest.filter((d) => d.kind === 'edit').reverse() }
+}
+
+/**
+ * Pending session edits go into the fill as the athlete's own word (first, so the
+ * fill's 2000-character cap never cuts them), and the athlete is told the new
+ * draft replaces them: saving a week draft retires every open draft for that
+ * week (`saveDraft`), and accepting one would retire them anyway.
+ */
+export function foldPendingEdits(built: SundayContext, edits: OpenWeekDraft[]): SundayContext {
+  const sessions = edits.flatMap((e) => e.sessions).slice(0, 4)
+  if (!sessions.length) return built
+  const lines = sessions.map((s) => {
+    const text = s.workoutText?.trim() ? `: ${clip(s.workoutText, 160)}` : ''
+    return `${dayName(s.date)} ${s.date} ${s.type} "${clip(s.title, 60)}" ${Math.round(s.durationMin)} min${text}`
+  })
+  const context =
+    `Session changes the athlete already asked for but has not accepted yet; keep them as written on their day unless they break the hard-day rules: ${lines.join('; ')}. ` +
+    built.context
+  const first = sessions[0]!
+  const more = sessions.length > 1 ? ` and ${sessions.length - 1} more` : ''
+  const line = `Your pending change to “${clip(first.title, 40)}” (${dayName(first.date).slice(0, 3)} ${shortDate(first.date)})${more} went into this draft, which replaces ${more ? 'them' : 'it'}. Check ${more ? 'those days' : 'that day'} before you accept.`
+  return { context, why: [line, ...built.why].slice(0, 4) }
+}

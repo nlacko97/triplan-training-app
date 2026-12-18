@@ -165,7 +165,7 @@ describe('one idea a day', () => {
     const { buildMorningBrief } = await import('../../server/services/morningBrief/build')
     const b = buildMorningBrief({
       date: '2026-11-10', firstName: 'Ana', baseUrl: 'https://app.test', nowHour: 7, readiness: null, hasPlan: false, sessions: [],
-      weather: null, race: null, pending: { weekDraft: false, debriefTitle: null },
+      weather: null, race: null, pending: { draft: null, debriefTitle: null },
       idea: { slug: 'hrv', title: 'HRV', tldr: 'Read the trend.', readMinutes: 3 },
     })
     expect(b.text).toContain('ONE IDEA · HRV')
